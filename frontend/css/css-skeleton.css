@@ -1,0 +1,94 @@
+/* ============================================================================
+   css-skeleton.css — animated placeholder shown in #grid while a search/
+   browse request is in flight (see lib/ui-helpers.js's setGridLoading).
+
+   Deliberately reuses existing anatomy rather than inventing a parallel one:
+   skeleton tiles are real .card / .doc-card / .album-cover-card elements
+   (so background/border/radius/shadow/entrance-animation all come free from
+   css-base.css + css-results.css) and the thumbnail placeholder is the same
+   .thumb-ph shimmer already used for "photo not loaded yet". Only two things
+   are new here: the text-line bars, and the animated corner trace that
+   sweeps each tile's border — a nod to the "scanning" loader style some
+   reference designs use, adapted to this app's light theme and grid-of-
+   cards layout instead of a single mock browser window.
+   ============================================================================ */
+
+/* status line above the tiles — a shimmering sweep instead of a static
+   "Loading…" label, so the whole state reads as "in progress" at a glance */
+.skel-heading {
+  grid-column: 1 / -1;
+  padding: 2px 2px 14px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: .02em;
+  background-image: linear-gradient(
+    90deg,
+    var(--muted) 0%, var(--muted) 42%,
+    var(--text) 50%,
+    var(--muted) 58%, var(--muted) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: skelShine 1.7s linear infinite;
+}
+@keyframes skelShine {
+  from { background-position: 200% 0; }
+  to   { background-position: -20% 0; }
+}
+
+/* tile shell — .card/.doc-card/.album-cover-card already supply background,
+   border, radius, shadow and the cardIn fade-in via css-base.css /
+   css-results.css; this layer just adds the animated trace outline. */
+.skel-card { pointer-events: none; }
+.skel-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    var(--accent) 48%,
+    var(--accent-border-lt) 52%,
+    transparent 70%
+  );
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  opacity: .55;
+  animation: skelTrace 2.4s ease-in-out infinite;
+}
+@keyframes skelTrace {
+  0%   { background-position: 0% 0%; }
+  50%  { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+
+/* text-line placeholders — same shimmer gradient/timing as .thumb-ph
+   (css-results.css) so every shimmering surface in the loading state
+   reads as one consistent material. */
+.skel-line {
+  height: 9px;
+  border-radius: 3px;
+  margin-bottom: 6px;
+  background-image: linear-gradient(100deg, var(--bg) 32%, #ECEEF2 46%, var(--bg) 60%);
+  background-size: 250% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+.skel-line:last-child { margin-bottom: 0; }
+.skel-line-name { width: 70%; height: 10px; }
+.skel-line-meta { width: 45%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skel-heading, .skel-card::after, .skel-line { animation: none; }
+  .skel-heading {
+    color: var(--muted);
+    background-image: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+  }
+}

@@ -1,0 +1,98 @@
+/* ============================================================================
+ * css-toast.css — styles for lib/toast.js's .toast-stack / .toast elements.
+ * Load on any page that imports showToast (currently login.js,
+ * features/account/account.js, and home.js).
+ *
+ * Colors reuse the existing --danger/--match/--accent semantic tokens from
+ * css-base.css rather than defining new ones — a toast confirming a Drive
+ * connection should read as the same "success green" as everywhere else
+ * in the app that already means success, not a one-off shade invented
+ * just for this component.
+ * ========================================================================== */
+
+.toast-stack {
+  position: fixed;
+  right: var(--sp-5);
+  bottom: var(--sp-5);
+  z-index: 999; /* above this app's own stack (--z-modal: 210 is the highest
+                    existing value) — a toast is meant to be seen over any
+                    modal or lightbox open underneath it. */
+  display: flex;
+  flex-direction: column-reverse; /* newest toast lands at the bottom, closest
+                                      to the screen edge it slid in from, and
+                                      pushes older ones upward. */
+  gap: var(--sp-2);
+  width: min(360px, calc(100vw - var(--sp-5) * 2));
+  pointer-events: none; /* clicks pass through the empty gaps between toasts */
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--muted);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  color: var(--text);
+  opacity: 0;
+  transform: translateX(24px);
+  transition: opacity var(--dur-slow) ease, transform var(--dur-slow) ease;
+}
+.toast.toast-in  { opacity: 1; transform: translateX(0); }
+.toast.toast-out { opacity: 0; transform: translateX(24px); }
+
+.toast-icon {
+  flex-shrink: 0;
+  display: flex;
+  margin-top: 1px;
+  color: var(--muted);
+}
+.toast-icon svg { width: 16px; height: 16px; }
+
+.toast-msg {
+  flex: 1;
+  line-height: 1.45;
+  padding-top: 1px;
+}
+
+.toast-close {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 2px;
+  margin: -2px -2px 0 0;
+  color: var(--faint);
+  cursor: pointer;
+  border-radius: var(--r);
+  line-height: 0;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+.toast-close:hover { color: var(--body); background: var(--bg); }
+
+.toast-success { border-left-color: var(--match); }
+.toast-success .toast-icon { color: var(--match); }
+
+.toast-error { border-left-color: var(--danger); }
+.toast-error .toast-icon { color: var(--danger); }
+
+.toast-info { border-left-color: var(--accent); }
+.toast-info .toast-icon { color: var(--accent); }
+
+@media (max-width: 560px) {
+  .toast-stack {
+    left: var(--sp-4);
+    right: var(--sp-4);
+    bottom: var(--sp-4);
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: opacity var(--dur-fast) linear; transform: none; }
+}

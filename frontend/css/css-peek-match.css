@@ -1,0 +1,38 @@
+/* ============================================================================
+ * css-peek-match.css — the shared "Peek Match" hover popover
+ * (UI_UX_MOTION_REDESIGN_PLAN.md §3b). One element (#peek-match-popover,
+ * see partial-main.html), positioned per-hover by components/peek-
+ * match.js — see that file for why this is a single shared node rather
+ * than one per doc card.
+ * ========================================================================== */
+.peek-match-popover {
+  position: fixed;
+  z-index: var(--z-tray);
+  background: var(--navy);
+  color: rgba(255,255,255,.92);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  padding: var(--sp-3) 12px;
+  border-radius: var(--r);
+  box-shadow: var(--shadow-md);
+  /* 2-line clamp (UI_UX_MOTION_REDESIGN_PLAN.md's own "clamped 2-line
+     matching chunk snippet" spec) — a peek, not the full chunk. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity var(--dur-fast), transform var(--dur-fast);
+}
+.peek-match-popover.visible { opacity: 1; transform: translateY(0); }
+.peek-match-popover mark {
+  background: rgba(250,204,21,.35);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek-match-popover { transition: none; }
+}

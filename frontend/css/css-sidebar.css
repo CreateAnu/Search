@@ -1,0 +1,273 @@
+/* Collapsible left nav sidebar (Albums entry point) and its header toggle. */
+/* ── layout row: sidebar + main content, sitting below the header ────────── */
+.body-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* ── sidebar panel ─────────────────────────────────────────────────────── */
+.sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  min-height: calc(100vh - 56px);
+  position: sticky;
+  top: 56px;
+  overflow: hidden;
+  transition: width var(--dur-base) ease, opacity var(--dur-fast) ease;
+}
+.sidebar.collapsed {
+  width: 0;
+  opacity: 0;
+  border-right-color: transparent;
+}
+
+.sidebar-nav {
+  padding: var(--sp-4) var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+/* ── pill-style nav rows ───────────────────────────────────────────────────
+ * Restyled from the previous checkbox-glyph-plus-accent-border look into a
+ * filled pill: still the exact same <button> elements (see
+ * partial-sidebar.html's comment on why a real checkbox can't nest in a
+ * button app.js's boot-race guard disables) — this is a CSS skin change
+ * only, no ids/control model touched. Active state is now a solid filled
+ * pill (background var(--accent), white text) rather than a left border +
+ * accent text, matching the "navigation pills" look; :active adds a small
+ * press-in for tactile feedback (UI_UX_MOTION_REDESIGN_PLAN.md §2d). */
+.sidebar-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px var(--sp-4);
+  border: none;
+  border-radius: var(--r-full);
+  background: none;
+  color: var(--body);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+.sidebar-nav-btn:hover { background: var(--bg); }
+.sidebar-nav-btn:active { transform: scale(.97); }
+.sidebar-nav-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+.sidebar-nav-btn.active .sidebar-nav-check { border-color: rgba(255,255,255,.7); }
+/* Lets the label truncate on its own (min-width:0 overrides a flex
+   item's default min-width:auto, which otherwise refuses to shrink
+   below its text's natural width) so the count badge added below
+   always has room to sit flush-right, at any sidebar width — not just
+   under the 768px media query further down this file, which only ever
+   toggled overflow on the row, not on this specific child. */
+.sidebar-nav-label {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── count badge ("Documents (101)") ──────────────────────────────────────
+ * Populated by documents.js/albums.js/labels.js once their respective
+ * counts are known (see those files' updateNavCount() calls) — starts
+ * empty/hidden rather than showing a misleading "0" before the first
+ * fetch resolves. Pushed to the end of the row with margin-left:auto so
+ * it lines up flush-right regardless of label length. */
+.sidebar-nav-count {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: var(--r-full);
+  padding: 1px 7px;
+  min-width: 1.4em;
+  text-align: center;
+}
+.sidebar-nav-btn.active .sidebar-nav-count { background: rgba(255,255,255,.22); color: #fff; }
+.sidebar-nav-count:empty { display: none; }
+
+/* Labels row's chevron — a plain decorative span inside #nav-labels now
+ * (see partial-sidebar.html), not a second button beside it. Rotation and
+ * aria-expanded are driven off .sidebar-nav-btn.expanded (mode-provider.js's
+ * applyLabelsSublistVisibility), the same class-toggle pattern as
+ * .sidebar-nav-btn.active just above — a separate concern (list open/
+ * closed vs. this the current mode), so both can be true at once without
+ * fighting over one class. */
+.sidebar-nav-chevron {
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.sidebar-nav-btn.active .sidebar-nav-chevron { color: rgba(255,255,255,.85); }
+.sidebar-nav-chevron svg { transition: transform var(--dur-base); }
+/* Collapsed (not .expanded) points the chevron sideways, matching the
+ * profile panel's accordion convention (css-profile.css's .pf-chevron —
+ * pointing down = open) inverted just for the resting glyph direction:
+ * this one starts pointing right at rest and rotates to point down when
+ * expanded, since a sidebar tree item's chevron conventionally points at
+ * what it'll reveal. */
+.sidebar-nav-chevron svg { transform: rotate(-90deg); }
+.sidebar-nav-btn.expanded .sidebar-nav-chevron svg { transform: rotate(0deg); }
+
+.sidebar-nav-check {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px; height: 14px;
+  border: 1.5px solid var(--border-md);
+  border-radius: 3px;
+  background: var(--surface);
+  transition: border-color var(--dur-fast);
+}
+/* .sidebar-nav-btn.active .sidebar-nav-check's border color now lives
+   with the rest of the pill restyle further up this file (near
+   .sidebar-nav-btn.active) — a solid --accent border read fine against
+   the old transparent-background active row, but would nearly vanish
+   against the new filled --accent pill background, so it's white-ish
+   there instead. Left this comment in place of the old rule so the
+   "where did this go" question has an answer. */
+
+/* ── Labels sub-list — one row per saved label, shown only while Labels
+ * is the active mode (see mode-provider.js's setMode()). Indented under
+ * the Labels row it belongs to, smaller type, same checkbox-row anatomy
+ * as the top-level items but with no left accent border of its own —
+ * the accent lives on the checkbox instead, since "active" here means
+ * "this is the current tag filter" (results-provider.js's
+ * getActiveTagFilter()), a single-select choice among many rows in one
+ * small list, not a whole-nav-section state. ── */
+.sidebar-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 6px;
+  padding-left: 20px;
+}
+.sidebar-sublist[hidden] { display: none; }
+.sidebar-sub-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px var(--sp-3) 6px 6px;
+  border: none;
+  border-radius: var(--r);
+  background: none;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.sidebar-sub-btn:hover { background: var(--bg); color: var(--body); }
+.sidebar-sub-btn .sidebar-nav-check { width: 12px; height: 12px; }
+.sidebar-sub-btn.active { color: var(--accent); font-weight: 600; }
+.sidebar-sub-btn.active .sidebar-nav-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-size: 9px 9px; background-position: center; background-repeat: no-repeat;
+}
+.sidebar-sublist-empty {
+  padding: 6px var(--sp-3) 6px 6px;
+  color: var(--faint);
+  font-size: var(--fs-sm);
+}
+
+/* ── sidebar edge toggle ──────────────────────────────────────────────────
+ * No longer up in the header next to the logo (see partial-header.html's
+ * comment on that) — this now sits right on the seam between .sidebar and
+ * #app-main, the way a panel's own collapse control usually does, so it
+ * reads as "this sidebar's handle" rather than a header-wide control that
+ * happens to affect the sidebar.
+ *
+ * It's a real child of .body-row, positioned between #sidebar and
+ * #app-main in the markup (see index.html) — not position:fixed/absolute —
+ * with equal negative left/right margins exactly canceling its own width,
+ * so it contributes zero net width to the flex row: #sidebar and #app-main
+ * sit exactly as adjacent as if this element weren't here, while the
+ * button itself visually straddles that boundary. align-self:flex-start +
+ * position:sticky (same `top` logic as .sidebar's own sticky offset, just
+ * a little lower to clear it visually) is what keeps it pinned in view
+ * while the page scrolls, traveling with the sidebar rather than
+ * scrolling away with the header.
+ *
+ * The chevron itself carries the open/closed state — no separate JS-
+ * toggled class needed for that half of it, since #sidebar.collapsed is
+ * already the one source of truth (providers/sidebar-provider.js) and
+ * this button is already its sibling in the DOM. */
+.sidebar-edge-toggle {
+  align-self: flex-start;
+  position: sticky;
+  top: 66px;
+  z-index: calc(var(--z-sticky) + 1);
+  width: 26px;
+  height: 26px;
+  margin: 14px -13px 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: background var(--dur-fast), color var(--dur-fast),
+              border-color var(--dur-fast), transform var(--dur-fast);
+}
+.sidebar-edge-toggle:hover { background: var(--bg); color: var(--text); border-color: var(--border-md); }
+.sidebar-edge-toggle:active { transform: scale(.9); }
+.sidebar-edge-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sidebar-edge-toggle svg { transition: transform var(--dur-base) var(--ease-spring); }
+/* Points left ("collapse this") while the sidebar's open; flips to point
+   right ("expand this") once #sidebar.collapsed is set — a plain sibling
+   selector off the same class sidebar-provider.js already toggles. */
+#sidebar.collapsed ~ .sidebar-edge-toggle svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-edge-toggle svg { transition: none; }
+}
+
+/* ── album cover cards ─────────────────────────────────────────────────────
+ * Reuse the .card look from css-results.css, but covers have no selection
+ * checkbox, match ribbon, similarity score, or tag badge — hide those parts. */
+.album-cover-card { cursor: pointer; }
+.album-cover-card .card-check,
+.album-cover-card .card-mod,
+.album-cover-card .card-sim,
+.album-cover-card .card-tag-badge {
+  display: none;
+}
+
+/* ── document folder cards ─────────────────────────────────────────────────
+ * Same idea as album covers, but there's no photo to load — the "thumb" is
+ * just a big icon, so no async loadCoverThumb() step is needed here. */
+.doc-folder-card { cursor: pointer; }
+.doc-folder-card .card-check,
+.doc-folder-card .card-mod,
+.doc-folder-card .card-sim,
+.doc-folder-card .card-tag-badge {
+  display: none;
+}
+.doc-folder-icon { font-size: 2.5rem; }
+
+/* ── responsive: sidebar ──────────────────────────────────────────────────
+   Narrows under 768px so it can't eat a third of a phone-width screen;
+   labels ellipsis instead of hard-wrapping or forcing horizontal scroll.
+   The JS toggle (.collapsed class) still works normally at any width —
+   this only changes the width it starts at. The checkbox glyph already
+   has flex-shrink:0 (see .sidebar-nav-check above) so it holds its size
+   as the label truncates. */
+@media (max-width: 768px) {
+  .sidebar:not(.collapsed) { width: 120px; }
+  .sidebar:not(.collapsed) .sidebar-nav-btn {
+    overflow: hidden; text-overflow: ellipsis;
+  }
+}

@@ -1,0 +1,39 @@
+<div class="lb-overlay" id="dv-overlay" onclick="dvBgClick(event)">
+  <div class="lb-box dv-box" id="dv-box">
+    <div class="lb-img-wrap dv-body-wrap" id="dv-body-wrap">
+      <span class="lb-counter" id="dv-counter"></span>
+      <button class="lb-close" onclick="dvClose()" title="Close (Esc)">✕</button>
+      <button class="lb-arrow lb-prev" id="dv-prev" onclick="dvStep(-1)" title="Previous (←)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <iframe class="dv-frame" id="dv-frame" title="Document preview" src="about:blank"></iframe>
+      <div class="dv-text" id="dv-text"></div>
+      <img class="dv-img" id="dv-img" alt="" style="display:none">
+      <div class="dv-pdf-wrap" id="dv-pdf-wrap">
+        <canvas class="dv-pdf-canvas" id="dv-pdf-canvas"></canvas>
+      </div>
+      <div class="dv-pdf-toolbar" id="dv-pdf-toolbar">
+        <button class="dv-pdf-btn" id="dv-pdf-prev-page" onclick="dvPdfPrevPage()" title="Previous page">‹</button>
+        <span class="dv-pdf-page-label" id="dv-pdf-page-label">1 / 1</span>
+        <button class="dv-pdf-btn" id="dv-pdf-next-page" onclick="dvPdfNextPage()" title="Next page">›</button>
+        <span class="dv-pdf-sep"></span>
+        <button class="dv-pdf-btn" id="dv-pdf-zoom-out" onclick="dvPdfZoomOut()" title="Zoom out">−</button>
+        <span class="dv-pdf-zoom-label" id="dv-pdf-zoom-label">120%</span>
+        <button class="dv-pdf-btn" id="dv-pdf-zoom-in" onclick="dvPdfZoomIn()" title="Zoom in">+</button>
+      </div>
+      <div class="lb-spinner" id="dv-spinner"><div class="lb-spin-ring"></div></div>
+      <button class="lb-arrow lb-next" id="dv-next" onclick="dvStep(1)" title="Next (→)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+    <div class="lb-meta" id="dv-meta">
+      <span class="lb-meta-name" id="dv-meta-name">—</span>
+      <span class="lb-meta-pill" id="dv-meta-event"></span>
+      <span class="lb-meta-pill" id="dv-meta-year"></span>
+      <span class="lb-meta-pill" id="dv-meta-dataset"></span>
+      <span class="lb-meta-sim" id="dv-meta-sim"></span>
+      <a class="lb-drive-btn" id="dv-download-btn" href="#" download style="display:none">Download ↓</a>
+      <button class="lb-move-doc-btn" id="dv-move-photo-btn" type="button" onclick="dvMoveToPhoto()" style="display:none">Move to Photos</button>
+    </div>
+  </div>
+</div>

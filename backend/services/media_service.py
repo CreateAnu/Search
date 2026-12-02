@@ -1,0 +1,285 @@
+"""Serves resized images and documents as base64, plus raw document bytes.
+
+Images were the only media type this service handled originally — there
+was no way for the frontend to actually view a PDF or Word doc that
+DocSearchService found, only see its metadata/chunk_text in a search hit.
+`get_document` below closes that gap, following the same
+"read file → base64 → JSON" convention as `get_thumbnail`/`get_full_image`
+rather than introducing a raw `send_file` response, so callers get one
+consistent response shape from every /media route.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional, Union
+
+from utils.exceptions import NotFoundError, ValidationError
+from services.drive_storage import DriveRangeResult, DriveStorage, DriveStorageError
+
+# Metadata written by indexing_service.py / doc_indexing_service.py for a
+# Drive-backed upload (see admin_controller.upload_images / upload_documents
+# and both services' `drive_refs` param) uses this in place of a real local
+# filepath, so every existing caller that just forwards "filepath" around
+# (frontend, /thumb, /full, /doc/raw, /doc/view) keeps working unchanged —
+# only the read methods below need to know the scheme exists.
+_DRIVE_URI_PREFIX = "drive://"
+
+# Browsers render PDF/plain-text/markdown natively from a data: URI (in an
+# <iframe> or <embed>). DOCX has no native browser renderer, so it is
+# marked not-inline-viewable — the frontend should offer it as a download
+# and/or show `text_preview` instead of trying to embed it directly.
+_DOC_MIME_TYPES = {
+    ".pdf": ("application/pdf", True),
+    ".txt": ("text/plain", True),
+    ".md": ("text/markdown", True),
+    ".docx": (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        False,
+    ),
+}
+
+
+@dataclass(frozen=True)
+class LocalDocSource:
+    """resolve_raw_document's result for a document still stored on local
+    disk — routes/media_routes.py hands this straight to Starlette's
+    FileResponse, which handles Range/conditional requests on its own."""
+    path: Path
+    mime_type: str
+
+
+@dataclass(frozen=True)
+class DriveDocSource:
+    """resolve_raw_document's result for a Drive-backed document — there's
+    no local file for FileResponse to serve, so routes/media_routes.py
+    instead calls MediaService.download_doc_range with `file_id` and
+    streams the result back itself. `filename` is only ever the frontend-
+    supplied hint (see get_document's docstring) — used solely to build a
+    Content-Disposition header on download, never to touch the
+    filesystem."""
+    file_id: str
+    mime_type: str
+    filename: str
+
+
+class MediaService:
+    """Serves resized images and documents as base64, plus raw document
+    bytes (with Range-request support, local-disk or Drive-backed)."""
+
+    def __init__(self, thumb_max_px: int, full_image_max_px: int,
+                 doc_preview_chars: int = 4000, drive_storage: Optional[DriveStorage] = None):
+        self._thumb_max_px = thumb_max_px
+        self._full_image_max_px = full_image_max_px
+        self._doc_preview_chars = doc_preview_chars
+        self._drive = drive_storage
+
+    def _load_bytes(self, filepath: str, kind: str = "file",
+                     drive_override: Optional[DriveStorage] = None) -> bytes:
+        """Shared by get_thumbnail/get_full_image (kind="image") and
+        get_document's DOCX/PDF preview extraction (kind="document"): a
+        Drive-backed record's "filepath" is `drive://<file_id>` (see the
+        module docstring) — everything else is treated as a local path,
+        same as before Drive support existed.
+
+        `drive_override`, when given, is used instead of `self._drive` —
+        see controllers/media_controller.py: `self._drive` is the single
+        global app.state.drive_storage (the operator's own credentials),
+        which has no access to a signed-in tenant's own Drive files
+        (drive.file scope only grants access to files that tenant's own
+        consent opened). A tenant-scoped caller resolves that tenant's own
+        DriveStorage (dependencies.get_user_drive_storage) and passes it
+        here per-request instead of relying on the module-level one.
+
+        Drive-backed reads go straight to the Drive API, every time — no
+        local disk cache. There used to be one (GOOGLE_DRIVE_CACHE_DIR),
+        deliberately removed: it wrote every viewed file's bytes to disk
+        with no expiry and no per-user isolation, which doesn't hold up
+        once multiple people's Drive-backed files can land on the same
+        server (see V2_MULTI_TENANCY_PLAN.md) — a cache directory anyone
+        with filesystem access to the server could browse is exactly the
+        kind of thing that's fine for a single-operator dev setup and
+        wrong for anything resembling production. Drive itself is already
+        the durable copy; this class just always reads from there.
+
+        This always pulls the *whole* file — for a document, that's only
+        used where the whole thing is needed anyway (DOCX/PDF text-preview
+        extraction has no partial-read mode). Large-PDF page-by-page
+        viewing goes through download_doc_range below instead, not this."""
+        if filepath.startswith(_DRIVE_URI_PREFIX):
+            file_id = filepath[len(_DRIVE_URI_PREFIX):]
+            drive = drive_override if drive_override is not None else self._drive
+            if drive is None:
+                # Points at Drive but this server has no Drive credentials
+                # configured — surface that plainly instead of a confusing
+                # "file not found" for a file_id that was never a local path.
+                raise NotFoundError(f"this {kind} is stored in Google Drive, but Drive storage isn't configured")
+            try:
+                return drive.download_bytes(file_id)
+            except DriveStorageError as exc:
+                raise NotFoundError(str(exc))
+
+        path = Path(filepath) if filepath else None
+        if not path or not path.is_file():
+            raise NotFoundError("not found")
+        return path.read_bytes()
+
+    def get_document(self, filepath: str, filename_hint: str = "",
+                      drive_override: Optional[DriveStorage] = None) -> dict:
+        """Return document metadata only (mime type, filename, and — for
+        non-inline types like DOCX — a text preview). Deliberately does NOT
+        read or base64-encode the file's bytes: every caller on the frontend
+        gets the actual content via `/doc/raw` instead (streamed with
+        Range-request support for PDF.js's page-by-page canvas rendering,
+        and native browser streaming for the TXT/MD <iframe>, whether the
+        source is local disk or Drive). This used to also embed a `data:`
+        URI of the whole file here, but nothing on the frontend ever read
+        it — for a large scanned-PDF it meant reading + base64-encoding +
+        JSON-serializing the entire file on every single open, easily slow
+        enough to trip the frontend's request timeout and make the PDF
+        preview appear broken/blank.
+
+        `filename_hint`, if given, is only ever used for a Drive-backed
+        document — there's no local Path to pull an extension from in that
+        case, so the frontend's own copy of this file's original filename
+        (see DocHit.filename — every caller already has it, from search
+        results or folder listing) fills in for it. Never used to build a
+        filesystem path, only to look up a MIME type off the same fixed
+        _DOC_MIME_TYPES allow-list a local file's real suffix would use —
+        a wrong or missing hint just means "unsupported document type",
+        the same failure mode as a local file with an unrecognized
+        extension, not a content-spoofing or path risk. A local filepath's
+        own real suffix always wins over the hint when both are present."""
+        if filepath.startswith(_DRIVE_URI_PREFIX):
+            file_id = filepath[len(_DRIVE_URI_PREFIX):]
+            suffix = Path(filename_hint).suffix.lower() if filename_hint else ""
+            mime_type, viewable_inline = _DOC_MIME_TYPES.get(suffix, (None, False))
+            if mime_type is None:
+                raise ValidationError(f"unsupported document type: {suffix or '(unknown)'}")
+
+            result = {
+                "mime_type": mime_type,
+                "filename": filename_hint or file_id,
+                "viewable_inline": viewable_inline,
+            }
+            if not viewable_inline:
+                from services.doc_indexing_service import extract_text_from_bytes
+
+                try:
+                    contents = self._load_bytes(filepath, kind="document", drive_override=drive_override)
+                    text = extract_text_from_bytes(contents, suffix)
+                    result["text_preview"] = text[: self._doc_preview_chars]
+                    result["text_truncated"] = len(text) > self._doc_preview_chars
+                except Exception:
+                    result["text_preview"] = ""
+                    result["text_truncated"] = False
+            return result
+
+        path = Path(filepath) if filepath else None
+        if not path or not path.is_file():
+            raise NotFoundError("not found")
+
+        mime_type, viewable_inline = _DOC_MIME_TYPES.get(path.suffix.lower(), (None, False))
+        if mime_type is None:
+            raise ValidationError(f"unsupported document type: {path.suffix}")
+
+        result = {
+            "mime_type": mime_type,
+            "filename": path.name,
+            "viewable_inline": viewable_inline,
+        }
+
+        if not viewable_inline:
+            # DOCX can't be embedded natively — extract a text preview so
+            # the frontend still has *something* to show without a full
+            # Office-document renderer.
+            from services.doc_indexing_service import extract_text
+
+            try:
+                text = extract_text(path)
+                result["text_preview"] = text[: self._doc_preview_chars]
+                result["text_truncated"] = len(text) > self._doc_preview_chars
+            except Exception:
+                result["text_preview"] = ""
+                result["text_truncated"] = False
+
+        return result
+
+    def resolve_raw_document(self, filepath: str, filename_hint: str = "") -> Union[LocalDocSource, DriveDocSource]:
+        """Validate a document reference and resolve its MIME type, ready
+        for GET /doc/raw to stream. Returns LocalDocSource for a document
+        still on local disk (routes/media_routes.py hands `.path` straight
+        to FileResponse, which streams it with Range-request support on
+        its own) or DriveDocSource for a Drive-backed one — there's no
+        local file in that case, so the route instead calls
+        download_doc_range below with `.file_id` and streams the result
+        itself, forwarding the incoming request's Range header the same
+        way FileResponse would have.
+
+        `filename_hint` — see get_document's docstring for why a
+        Drive-backed document needs one and a local one doesn't."""
+        if filepath.startswith(_DRIVE_URI_PREFIX):
+            file_id = filepath[len(_DRIVE_URI_PREFIX):]
+            suffix = Path(filename_hint).suffix.lower() if filename_hint else ""
+            mime_type, _ = _DOC_MIME_TYPES.get(suffix, (None, False))
+            if mime_type is None:
+                raise ValidationError(f"unsupported document type: {suffix or '(unknown)'}")
+            return DriveDocSource(file_id=file_id, mime_type=mime_type, filename=filename_hint or file_id)
+
+        path = Path(filepath) if filepath else None
+        if not path or not path.is_file():
+            raise NotFoundError("not found")
+
+        mime_type, _ = _DOC_MIME_TYPES.get(path.suffix.lower(), (None, False))
+        if mime_type is None:
+            raise ValidationError(f"unsupported document type: {path.suffix}")
+
+        return LocalDocSource(path=path, mime_type=mime_type)
+
+    def download_doc_range(self, file_id: str, range_header: Optional[str],
+                            drive_override: Optional[DriveStorage] = None) -> DriveRangeResult:
+        """Blocking passthrough to DriveStorage.download_bytes_range,
+        kept on MediaService rather than called directly from
+        routes/media_routes.py so that route never needs to import
+        DriveStorage itself — this class is the one seam that already
+        knows Drive exists (see _load_bytes above), and stays that way.
+        Called only for a DriveDocSource from resolve_raw_document.
+        `drive_override` — see _load_bytes above."""
+        drive = drive_override if drive_override is not None else self._drive
+        if drive is None:
+            raise NotFoundError("this document is stored in Google Drive, but Drive storage isn't configured")
+        try:
+            return drive.download_bytes_range(file_id, range_header)
+        except DriveStorageError as exc:
+            raise NotFoundError(str(exc))
+
+    def get_thumbnail(self, filepath: str, drive_override: Optional[DriveStorage] = None) -> str:
+        from PIL import Image
+        import io
+        import base64
+
+        image = Image.open(io.BytesIO(self._load_bytes(filepath, kind="image", drive_override=drive_override))).convert("RGB")
+        image.thumbnail((self._thumb_max_px, self._thumb_max_px))
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG", quality=75)
+        return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}"
+
+    def get_full_image(self, filepath: str, drive_override: Optional[DriveStorage] = None) -> dict:
+        from PIL import Image
+        import io
+        import base64
+
+        image = Image.open(io.BytesIO(self._load_bytes(filepath, kind="image", drive_override=drive_override))).convert("RGB")
+        width, height = image.size
+        longest = max(width, height)
+        if longest > self._full_image_max_px:
+            scale = self._full_image_max_px / longest
+            image = image.resize((int(width * scale), int(height * scale)), Image.LANCZOS)
+
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG", quality=88)
+        return {
+            "data": f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}",
+            "width": image.width,
+            "height": image.height,
+        }

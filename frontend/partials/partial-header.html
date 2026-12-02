@@ -1,0 +1,342 @@
+<header class="header">
+  <!-- ── brand cluster ─────────────────────────────────────────────────────
+       App mark + wordmark only — the sidebar toggle used to live right
+       here, but sitting flush against the logo made it read as part of
+       the brand mark itself no matter how quiet its styling was (see
+       git history / previous css-sidebar.css comment on that attempt).
+       It now lives at the sidebar/content boundary instead — a small
+       edge control attached to the panel it actually operates, the way
+       a collapse/expand affordance usually sits (VS Code's sidebar,
+       Notion's, etc.) — see index.html's #sidebar-toggle and
+       css-sidebar.css's .sidebar-edge-toggle for the rest of that.
+       .brand-mark is a placeholder app icon (a simple inline SVG, same
+       stroke-icon language as every other icon in this header) standing
+       in for a real logo asset — swap its <svg> contents for one if/when
+       a real mark exists; nothing else here depends on what's actually
+       drawn inside it. ── -->
+  <div class="header-brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+        <rect x="3" y="3" width="12" height="16" rx="2"/>
+        <path d="M6.5 8h5M6.5 12h5"/>
+        <circle cx="17" cy="16" r="4.2"/>
+        <path d="m20.1 19.1 2.1 2.1"/>
+      </svg>
+    </span>
+    <div class="wordmark">Semantic<span>Search</span></div>
+  </div>
+
+  <div class="header-search">
+    <!-- Photos<->Docs switch — replaces the old #pill-docs text pill
+         (see providers/mode-provider.js's header comment and
+         SEARCH_BAR_MODE_SWITCH_PLAN.md for the full history). This is
+         the uploaded Switch.html prototype's actual two-card swap (not
+         a flat crossfade) re-tuned down to icon size — see
+         css-header.css's .ms-card rules for the choreography.
+         providers/mode-provider.js's setMode() toggles `.showing-docs`
+         (the resting position) and, on an actual change, one of
+         `.ms-swap-fwd`/`.ms-swap-rev` (the swap motion itself) on this
+         button — every entry point that can change mode (this button,
+         the sidebar's Documents nav item, and the search box's own
+         focus-reverts-to-Text behavior) goes through setMode(), so this
+         stays in sync no matter which one fired. aria-label/title state
+         the *action* (what clicking does next), flipping with mode —
+         same idea as #img-search-btn's aria-expanded/title just below. -->
+    <button class="mode-switch-btn" id="mode-switch-btn" type="button"
+            onclick="toggleSearchMode()" title="Switch to document search"
+            aria-label="Switch to document search">
+      <span class="ms-card ms-card-photo" aria-hidden="true">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <path d="m21 15-5-5L5 21"/>
+        </svg>
+      </span>
+      <span class="ms-card ms-card-doc" aria-hidden="true">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <path d="M14 2v6h6"/>
+        </svg>
+      </span>
+    </button>
+
+    <input type="text" id="text-q" placeholder="Search photos by description, event, year…" />
+
+    <!-- Camera icon → image-search popover. A one-off action, not a mode
+         (see providers/mode-provider.js's header comment) — clicking it
+         opens #img-search-popover below, and picking/dropping a file
+         there searches immediately (app.js's onImageSearchFileChange →
+         search.js's runImageSearchWithFile), independent of whatever
+         mode (Text/Docs, via the switch above) is currently active. -->
+    <button class="img-search-btn" id="img-search-btn" type="button"
+            onclick="toggleImageSearchPopover()" title="Search by image"
+            aria-haspopup="true" aria-expanded="false">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5l1.7-2.55A2 2 0 0 1 8.87 2.5h6.26a2 2 0 0 1 1.67.95L18.5 6H22a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="3.8"/>
+      </svg>
+    </button>
+
+    <button class="search-btn" onclick="runSearch()" title="Search">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+    </button>
+
+    <!-- Anchored dropdown (not a full-screen modal) — see css-header.css's
+         .img-search-popover for why: this is a small, single-purpose
+         picker, so it drops out of the search bar the way a menu would,
+         no dark scrim over the rest of the page. Closes on the X, an
+         outside click, or Escape — see app.js. -->
+    <div class="img-search-popover" id="img-search-popover" role="dialog" aria-modal="true" aria-label="Search by image">
+      <div class="isp-header">
+        <span class="isp-title">Upload an image to search</span>
+        <button class="isp-close" type="button" onclick="closeImageSearchPopover()" aria-label="Close">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="upload-zone" id="img-search-zone">
+        <input type="file" id="img-search-file" accept="image/*" onchange="onImageSearchFileChange(this)"/>
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+          <path d="M12 19V5M5 12l7-7 7 7"/>
+        </svg>
+        <div>Choose a file or drag and drop it here</div>
+        <div class="uz-hint">JPG · PNG · WEBP</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-chip">
+    <div class="dot" id="dot"></div>
+    <span class="dot-label" id="dot-label">connecting…</span>
+  </div>
+
+  <!-- Signed out: a plain text link to home.html (the real sign-in page).
+       Signed in: a circular initials avatar — click opens the profile
+       drawer below (moved out from under <header> — see that element's
+       own comment just past </header>). Exactly one of these two is
+       ever visible; profile.js toggles the `signed-in` class on
+       #profile-area to switch between them (see css/css-profile.css).
+       Last element in the header on purpose, so it sits in the actual
+       top-right corner. -->
+  <div class="profile-area" id="profile-area">
+    <a class="pf-signin-link" id="pf-signin-link" href="home.html">Sign in</a>
+
+    <button class="pf-avatar-btn" id="pf-avatar-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Account">
+      <span class="pf-avatar" id="pf-avatar"></span>
+    </button>
+  </div>
+</header>
+
+<!-- #pf-scrim/#pf-panel moved out here, as siblings of <header> rather
+     than nested inside .profile-area/.header — .header picked up
+     backdrop-filter for the header-glass pass (UI_UX_MOTION_REDESIGN_
+     PLAN.md §2b), and backdrop-filter (like transform/filter) makes its
+     element the *containing block* for any position:fixed descendant,
+     not the viewport. #pf-panel/#pf-scrim are fixed and meant to span
+     the full viewport (see this block's own comment below on why they're
+     fixed at all) — nested under .header, "the viewport" silently became
+     .header's own 56px-tall box instead, collapsing the drawer to
+     something the header's height, not the screen's. Moving them outside
+     <header> removes them from that containing block entirely; nothing
+     else changes; #profile-area (still inside <header>, just closed a
+     few lines earlier now) still positions the avatar/sign-in link
+     exactly where it was, and profile.js's el('pf-panel')/el('pf-scrim')
+     don't care where in the document either one actually lives.
+
+     The drawer (#pf-panel) and its backdrop (#pf-scrim) are fixed to
+     the viewport, not positioned relative to the avatar — this used to
+     be a 280px dropdown anchored under the avatar, which had no real
+     height limit and no scroll region, so a long status/result/error
+     stack (a big Drive sync banner, a "51 files selected" box, an
+     upload result line, all stacked at once) could grow taller than
+     the viewport with nothing to scroll — see profile.js's
+     togglePanel/closePanel for how #pf-panel's `.open` class (not the
+     native `hidden` attribute — that would block the slide-in
+     transition entirely, since `display:none` can't be transitioned)
+     drives the slide-in. -->
+<div class="pf-scrim" id="pf-scrim"></div>
+    <div class="pf-panel" id="pf-panel" role="dialog" aria-modal="true" aria-label="Account">
+      <!-- Header row: avatar + email + a plain connection-status word
+           (per the design reference) instead of the close X sitting
+           alone next to the email — the X stays (this is still a
+           slide-in drawer, not an inline embedded panel, so it still
+           needs its own explicit close control), just makes room for
+           the status word before it. Status text/color driven by
+           profile.js's renderDriveSection (mirrors driveManager.
+           isConnected — see that function). -->
+      <div class="pf-panel-header">
+        <span class="pf-avatar pf-avatar-lg" id="pf-avatar-lg"></span>
+        <div class="pf-panel-header-text">
+          <div class="pf-panel-email" id="pf-panel-email"></div>
+        </div>
+        <span class="pf-panel-status" id="pf-panel-status">not connected</span>
+        <button class="pf-panel-close" id="pf-panel-close" type="button" aria-label="Close account panel">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="pf-tabs" role="tablist" aria-label="Account panel sections">
+        <button class="pf-tab-btn active" id="pf-tab-data-btn" type="button" role="tab" aria-selected="true" aria-controls="pf-tab-data" onclick="setPfTab('data')">Data Sources</button>
+        <button class="pf-tab-btn" id="pf-tab-account-btn" type="button" role="tab" aria-selected="false" aria-controls="pf-tab-account" onclick="setPfTab('account')">Account &amp; System</button>
+      </div>
+
+      <div class="pf-panel-body">
+        <!-- ── Data Sources tab (UI_UX_MOTION_REDESIGN_PLAN.md §4a) — every
+             control below kept its exact id; only the surrounding tab
+             chrome is new. guest-lock-provider.js's _WRITE_CONTROLS and
+             tour-provider.js's STEPS both key off these ids directly and
+             neither needed to change for this split — see tour-provider.
+             js's ensureTabActive() for the one place tab state itself
+             now matters (a step's target has to be on the active tab to
+             be spotlightable at all). ── -->
+        <div class="pf-tab-content active" id="pf-tab-data" role="tabpanel" aria-labelledby="pf-tab-data-btn">
+        <!-- Connect/disconnect Google Drive — a plain button, not a
+             toggle. profile.js's renderDriveSection sets #pf-drive-btn's
+             textContent (Connect/Disconnect) and #pf-panel-status above
+             (in the panel header) shows the actual connected/
+             not-connected state — see that function. -->
+        <button class="pf-btn pf-btn-outline pf-btn-block" id="pf-drive-btn" type="button">Connect Google Drive</button>
+
+        <hr class="divider"/>
+
+        <div class="pf-section-title" id="pf-add-data-title">Add data</div>
+
+        <!-- ── Insert Files From Drive — the Picker-based "import
+             individual files" action (up to Google Picker's own 20-item
+             cap in single-select-off mode — see features/drive-import/
+             drive-import.js's pickDriveMixed), also two-step: "Choose
+             upto 20" opens the picker only (driveManager.
+             pickFilesMixed()); "Start" imports whatever came back
+             (driveManager.commitPickedMixed()) — see profile.js's
+             onChooseDriveFilesClick/onStartDriveFilesClick. "Index a
+             whole folder…" underneath is a distinct action kept from
+             the previous panel (importing a whole root + every
+             subfolder as its own album, right now — see driveManager.
+             importRootFolder) — smaller and secondary here since it's
+             not part of the design reference's two-button flow, but
+             still one click away rather than dropped. ── -->
+        <div class="pf-accordion" id="pf-drivefiles-accordion">
+          <button class="pf-accordion-head" type="button" data-accordion="pf-drivefiles-accordion">
+            <span>Insert Files From Drive</span>
+            <svg class="pf-chevron" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="pf-accordion-body">
+            <label class="sr-only" for="pf-drivefiles-folder-name">Album / event name</label>
+            <input class="pf-input" id="pf-drivefiles-folder-name" type="text" placeholder="Album / event name"/>
+
+            <div class="pf-hint" id="pf-import-hint">Connect Google Drive above first</div>
+            <div class="pf-two-step" id="pf-drivefiles-row" hidden>
+              <button class="pf-btn pf-btn-outline pf-btn-block" id="pf-drivefiles-choose-btn" type="button">Choose upto 20</button>
+              <button class="pf-btn pf-btn-text" id="pf-drivefiles-start-btn" type="button" disabled>Start</button>
+            </div>
+
+            <button class="pf-link-btn" id="pf-index-folder-btn" type="button" disabled>Index a whole folder instead…</button>
+            <div class="pf-hint" id="pf-index-folder-hint">Connect Google Drive above first — indexes a whole folder (and its subfolders) right now</div>
+
+            <!-- Single bar, deliberately not split like pf-add-status
+                 below: driveManager.commitPickedMixed() never gets a
+                 real byte-progress callback (the transfer happens
+                 server-side, Drive → our server, invisible to this
+                 client) — this bar is 100% duration-estimate the whole
+                 way (tracker.beginProcessing() fires immediately, see
+                 that function). Splitting one synthetic timer into two
+                 bars that would only ever move in lockstep adds a false
+                 sense of per-type precision instead of real information
+                 — see UI_UX_MOTION_REDESIGN_PLAN.md §4b's amended note
+                 on this. -->
+            <div class="pf-status pf-status-bar" id="pf-drivefiles-status">
+              <div class="pf-progress">
+                <div class="pf-progress-track"><div class="pf-progress-fill" id="pf-drivefiles-progress-fill"></div></div>
+                <div class="pf-progress-meta">
+                  <span id="pf-drivefiles-progress-text">Uploading…</span>
+                  <span class="pf-progress-time" id="pf-drivefiles-progress-time"></span>
+                </div>
+              </div>
+            </div>
+            <div class="pf-error" id="pf-drivefiles-error"></div>
+            <div class="pf-result" id="pf-drivefiles-result"></div>
+          </div>
+        </div>
+
+        <hr class="divider"/>
+
+        <!-- ── upload — local files from this device, needs no Drive
+             connection at all (unlike the two sections above), so its
+             controls are never disabled on that basis. ── -->
+        <div class="pf-accordion open" id="pf-upload-accordion">
+          <button class="pf-accordion-head" type="button" data-accordion="pf-upload-accordion">
+            <span>upload</span>
+            <svg class="pf-chevron" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="pf-accordion-body">
+            <div class="pf-upload-zone" id="pf-upload-zone">
+              <input type="file" id="pf-local-files" accept="image/*,.pdf,.docx,.txt,.md" multiple/>
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5M5 12l7-7 7 7"/>
+              </svg>
+              <span id="pf-local-file-label">Choose upto 20 files</span>
+              <div class="pf-uz-hint">JPG · PNG · WEBP · PDF · DOCX · TXT · MD</div>
+            </div>
+
+            <label class="sr-only" for="pf-add-folder-name">Album / event name</label>
+            <input class="pf-input" id="pf-add-folder-name" type="text" placeholder="Album / event name"/>
+
+            <button class="pf-btn pf-btn-outline pf-btn-block" id="pf-upload-btn" type="button">Upload</button>
+
+            <!-- Real percentage + elapsed/estimated-remaining time, not a
+                 bare "Processing…" spinner with no way to tell how long
+                 that means — see profile.js's renderProgress(kindPrefix,
+                 …), which drives this from lib/upload-progress.js's
+                 tracker (a byte-accurate percent while uploading, then a
+                 clearly-labeled *estimate* — the striped fill below —
+                 while the server embeds with no progress signal of its
+                 own). Split into an independent Photos bar and Documents
+                 bar (UI_UX_MOTION_REDESIGN_PLAN.md §4b) — unlike the
+                 Drive-import bar above, this one's backed by two real,
+                 separate byte-upload requests (storage-provider.js's
+                 uploadFiles calls tenantUploadImages/tenantUploadDocuments
+                 independently), so two independently-progressing bars
+                 show real information, not a cosmetic split of one
+                 number. Either group is hidden entirely (not just at 0%)
+                 when this particular upload doesn't include that type —
+                 see profile.js's onUploadClick. ── -->
+            <div class="pf-status pf-status-bar" id="pf-add-status">
+              <div class="pf-progress-group" id="pf-add-images-group">
+                <div class="pf-progress-kind">Photos</div>
+                <div class="pf-progress">
+                  <div class="pf-progress-track"><div class="pf-progress-fill" id="pf-add-images-progress-fill"></div></div>
+                  <div class="pf-progress-meta">
+                    <span id="pf-add-images-progress-text">Uploading…</span>
+                    <span class="pf-progress-time" id="pf-add-images-progress-time"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="pf-progress-group" id="pf-add-docs-group">
+                <div class="pf-progress-kind">Documents</div>
+                <div class="pf-progress">
+                  <div class="pf-progress-track"><div class="pf-progress-fill" id="pf-add-docs-progress-fill"></div></div>
+                  <div class="pf-progress-meta">
+                    <span id="pf-add-docs-progress-text">Uploading…</span>
+                    <span class="pf-progress-time" id="pf-add-docs-progress-time"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pf-error" id="pf-add-error"></div>
+            <div class="pf-result" id="pf-add-result"></div>
+          </div>
+        </div>
+        </div>
+
+        <!-- ── Account & System tab ── -->
+        <div class="pf-tab-content" id="pf-tab-account" role="tabpanel" aria-labelledby="pf-tab-account-btn" hidden>
+          <a class="pf-storage-link" id="pf-storage-link" href="storage.html">Manage storage →</a>
+          <button class="pf-signout" id="pf-signout-btn" type="button">Sign out</button>
+        </div>
+      </div>
+    </div>

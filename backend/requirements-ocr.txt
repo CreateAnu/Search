@@ -1,0 +1,15 @@
+# Installed separately from requirements.txt via `pip install --no-deps
+# -r requirements-ocr.txt` (see Dockerfile) — rapidocr_onnxruntime's own
+# setup.py hard-pins `opencv-python` (the GUI-linked build), which would
+# drag in a second, conflicting OpenCV install alongside
+# opencv-python-headless if pip resolved both requirements files
+# together. --no-deps skips that; requirements.txt already pins every
+# other package rapidocr_onnxruntime needs at runtime (onnxruntime,
+# opencv-python-headless, pyclipper, Shapely, PyYAML, six, tqdm — see
+# its comment block there).
+#
+# services/ocr_provider.py's RapidOcrProvider (the free/offline default
+# for SEARCH_OCR_BACKEND) and services/document_photo_classifier.py both
+# import this directly. Only used when SEARCH_OCR_ENABLED=true; harmless
+# (just unused) otherwise.
+rapidocr_onnxruntime==1.4.4

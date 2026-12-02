@@ -1,0 +1,116 @@
+# Render Blueprint — the $0/month combo:
+#   - backend  → Render free web service (spins down after 15 min idle,
+#                wakes on next request, ~1 min cold start)
+#   - frontend → Render free static site (no catch, genuinely free)
+#   - database → Neon's free Postgres, NOT Render's — Render's free
+#                Postgres is deleted 30 days after creation, so it isn't
+#                usable for anything long-lived. Neon's free tier has no
+#                expiry and supports pgvector.
+#   - photos   → Google Drive storage backend (already built into this
+#                app), instead of a local disk — Render's free web
+#                services can't attach persistent disks at all, so
+#                anything written to local disk is wiped on every
+#                restart/spin-down.
+#
+# See RENDER_DEPLOY.md for the full walkthrough, including the two
+# manual one-time steps this combo needs that a paid setup wouldn't:
+# creating the Neon database yourself, and uploading a Google Drive
+# token as a Secret File after the first deploy.
+#
+# HOW TO USE
+#   1. Push this `deploy/` directory to a Git repo Render can access.
+#   2. Create a free Neon Postgres project first (neon.tech) — you'll
+#      paste its connection string in during step 3.
+#   3. In the Render dashboard: New > Blueprint > pick the repo. Render
+#      reads this file and asks you to fill in every `sync: false`
+#      value below before the first deploy.
+#   4. Follow RENDER_DEPLOY.md steps 3-5 for the admin password, the
+#      Drive token upload, and wiring the two services' URLs together.
+
+services:
+  # ── Backend API (FastAPI, Dockerfile-built) ──────────────────────────
+  - type: web
+    name: search-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /status
+    # No `disk:` here on purpose — the Free plan can't attach one anyway
+    # (see render.yaml's header comment). Photo bytes go to Google Drive
+    # instead (GOOGLE_OAUTH_TOKEN_FILE/GOOGLE_DRIVE_ROOT_FOLDER_ID below);
+    # services/drive_storage.py fetches them back for serving directly,
+    # never keeping a second on-disk copy, so nothing here actually
+    # needed the disk once Drive is configured.
+    envVars:
+      # Neon (or any external Postgres), not Render's managed Postgres —
+      # paste the connection string Neon gives you. Keep its sslmode=require
+      # if Neon includes one; the app just passes this straight to psycopg.
+      - key: PG_DSN
+        sync: false
+      # Neon drops idle server-side connections on its own schedule —
+      # lower this if you see "SSL connection has been closed
+      # unexpectedly" in the logs (see .env.example's note on this var).
+      # Not required to set up front; the default usually works fine.
+      - key: PG_POOL_MAX_IDLE_SECONDS
+        value: "120"
+      - key: BEHIND_PROXY
+        value: "true"
+      - key: LOG_FORMAT
+        value: json
+      - key: SEARCH_EMBEDDING_BACKEND
+        value: hosted
+      # On by default as of DRIVE_LABELS_SELECTION_PLAN.md Issue 5 — see
+      # .env.example's comment on this same var for the full context.
+      # SEARCH_DOC_PHOTO_MIN_WORDS/_MIN_CONFIDENCE below are still
+      # untuned defaults; worth checking against real photos in this
+      # deployment specifically. Also needs SEARCH_OCR_ENABLED=true
+      # (off below) to actually move anything — left off here since
+      # turning that on is a separate decision (cost/backend choice),
+      # not something this plan asked for.
+      - key: SEARCH_DOC_PHOTO_CLASSIFICATION_ENABLED
+        value: "true"
+      - key: SEARCH_OCR_ENABLED
+        value: "false"
+      - key: NOMIC_API_KEY
+        sync: false # get one at https://atlas.nomic.ai
+      - key: ALLOWED_ORIGINS
+        sync: false # your frontend's real URL — fill in after step 4, see RENDER_DEPLOY.md
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD_HASH
+        sync: false # `python scripts/hash_admin_password.py` — see RENDER_DEPLOY.md
+      - key: ADMIN_TOKEN_SECRET
+        generateValue: true
+      - key: DRIVE_SESSION_TOKEN_SECRET
+        generateValue: true
+      - key: TENANT_SESSION_TOKEN_SECRET
+        generateValue: true
+      # Google Drive storage — replaces the disk for photo bytes. The
+      # token file itself is NOT declared here (Blueprints can't seed
+      # Secret File contents) — you upload it once via the dashboard
+      # after the first deploy; see RENDER_DEPLOY.md step 4. This path
+      # is where Render's Secret Files are actually mounted at runtime.
+      - key: GOOGLE_OAUTH_TOKEN_FILE
+        value: /etc/secrets/token.json
+      - key: GOOGLE_DRIVE_ROOT_FOLDER_ID
+        sync: false
+
+  # ── Frontend (static files, no build tooling — see frontend/app-loader.js) ──
+  - type: web
+    name: search-frontend
+    runtime: static
+    staticPublishPath: ./frontend
+    # Mirrors what deploy/caddy/entrypoint.sh did at container start on
+    # the VPS setup (sed substitution into runtime-config.js from its
+    # template) — static sites have no request-time server logic, so
+    # this becomes a build-time step instead. $API_DOMAIN below must be
+    # a bare host (e.g. search-backend-xxxx.onrender.com), no scheme —
+    # the template already hard-codes the "https://" prefix.
+    buildCommand: >-
+      sed "s#__API_DOMAIN__#$API_DOMAIN#g"
+      frontend/config/runtime-config.template.js
+      > frontend/config/runtime-config.js
+    envVars:
+      - key: API_DOMAIN
+        sync: false # your backend's real hostname — fill in after step 4, see RENDER_DEPLOY.md

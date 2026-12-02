@@ -1,0 +1,336 @@
+/* ============================================================================
+   css-tour.css — guest/demo mode chrome (GUEST_DEMO_MODE_PLAN.md).
+
+   Two guest-only things share this one file rather than each getting its
+   own: the write-lock treatment below (Phase 3, §4.4) and the tour FAB +
+   spotlight overlay (Phase 4, §5). Neither exists for a signed-in tenant,
+   so there was no existing file either belonged in.
+
+   Colors/spacing/motion reuse css-base.css's design tokens throughout,
+   same as every other file here — nothing new is invented for either
+   section below.
+   ============================================================================ */
+
+/* ── write-lock treatment (§4.4, Phase 3) ─────────────────────────────────
+   Applied by providers/guest-lock-provider.js's lockWriteControlsForGuest()
+   (called once at boot from app.js, when tenancyManager.isGuest) to every
+   static control on the real write surface, and inline by
+   components/tag-panel.js to the one dynamically-rendered exception (a
+   label's delete glyph, rebuilt from scratch on every render — see that
+   file's own comment for why it can't go through the boot-time sweep).
+
+   This is UX only, never the actual boundary — backend/dependencies.py's
+   require_non_guest / require_non_guest_optional (plan §3.3) enforce the
+   real block regardless of whether this class ever reaches an element.
+   `!important` throughout is deliberate: this needs to visually win over
+   every component's own `:disabled`/`:hover` styling (`.btn:disabled`,
+   `.pf-btn:disabled`, `.pf-upload-zone:hover`, …) so every locked control
+   reads as part of one consistent "this is the demo" system, rather than
+   each one fading by whatever amount its own component happened to pick. */
+.locked-in-demo {
+  opacity: .45 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  position: relative;
+}
+
+/* The "Demo" corner badge — see guest-lock-provider.js's own comment on
+   which controls skip it (via .locked-in-demo--no-badge) and why.
+   Silently no-ops on <input> too: generated content doesn't apply to
+   replaced elements, so this class is safe to add there regardless of
+   whether the badge itself ever renders. */
+.locked-in-demo::after {
+  content: 'Demo';
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: var(--r-full);
+  z-index: var(--z-badge);
+  pointer-events: none;
+}
+.locked-in-demo--no-badge::after { content: none; }
+
+/* ── the tour (§5, Phase 4) — components/tour-overlay.js's FAB + spotlight
+   overlay + tooltip card. providers/tour-provider.js owns the step list;
+   nothing below needs to know what any given step's content is. ────────── */
+
+/* FAB — fixed to the right edge, vertically centered (§5.1). Idle jiggle
+   + a little scale "pop" every ~8s until the tour's been opened once
+   (.tour-fab, no .seen); a calmer pulse after that — both pure CSS
+   keyframes, no JS timer involved beyond the one class toggle
+   (tour-overlay.js's openOverlay()).
+
+   Two-stage tap (tour-overlay.js's armFab/disarmFab): resting, this is
+   just the small round icon — .tour-fab-label is width:0/opacity:0
+   below, entirely hidden. A first tap adds .armed, which widens the
+   button and slides the label out (the "slice out" reveal); .tour-fab
+   only actually *starts* the tour on the second tap, once .armed is
+   already present — see that file's onFabClick. `right` stays fixed
+   throughout, so growing `width` reads as the button sliding open
+   leftward from the same anchored edge, not growing out of thin air.
+   .tour-fab-pop (added by playFabPop(), removed again once it's played)
+   is what makes both that reveal and its reverse actually *pop* rather
+   than just resize smoothly. */
+.tour-fab {
+  position: fixed;
+  right: var(--sp-4);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: var(--z-tour);
+  display: flex;
+  align-items: center;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: var(--r-full);
+  background: var(--navy);
+  color: #fff;
+  cursor: pointer;
+  overflow: hidden; /* clips the label until .armed asks for room */
+  box-shadow: var(--shadow-md);
+  transition: background var(--dur-base), width var(--dur-spring) var(--ease-spring);
+  animation: tour-fab-jiggle 8s ease-in-out infinite;
+}
+.tour-fab:hover { background: var(--navy-lt); }
+.tour-fab.seen { animation: tour-fab-pulse 2.6s ease-in-out infinite; }
+.tour-fab.armed { width: 138px; animation: none; }
+.tour-fab.tour-fab-pop { animation: tour-fab-pop .42s var(--ease-spring); }
+
+.tour-fab-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+.tour-fab-label {
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: max-width var(--dur-spring) var(--ease-spring),
+              opacity var(--dur-fast) ease,
+              transform var(--dur-spring) var(--ease-spring);
+}
+.tour-fab.armed .tour-fab-label {
+  max-width: 90px;
+  opacity: 1;
+  transform: translateX(0);
+  padding-right: var(--sp-3);
+}
+
+@keyframes tour-fab-jiggle {
+  0%, 84%, 100% { transform: translateY(-50%) rotate(0deg)   scale(1); }
+  86%           { transform: translateY(-50%) rotate(-10deg) scale(1.05); }
+  89%           { transform: translateY(-50%) rotate(9deg)   scale(1.08); }
+  92%           { transform: translateY(-50%) rotate(-6deg)  scale(1.05); }
+  95%           { transform: translateY(-50%) rotate(3deg)   scale(1.02); }
+}
+@keyframes tour-fab-pulse {
+  0%, 100% { box-shadow: var(--shadow-md), 0 0 0 0 var(--accent-border-lt); }
+  50%      { box-shadow: var(--shadow-md), 0 0 0 7px rgba(191, 219, 254, 0); }
+}
+/* The tap-triggered pop (armFab/disarmFab, via playFabPop) — a quick
+   overshoot-and-settle on top of whatever width transition is already
+   playing, so arming/disarming reads as a little bounce, not just a
+   resize. translateY(-50%) has to stay part of every step here too
+   (same reason as tour-fab-jiggle above) or the FAB would jump out of
+   its vertical centering for the animation's duration. */
+@keyframes tour-fab-pop {
+  0%   { transform: translateY(-50%) scale(1); }
+  40%  { transform: translateY(-50%) scale(1.1); }
+  100% { transform: translateY(-50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-fab, .tour-fab.seen, .tour-fab.tour-fab-pop { animation: none; }
+  .tour-fab, .tour-fab-label { transition: none; }
+}
+
+/* ── overlay shell ────────────────────────────────────────────────────────
+   Deliberately NOT a click-blocking modal — .tour-scrim/.tour-spotlight
+   are both pointer-events: none, so a guest can click straight through to
+   try the real app mid-tour without that dismissing it (see tour-
+   overlay.js's own comment on this). Only the tooltip card itself (and
+   the FAB) opt back into pointer-events: auto. */
+/* A dedicated, lighter dim just for the tour — reuses --scrim's color
+   (so it still reads as "the same dimming language" as the write-lock/
+   modal scrim elsewhere) at roughly half the opacity. --scrim itself
+   (css-base.css) stays untouched: css-modals.css's real blocking dialogs
+   still want that full-strength dim, but a tour is guidance layered over
+   a page the guest can still see and click through (see .tour-scrim's
+   pointer-events: none below) — it only needs to be dim enough to pull
+   focus toward the spotlight, not dark enough to hide the rest of the
+   app while that happens. Set on .tour-overlay itself so both
+   .tour-scrim and .tour-spotlight below can read it. */
+.tour-overlay {
+  position: fixed; inset: 0; z-index: var(--z-tour); pointer-events: none;
+  --tour-scrim: rgba(10, 15, 30, .45);
+}
+
+/* Full-page dim — only shown for the no-live-target/centered case
+   (.tour-overlay--no-target, toggled by tour-overlay.js's
+   positionSpotlight). Whenever there *is* a target, .tour-spotlight's own
+   box-shadow below does this job instead, with a cutout, so the two never
+   overlap. */
+.tour-scrim {
+  position: fixed; inset: 0;
+  background: var(--tour-scrim);
+  opacity: 0;
+  transition: opacity var(--dur-base);
+  pointer-events: none;
+}
+.tour-overlay--no-target .tour-scrim { opacity: 1; }
+
+/* The cutout — a transparent box whose oversized box-shadow paints
+   everything OUTSIDE its own bounds, which reads as "the page, dimmed,
+   with a hole right here". No SVG mask needed since every target this
+   tour points at is a plain rectangle (buttons, inputs, the tray, the
+   drawer). Position/size are set inline by tour-overlay.js from the
+   target's live getBoundingClientRect() on every step.
+
+   UI_UX_MOTION_REDESIGN_PLAN.md follow-up ("the highlight needs to move
+   between steps, not jump"): top/left/width/height now animate on a
+   dedicated --tour-travel curve — a steady ease-in-out, not the springy
+   overshoot (--ease-spring, css-base.css) every drawer/modal entrance
+   elsewhere in this app uses. That overshoot suits something arriving
+   and settling once (a drawer sliding open); a spotlight has to land
+   precisely on a specific rectangle every step, and a bit of bounce past
+   the target before settling back would read as imprecise rather than
+   springy. Kept as its own token rather than reusing --dur-spring so a
+   future change to that shared value can't accidentally detune this.
+
+   A slim accent ring sits on the cutout at all times now (not just
+   mid-travel) so "this rectangle is the thing being highlighted" reads
+   clearly even at rest, not only while it's moving — box-shadow is
+   layered (ring, then the 9999px dim) rather than a border, since a
+   border would add to the element's own box and throw off the padded
+   getBoundingClientRect() measurement tour-overlay.js positions this
+   from. transitioning box-shadow itself (short, --dur-base) is what
+   makes the glow *bloom* the instant a travel starts rather than
+   snapping straight to full intensity.
+
+   tour-overlay.js's showStepImmediate() adds .tour-spotlight--snap for
+   exactly two cases — a fresh tour open, and a same-target resize/scroll
+   re-measure (currentReposition) — where traveling from a stale or
+   unrelated previous position would read as a glitch, not guidance; an
+   actual Back/Next/arrow-key step change (transitionToStep()) also passes
+   `moving: true` to positionSpotlight, which is what .is-moving below is
+   for — the brighter, glowing version of that same ring for the literal
+   duration of the travel, so "this highlight is going somewhere" reads
+   as an intentional cue, not just a box quietly relocating. Removed
+   again once the glide's own transitionend fires — see that file's
+   initTourFab(). */
+.tour-spotlight {
+  position: fixed;
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 9999px var(--tour-scrim),
+              0 0 0 2px rgba(255, 255, 255, .8),
+              0 0 0 4px rgba(47, 111, 237, .55);
+  opacity: 0;
+  pointer-events: none;
+  --tour-travel: .55s cubic-bezier(.4, 0, .2, 1);
+  transition: opacity var(--dur-base),
+              box-shadow var(--dur-base) ease,
+              top var(--tour-travel), left var(--tour-travel),
+              width var(--tour-travel), height var(--tour-travel);
+}
+.tour-spotlight--snap { transition: opacity var(--dur-base) !important; }
+.tour-spotlight.is-moving {
+  box-shadow: 0 0 0 9999px var(--tour-scrim),
+              0 0 0 3px #fff,
+              0 0 0 6px var(--accent),
+              0 0 28px 6px rgba(47, 111, 237, .5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-scrim, .tour-spotlight { transition: none; }
+}
+
+/* ── tooltip card ─────────────────────────────────────────────────────────
+ * Positioned inline (top/left) by tour-overlay.js's positionTooltip —
+ * this file only owns its anatomy, not its placement.
+ *
+ * Deliberately NOT a top/left transition the way .tour-spotlight above
+ * gets one: going from step to step the card may need to jump to a
+ * totally different side of a totally different target, and its content
+ * (title/body text) changes with it — tweening top/left would read as
+ * the card sliding sideways through unrelated interface elements while
+ * its text changes mid-flight, not as a purposeful move. .tour-tooltip--
+ * fade (toggled by tour-overlay.js's transitionToStep, around the actual
+ * content-and-position swap) fades the card out, lets that swap happen
+ * while it's invisible, then fades it back in at the new spot instead —
+ * see that function's own comment for the full sequencing, including why
+ * it's skipped entirely under prefers-reduced-motion rather than just
+ * relying on the media query below to zero out the CSS side of it. */
+.tour-tooltip {
+  position: fixed;
+  width: min(300px, calc(100vw - var(--sp-5) * 2));
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  pointer-events: auto;
+  opacity: 1;
+  transition: opacity var(--dur-base) ease;
+}
+.tour-tooltip--fade { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .tour-tooltip { transition: none; }
+}
+.tour-tooltip-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--sp-2);
+}
+.tour-step-count {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tour-close {
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  border: none; border-radius: var(--r-full);
+  background: none; color: var(--faint);
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.tour-close:hover { background: var(--bg); color: var(--body); }
+.tour-tooltip-title { font-size: var(--fs-lg); font-weight: 600; color: var(--text); margin-bottom: var(--sp-1); }
+.tour-tooltip-body { font-size: var(--fs-base); color: var(--body); line-height: 1.5; margin-bottom: var(--sp-4); }
+.tour-tooltip-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
+
+.tour-btn {
+  font-family: var(--font); font-size: var(--fs-base); font-weight: 500;
+  padding: 7px var(--sp-4);
+  border-radius: var(--r);
+  cursor: pointer;
+  border: none;
+  transition: opacity var(--dur-fast), background var(--dur-fast);
+}
+.tour-btn:disabled { opacity: .4; cursor: default; }
+.tour-btn-primary { background: var(--accent); color: #fff; }
+.tour-btn-primary:not(:disabled):hover { opacity: .88; }
+.tour-btn-text { background: none; color: var(--muted); padding-left: var(--sp-2); padding-right: var(--sp-2); }
+.tour-btn-text:not(:disabled):hover { color: var(--text); }
+
+/* Centered (no live target — see tour-provider.js's own module comment)
+   skips the spotlight cutout by definition, so there's nothing extra to
+   style here; .tour-tooltip's own anatomy is identical either way. */
+
+@media (max-width: 640px) {
+  .tour-fab { right: var(--sp-3); width: 46px; height: 46px; }
+  .tour-fab.armed { width: 128px; }
+  .tour-fab-icon { width: 46px; height: 46px; }
+}

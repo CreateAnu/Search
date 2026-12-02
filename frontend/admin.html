@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Sets window.__APP_CONFIG__ if deploy/docker-compose.yml (Caddy) generated it; 404s harmlessly otherwise, see config/runtime-config.template.js -->
+<script src="/config/runtime-config.js"></script>
+<title>Admin — Semantic Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Deliberately minimal: base tokens + the shared header bar + this
+     page's own styles. Nothing from the search app's CSS (panels,
+     results, selection, modals) is linked here — see
+     css-admin-page.css's header comment. -->
+<link rel="stylesheet" href="css/css-base.css">
+<link rel="stylesheet" href="css/css-header.css">
+<link rel="stylesheet" href="css/css-admin-page.css">
+</head>
+<body class="admin-page-body">
+
+<header class="header">
+  <div class="brand">
+  <span class="brand-mark" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+      <rect x="3" y="3" width="12" height="16" rx="2"/>
+      <path d="M6.5 8h5M6.5 12h5"/>
+      <circle cx="17" cy="16" r="4.2"/>
+      <path d="m20.1 19.1 2.1 2.1"/>
+    </svg>
+  </span>
+  <div class="wordmark">Semantic<span>Search</span></div>
+</div>
+  <a class="admin-back-link" href="index.html">← Back to search</a>
+</header>
+
+<main class="admin-page">
+
+  <div class="admin-intro">
+    <h1>Admin</h1>
+    <p id="ad-subtitle">Sign in to manage photos</p>
+  </div>
+
+  <section id="ad-login-view" class="admin-login">
+    <div class="ad-field">
+      <label for="ad-username">Username</label>
+      <input class="ad-input" id="ad-username" type="text" autocomplete="username"/>
+    </div>
+    <div class="ad-field">
+      <label for="ad-password">Password</label>
+      <input class="ad-input" id="ad-password" type="password" autocomplete="current-password"/>
+    </div>
+    <div class="ad-error" id="ad-login-error"></div>
+    <button class="ad-btn ad-btn-primary" id="ad-login-btn" onclick="adminLogin()">Sign in</button>
+  </section>
+
+  <div id="ad-upload-view" style="display:none">
+    <div class="admin-whoami">Signed in as <strong id="ad-whoami"></strong></div>
+
+    <section class="admin-section">
+      <h2>Sync with Drive</h2>
+      <p class="admin-section-desc">Remove photos from the archive that were deleted or moved to Trash directly in Drive, so an album stops showing them once they're gone.</p>
+      <div class="ad-status" id="ad-sync-status"><span class="spinner"></span>Checking Drive…</div>
+      <div class="ad-error" id="ad-sync-error"></div>
+      <div class="ad-result" id="ad-sync-result"></div>
+      <button class="ad-btn ad-btn-outline" id="ad-sync-btn" onclick="onDriveSyncClick()">Sync with Drive</button>
+    </section>
+
+    <hr class="divider">
+
+    <section class="admin-section">
+      <h2>Upload files</h2>
+      <p class="admin-section-desc">Add photos and documents to an album or event.</p>
+
+      <div class="ad-field">
+        <label for="ad-folder-name">Album / event name</label>
+        <input class="ad-input" id="ad-folder-name" type="text" placeholder="e.g. Founders Day 2011"/>
+      </div>
+
+      <div class="ad-field">
+        <label>Photos &amp; documents</label>
+        <div class="ad-upload-zone" id="ad-upload-zone">
+          <!-- accept list / hint mirrors lib/file-types.js's ACCEPT_ATTR / ACCEPTED_TYPES_HINT — keep both in sync by hand. -->
+          <input type="file" id="ad-files" accept="image/*,.pdf,.doc,.docx,.txt,.md,.rtf,.ppt,.pptx,.xls,.xlsx,.csv" multiple onchange="onAdminFileChange(this)"/>
+          <span id="ad-file-label">Choose files…</span>
+          <div class="uz-hint">JPG · PNG · WEBP · PDF · DOC/DOCX · PPT/PPTX · XLS/XLSX · TXT · MD · CSV · RTF</div>
+        </div>
+      </div>
+
+      <div class="ad-status ad-status-bar" id="ad-upload-status">
+        <div class="ad-progress">
+          <div class="ad-progress-track"><div class="ad-progress-fill" id="ad-upload-progress-fill"></div></div>
+          <div class="ad-progress-meta">
+            <span id="ad-upload-progress-text">Uploading…</span>
+            <span class="ad-progress-time" id="ad-upload-progress-time"></span>
+          </div>
+        </div>
+      </div>
+      <div class="ad-error" id="ad-upload-error"></div>
+      <div class="ad-result" id="ad-upload-result"></div>
+      <button class="ad-btn ad-btn-outline" id="ad-upload-btn" onclick="adminUpload()">Upload</button>
+    </section>
+
+    <hr class="divider">
+
+    <div class="admin-footer">
+      <button class="ad-signout" id="ad-signout-btn" type="button" onclick="adminLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <!-- Visible on this page (unlike login.html's identical element, still
+       intentionally hidden there) because this is where logStep()/log()
+       calls actually matter: the step-by-step trail of an upload or Drive
+       import — "bytes sent", "server embedding now", which pipeline a
+       partial failure came from — is exactly what you'd want on screen if
+       one of those stalls or fails, not just buried in the dev console.
+       <details> keeps it out of the way until opened, no extra JS needed. -->
+  <details class="admin-log-details">
+    <summary>Activity log</summary>
+    <div class="log" id="log"></div>
+  </details>
+
+</main>
+
+<script type="module" src="admin-page.js"></script>
+</body>
+</html>

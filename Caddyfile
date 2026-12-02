@@ -1,0 +1,47 @@
+# Two site blocks, one Caddy instance: {$APP_DOMAIN} serves the static
+# frontend, {$API_DOMAIN} reverse-proxies to the backend container.
+# Splitting them onto subdomains (rather than one domain with path-based
+# routing) means this file never needs to know the backend's route list
+# — "everything on api.* goes to backend" stays true as routes/*.py
+# grows, with zero Caddyfile changes. Both env vars are required (see
+# .env.example) — Caddy errors out at startup if either is unset, same
+# fail-loud posture as entrypoint.sh's API_DOMAIN check.
+#
+# Automatic HTTPS: Caddy requests and renews a Let's Encrypt cert for
+# each domain the first time it sees a matching request, using the
+# `caddy-data` volume (docker-compose.yml) to persist certs/keys across
+# restarts. Requires both domains' DNS A/AAAA records already pointing
+# at this VPS's public IP before you bring this stack up, and ports
+# 80/443 reachable from the internet (Let's Encrypt's HTTP-01 challenge
+# needs 80; Caddy also serves TLS on 443) — see DEPLOYMENT.md.
+
+{$APP_DOMAIN} {
+	root * /srv/frontend
+	file_server
+	encode gzip
+
+	# Baseline hardening for the static site itself — separate from (and
+	# in addition to) backend/middleware/security_headers.py's headers,
+	# which only apply to API responses on {$API_DOMAIN}, not these
+	# static pages.
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		# HSTS: tell browsers to only ever use HTTPS for this domain from
+		# here on. Commented out by default — turn this on only once
+		# you're confident TLS is staying up (a botched cert renewal
+		# with HSTS already cached client-side locks users out until it
+		# expires): Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+}
+
+{$API_DOMAIN} {
+	encode gzip
+	# BEHIND_PROXY=true (.env.example) tells the backend to trust
+	# X-Forwarded-For for logging/rate-limiting — Caddy's reverse_proxy
+	# sets/overwrites that header itself by default (it does not pass
+	# through whatever a client sent), which is exactly the trust
+	# boundary config.py's BEHIND_PROXY comment requires.
+	reverse_proxy backend:5050
+}

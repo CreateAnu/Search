@@ -1,0 +1,162 @@
+/* Selection tray, its buttons, and the saved-tags panel.
+   .tag-chip gets its pill anatomy from the shared rule in css-base.css. */
+/* ── selection tray ──────────────────────────────────────────────────────
+ * Lives at the top of the results column, as a real child of .shell —
+ * the same flex/column neighborhood as .tag-panel/.controls-bar/
+ * .results-bar, not a viewport-wide bar layered independently on top of
+ * them. Being a genuine flow child is what makes its width correct for
+ * free: it inherits .shell's own max-width:1100px/margin:0 auto/padding
+ * instead of needing left:0;right:0 (viewport-wide) plus some separate
+ * mechanism to track where .shell's edges actually are on a given
+ * screen — no JS measuring .shell's rect, sidebar collapsed or not.
+ *
+ * position:sticky (not fixed) is what still keeps it pinned just under
+ * the 56px header while the page scrolls — sticky positions relative to
+ * its normal flow slot, so "pinned while scrolling" and "width matches
+ * the column it's in" are no longer in tension the way they were under
+ * fixed.
+ *
+ * Hidden state is display:none rather than the old translateY(-100%)
+ * slide: now that this is a real block in the flow, a transformed-but-
+ * still-laid-out box would leave an empty gap above .tag-panel/
+ * .controls-bar whenever nothing's selected. `.visible` swaps it to
+ * display:flex and plays a short fade/slide-in via @keyframes instead
+ * (a transition can't animate out of display:none) —
+ * selection-provider.js's updateTray() still just does
+ * el('tray').classList.toggle('visible', n > 0); only the CSS under
+ * that class changed, not who sets it. */
+.tray {
+  display: none;
+  position: sticky; top: 56px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-4) var(--sp-5);
+  margin-bottom: var(--sp-5);
+  align-items: center; gap: var(--sp-5);
+  z-index: var(--z-tray);
+}
+.tray.visible {
+  display: flex;
+  animation: tray-in var(--dur-slow) cubic-bezier(.4,0,.2,1);
+}
+@keyframes tray-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tray.visible { animation: none; }
+}
+
+/* Count + Clear are kept as their own small cluster, deliberately
+ * separate from .tray-actions below — "what's selected, and an escape
+ * hatch to select nothing" is a different kind of control than the
+ * actions that actually operate on the selection. */
+.tray-summary { display: flex; align-items: center; gap: var(--sp-3); flex-shrink: 0; }
+.tray-count { font-size: var(--fs-base); font-weight: 600; color: var(--navy); white-space: nowrap; }
+.tray-count span { color: var(--accent); }
+
+/* The two action groups — bulk item actions (Move/Delete) and tagging
+ * (the tag name field + Apply tag) — are different enough operations
+ * that running them together in one undivided row read as one big
+ * mixed toolbar. .tray-divider marks the seam between them; each group
+ * still gets its own gap internally. */
+.tray-actions { display: flex; align-items: center; gap: var(--sp-4); margin-left: auto; }
+.tray-bulk-group { display: flex; align-items: center; gap: var(--sp-2); }
+.tray-divider { width: 1px; align-self: stretch; background: var(--border-md); }
+.tray-tag-group { display: flex; align-items: center; gap: var(--sp-2); }
+.tray-tag-input {
+  width: 240px;
+  background: var(--bg); border: 1px solid var(--border-md);
+  border-radius: var(--r); color: var(--text); font-family: var(--font);
+  font-size: var(--fs-base); padding: 7px var(--sp-3); outline: none; transition: border-color var(--dur-base);
+}
+.tray-tag-input:focus { border-color: var(--accent); }
+.tray-tag-input::placeholder { color: var(--faint); }
+
+/* ── buttons ─────────────────────────────────────────────────────────────── */
+.btn {
+  font-family: var(--font); font-size: var(--fs-base); font-weight: 500;
+  padding: 7px var(--sp-4); border-radius: var(--r);
+  cursor: pointer; border: none;
+  transition: opacity var(--dur-fast), background var(--dur-fast), transform var(--dur-fast);
+  white-space: nowrap;
+}
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:not(:disabled):hover { opacity: .88; }
+.btn-ghost { background: none; border: 1px solid var(--border-md); color: var(--muted); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-lt); }
+.btn-danger { background: none; border: 1px solid var(--danger-border); color: var(--danger); }
+.btn-danger:hover { background: var(--danger-bg); }
+
+/* ── tag panel ───────────────────────────────────────────────────────────── */
+.tag-panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: var(--sp-5) var(--sp-6);
+  margin-bottom: var(--sp-6); box-shadow: var(--shadow);
+}
+.tag-panel-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+}
+.tag-panel-title { font-size: var(--fs-sm); font-weight: 600; color: var(--navy); letter-spacing: .04em; text-transform: uppercase; }
+.tag-panel-close {
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+  border: none; background: none;
+  color: var(--muted); cursor: pointer;
+  border-radius: var(--r);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.tag-panel-close:hover { background: var(--bg); color: var(--text); }
+.tag-panel-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip {
+  gap: 5px;
+  background: var(--tag-bg); color: var(--tag-text);
+  font-size: var(--fs-sm);
+  padding: 3px 10px; /* not on the spacing scale — a deliberate half-step for this pill's optical balance */
+  border: 1px solid var(--tag-bg-hover);
+  cursor: pointer; /* clicking the chip body filters results to this tag */
+}
+.tag-chip:hover { background: var(--tag-bg-hover); }
+.tag-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tag-chip.active .tc-count { color: #fff; background: rgba(255,255,255,.25); }
+.tag-chip.active .tc-export { color: #fff; }
+.tag-chip.active .tc-del { color: #fff; }
+.tag-chip .tc-count { font-size: var(--fs-xs); color: var(--tag-text-lt); background: rgba(180,83,9,.12); padding: 0 5px; border-radius: var(--r-full); }
+.tag-chip .tc-export { color: var(--tag-text-lt); font-size: var(--fs-sm); line-height: 1; margin-left: 2px; cursor: pointer; }
+.tag-chip .tc-export:hover { color: var(--tag-text); }
+.tag-chip .tc-del { color: var(--tag-text-lt); font-size: var(--fs-md); line-height: 1; margin-left: 2px; font-weight: 400; }
+.tag-panel-empty { font-size: var(--fs-sm); color: var(--muted); } /* was --faint: real "no tags yet" copy, not decoration */
+
+/* ── responsive: tray ─────────────────────────────────────────────────────
+   Below this width the tray stops being one row and stacks into clean,
+   full-width rows instead — summary, then bulk actions, then tagging —
+   rather than every button/input fighting for space on one line and
+   overflowing. `top` also needs bumping here — css-header.css wraps
+   .header onto two rows below this same 640px breakpoint (height: auto
+   instead of a fixed 56px), so the tray's resting offset needs to clear
+   that taller header instead of the single-row 56px value css-
+   selection.css's own .tray rule uses above 640px. */
+@media (max-width: 640px) {
+  .tray {
+    top: 96px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .tray-summary { justify-content: space-between; }
+  .tray-actions { flex-direction: column; align-items: stretch; gap: var(--sp-3); margin-left: 0; }
+  /* Only 2 buttons ever live here (Move, Delete — gated together, see
+     selection-provider.js's updateTray), so splitting the row evenly
+     between them reads better as a touch target than left-packed. */
+  .tray-bulk-group .btn { flex: 1; }
+  /* A 1px-wide vertical rule makes sense splitting a row; once the two
+     groups stack instead, it needs to lie flat between them. */
+  .tray-divider { width: 100%; height: 1px; }
+  .tray-tag-input { width: auto; flex: 1; }
+}

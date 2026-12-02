@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Sets window.__APP_CONFIG__ if deploy/docker-compose.yml (Caddy) generated it; 404s harmlessly otherwise, see config/runtime-config.template.js -->
+<script src="/config/runtime-config.js"></script>
+<title>Signing in — Semantic Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- This page only ever runs inside the popup tenancy-provider.js opens —
+     see that file's connect(). Same minimal-dependency posture as
+     drive-callback.html, which this is a near-exact copy of: base tokens +
+     shared header bar + the admin page's card styles (reused as-is, this
+     page is too small to earn its own stylesheet). No app.js, no
+     api-client — this page never calls the backend, it only reads the URL
+     fragment /auth/signin/callback redirected it to. -->
+<link rel="stylesheet" href="css/css-base.css">
+<link rel="stylesheet" href="css/css-header.css">
+<link rel="stylesheet" href="css/css-admin-page.css">
+</head>
+<body class="admin-page-body">
+
+<header class="header">
+  <div class="brand">
+  <span class="brand-mark" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+      <rect x="3" y="3" width="12" height="16" rx="2"/>
+      <path d="M6.5 8h5M6.5 12h5"/>
+      <circle cx="17" cy="16" r="4.2"/>
+      <path d="m20.1 19.1 2.1 2.1"/>
+    </svg>
+  </span>
+  <div class="wordmark">Semantic<span>Search</span></div>
+</div>
+</header>
+
+<div class="admin-wrap">
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <div class="admin-card-title">Signing in</div>
+      <div class="admin-card-subtitle" id="cb-subtitle">Finishing up…</div>
+    </div>
+    <div class="admin-card-body">
+      <div class="ad-error" id="cb-error"></div>
+      <div class="ad-result" id="cb-result"></div>
+      <div id="cb-manual" style="display:none">
+        <a class="ad-signout" href="home.html">← Back to sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Deliberately plain JS, no module/imports — see the <link> comment
+  // above for why this page stays dependency-free.
+  (function () {
+    var subtitleEl = document.getElementById('cb-subtitle');
+    var errorEl = document.getElementById('cb-error');
+    var resultEl = document.getElementById('cb-result');
+    var manualEl = document.getElementById('cb-manual');
+
+    function showError(message) {
+      subtitleEl.textContent = 'Something went wrong';
+      errorEl.textContent = message;
+      errorEl.classList.add('visible');
+      manualEl.style.display = '';
+    }
+    function showSuccess() {
+      subtitleEl.textContent = 'Signed in';
+      resultEl.textContent = 'Signed in — this window will close automatically.';
+      resultEl.classList.add('visible');
+    }
+
+    // GET /auth/signin/callback redirects here with the outcome in the
+    // URL *fragment* (never the query string — same reasoning as
+    // drive-callback.html), as either
+    // #session_token=...&token_type=Bearer or #error=...
+    var params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    var token = params.get('session_token');
+    var error = params.get('error') || (token ? '' : 'No token came back from Google — please try again.');
+
+    if (!window.opener) {
+      // Only reachable by visiting this URL directly — tenancy-provider.js
+      // always opens the sign-in flow in a popup, so a real flow never
+      // lands here without an opener.
+      showError('This page only works as part of signing in — please start again from the sign-in page.');
+      return;
+    }
+
+    window.opener.postMessage({ source: 'signin-oauth-callback', token: token || '', error: error }, window.location.origin);
+
+    if (error) {
+      showError(error);
+    } else {
+      showSuccess();
+      setTimeout(function () { window.close(); }, 900);
+    }
+  })();
+</script>
+
+</body>
+</html>

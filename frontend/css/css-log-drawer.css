@@ -1,0 +1,103 @@
+/* ============================================================================
+ * css-log-drawer.css — the relocated telemetry drawer (UI_UX_MOTION_
+ * REDESIGN_PLAN.md §1b). #log itself (lib/ui-helpers.js's log()/logStep()/
+ * logError() target) is unchanged — only its container moved out of the
+ * main results canvas (partial-main.html) into this collapsible bottom
+ * drawer, toggled by the FAB below or Cmd/Ctrl+~ (app.js's
+ * toggleLogDrawer()). Uses the same --ease-spring curve as css-profile.
+ * css's .pf-panel so every slide-in drawer in the app now shares one feel.
+ * ========================================================================== */
+
+.log-drawer {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  max-height: 40vh;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  z-index: var(--z-tray);
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+.log-drawer.open { transform: translateY(0); }
+
+.log-drawer-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.log-drawer-title { font-weight: 600; font-size: var(--fs-sm); color: var(--body); }
+.log-drawer-close {
+  margin-left: auto;
+  border: none; background: none; cursor: pointer;
+  color: var(--muted); padding: 4px; border-radius: var(--r);
+  display: flex;
+}
+.log-drawer-close:hover { background: var(--bg); color: var(--body); }
+
+/* #log keeps its own pre-existing font/line rules from css-results.css
+   (or wherever it was originally styled) — this file only supplies the
+   drawer chrome, scroll region, and open/close motion. */
+.log-drawer #log {
+  overflow-y: auto;
+  max-height: none;
+  margin-top: 0;
+  padding: var(--sp-3) var(--sp-4);
+  flex: 1;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+}
+
+/* Small always-visible toggle so the drawer is discoverable without
+   knowing the shortcut. Sits above the tray z-index-wise but keeps clear
+   of the bottom-right corner other floating chrome (tour FAB) uses. */
+.log-drawer-fab {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: var(--z-tray);
+  width: 36px; height: 36px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow-md);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: transform var(--dur-fast), color var(--dur-fast);
+}
+.log-drawer-fab:hover { color: var(--accent); }
+.log-drawer-fab:active { transform: scale(.94); }
+.log-drawer.open ~ .log-drawer-fab { display: none; }
+
+.keybinding-badge {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 1px 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-drawer { transition: none; }
+}
+
+/* The tag tray (css-selection.css's .tray) used to also be fixed to the
+   bottom edge, at the same z-index, requiring the :has() nudge that used
+   to live here to keep this drawer/FAB from overlapping it. The tray now
+   lives at the top of the results column instead (see that file's own
+   comment on why), so the two can no longer collide — nothing to
+   coexist with here anymore. */
+
+@media (max-width: 600px) {
+  .log-drawer { max-height: 60vh; }
+}

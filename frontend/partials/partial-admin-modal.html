@@ -1,0 +1,53 @@
+<div class="ad-overlay" id="ad-overlay" onclick="adBgClick(event)">
+  <div class="ad-modal">
+    <div class="ad-modal-header">
+      <div class="ad-modal-title">Admin</div>
+      <button class="ad-modal-close" onclick="closeAdminModal()" title="Close">✕</button>
+    </div>
+    <div class="ad-modal-body">
+
+      <div id="ad-login-view">
+        <div class="ad-field">
+          <label for="ad-username">Username</label>
+          <input class="ds-input ad-input" id="ad-username" type="text" autocomplete="username"/>
+        </div>
+        <div class="ad-field">
+          <label for="ad-password">Password</label>
+          <input class="ds-input ad-input" id="ad-password" type="password" autocomplete="current-password"/>
+        </div>
+        <div class="ad-error" id="ad-login-error"></div>
+        <button class="btn btn-primary ad-full-btn" id="ad-login-btn" onclick="adminLogin()">Sign in</button>
+      </div>
+
+      <div id="ad-upload-view" style="display:none">
+        <div class="ad-whoami-row">
+          Signed in as <strong id="ad-whoami"></strong>
+          <a href="#" class="ad-signout" onclick="adminLogout();return false;">sign out</a>
+        </div>
+
+        <div class="ad-field">
+          <label for="ad-dataset-id">Dataset</label>
+          <input class="ds-input ad-input" id="ad-dataset-id" type="text" placeholder="dataset id"/>
+        </div>
+        <div class="ad-field">
+          <label for="ad-folder-name">Album / event name</label>
+          <input class="ds-input ad-input" id="ad-folder-name" type="text" placeholder="e.g. Founders Day 2011"/>
+        </div>
+
+        <div class="ad-field">
+          <label>Photos</label>
+          <div class="upload-zone ad-upload-zone" id="ad-upload-zone">
+            <input type="file" id="ad-files" accept="image/*" multiple onchange="onAdminFileChange(this)"/>
+            <span id="ad-file-label">Choose photos…</span>
+            <div class="uz-hint">Stored in Google Drive · JPG · PNG · WEBP</div>
+          </div>
+        </div>
+
+        <div class="ad-error" id="ad-upload-error"></div>
+        <div class="ad-result" id="ad-upload-result"></div>
+        <button class="btn btn-primary ad-full-btn" id="ad-upload-btn" onclick="adminUpload()">Upload</button>
+      </div>
+
+    </div>
+  </div>
+</div>

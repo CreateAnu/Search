@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Sets window.__APP_CONFIG__ if deploy/docker-compose.yml (Caddy) generated it; 404s harmlessly otherwise, see config/runtime-config.template.js -->
+<script src="/config/runtime-config.js"></script>
+<title>Connecting Google Drive — Semantic Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- This page only ever runs inside the popup drive-provider.js opens —
+     see that file's connect(). Same minimal-dependency posture as
+     admin.html: base tokens + the shared header bar + admin.html's own
+     styles (reused as-is, this page is too small to earn its own
+     stylesheet). No app.js, no api-client — this page never calls the
+     backend, it only reads the URL fragment /callback redirected it to. -->
+<link rel="stylesheet" href="css/css-base.css">
+<link rel="stylesheet" href="css/css-header.css">
+<link rel="stylesheet" href="css/css-admin-page.css">
+</head>
+<body class="admin-page-body">
+
+<header class="header">
+  <div class="brand">
+  <span class="brand-mark" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+      <rect x="3" y="3" width="12" height="16" rx="2"/>
+      <path d="M6.5 8h5M6.5 12h5"/>
+      <circle cx="17" cy="16" r="4.2"/>
+      <path d="m20.1 19.1 2.1 2.1"/>
+    </svg>
+  </span>
+  <div class="wordmark">Semantic<span>Search</span></div>
+</div>
+</header>
+
+<div class="admin-wrap">
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <div class="admin-card-title">Google Drive</div>
+      <div class="admin-card-subtitle" id="cb-subtitle">Finishing up…</div>
+    </div>
+    <div class="admin-card-body">
+      <div class="ad-error" id="cb-error"></div>
+      <div class="ad-result" id="cb-result"></div>
+      <div id="cb-manual" style="display:none">
+        <a class="ad-signout" href="index.html">← Back to Semantic Search</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Deliberately plain JS, no module/imports — see the <link> comment
+  // above for why this page stays dependency-free.
+  (function () {
+    var subtitleEl = document.getElementById('cb-subtitle');
+    var errorEl = document.getElementById('cb-error');
+    var resultEl = document.getElementById('cb-result');
+    var manualEl = document.getElementById('cb-manual');
+
+    function showError(message) {
+      subtitleEl.textContent = 'Something went wrong';
+      errorEl.textContent = message;
+      errorEl.classList.add('visible');
+      manualEl.style.display = '';
+    }
+    function showSuccess() {
+      subtitleEl.textContent = 'Connected';
+      resultEl.textContent = 'Google Drive connected — this window will close automatically.';
+      resultEl.classList.add('visible');
+    }
+
+    // GET /auth/google/callback redirects here with the outcome in the
+    // URL *fragment* (never the query string — see
+    // backend/routes/drive_auth_routes.py), as either
+    // #connected=true&email=... or #error=... — there is no session
+    // token here (as of V2_MULTI_TENANCY_PLAN.md Step 5, Drive routes
+    // authenticate with the same tenancy sign-in token used everywhere
+    // else, never a Drive-specific one minted by this callback).
+    var params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    var connected = params.get('connected') === 'true';
+    var email = params.get('email') || '';
+    var error = params.get('error') || (connected ? '' : 'Drive connection failed — please try again.');
+
+    if (!window.opener) {
+      // Only reachable by visiting this URL directly (bookmark, typo,
+      // etc) — drive-provider.js always opens the OAuth flow in a popup,
+      // so a real flow never lands here without an opener. Nothing to
+      // hand off in that case; just explain and point back to the app.
+      showError('This page only works as part of the "Connect Google Drive" flow — please start again from Semantic Search.');
+      return;
+    }
+
+    window.opener.postMessage({ source: 'drive-oauth-callback', connected: connected, email: email, error: error }, window.location.origin);
+
+    if (error) {
+      showError(error);
+    } else {
+      showSuccess();
+      setTimeout(function () { window.close(); }, 900);
+    }
+  })();
+</script>
+
+</body>
+</html>

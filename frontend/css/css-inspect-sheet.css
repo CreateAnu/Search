@@ -1,0 +1,117 @@
+/* ============================================================================
+ * css-inspect-sheet.css — the 420px Inspection Sheet (UI_UX_MOTION_
+ * REDESIGN_PLAN.md §1d) and the hover-revealed "quick look" button on
+ * each card that opens it (components/grid-view.js's .card-quicklook).
+ * Reuses --ease-spring/--dur-spring (css-base.css) for the slide, same
+ * as css-profile.css's .pf-panel, and .pf-btn* (css-profile.css) for the
+ * "Open full view" button rather than inventing another button style.
+ * ========================================================================== */
+
+.inspect-sheet {
+  position: fixed;
+  top: 56px; right: 0; bottom: 0;
+  width: min(420px, 100vw);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform var(--dur-spring) var(--ease-spring);
+  overflow-y: auto;
+}
+.inspect-sheet.open { transform: translateX(0); }
+@media (prefers-reduced-motion: reduce) {
+  .inspect-sheet { transition: none; }
+}
+
+.inspect-close {
+  position: absolute; top: var(--sp-3); right: var(--sp-3);
+  z-index: 1;
+  width: 30px; height: 30px;
+  border: none; border-radius: 50%;
+  background: rgba(20,25,38,.55); color: #fff;
+  backdrop-filter: blur(16px) saturate(180%);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.inspect-close:hover { background: rgba(20,25,38,.75); }
+.inspect-close:active { transform: scale(.94); }
+
+.inspect-preview {
+  width: 100%;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.inspect-preview-img { width: 100%; height: 100%; object-fit: cover; }
+.inspect-preview-icon { font-size: 4rem; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+.inspect-body { padding: var(--sp-5); }
+.inspect-name {
+  font-weight: 600; font-size: var(--fs-lg); color: var(--text);
+  word-break: break-word;
+  margin-bottom: 4px;
+}
+.inspect-meta { color: var(--muted); font-size: var(--fs-sm); margin-bottom: var(--sp-3); }
+.inspect-sim {
+  display: inline-block; font-size: var(--fs-xs); font-weight: 700;
+  padding: 2px 8px; border-radius: var(--r-full);
+  background: var(--bg); color: var(--muted);
+  margin-bottom: var(--sp-2);
+}
+.inspect-sim.match { background: rgba(5,150,105,.12); color: var(--match); }
+.inspect-dataset {
+  font-size: var(--fs-2xs); color: var(--muted);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 3px; padding: 1px 6px;
+  display: inline-block; margin-bottom: var(--sp-4);
+}
+#inspect-open-full-btn { margin-top: var(--sp-2); }
+
+/* Depth compression on the grid behind the sheet (UI_UX_MOTION_REDESIGN_
+   PLAN.md's Inspection Sheet spec) instead of a blocking scrim — the
+   grid stays fully interactive, just visibly "behind" something now. */
+#grid.inspect-dim {
+  transform: scale(.98);
+  opacity: .8;
+  transition: transform var(--dur-base) ease, opacity var(--dur-base) ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #grid.inspect-dim { transition: none; }
+}
+
+@media (max-width: 768px) {
+  /* A 420px fixed sheet doesn't fit a phone screen — full-width instead,
+     same slide-from-the-right motion. */
+  .inspect-sheet { width: 100vw; }
+}
+
+/* ── quick-look trigger, bottom-left ──────────────────────────────────────
+ * The one corner of a search-result card not already claimed: card-mod
+ * (top-left), card-check (top-right), card-sim (bottom-right) — see
+ * css-results.css. Hover/focus-revealed the same way card-check is,
+ * not always-on, since it's a secondary action alongside the primary
+ * dblclick-to-open-full-view gesture, not something to visually compete
+ * with the type/match badges that stay on. */
+.card-quicklook {
+  position: absolute; left: 8px; bottom: 8px;
+  width: 26px; height: 26px;
+  background: rgba(20,25,38,.55); color: #fff;
+  border: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  z-index: var(--z-badge);
+  backdrop-filter: blur(16px) saturate(180%);
+  transition: opacity var(--dur-fast), background var(--dur-fast), transform var(--dur-fast);
+}
+.card:hover .card-quicklook,
+.card:focus-within .card-quicklook {
+  opacity: 1;
+}
+.card-quicklook:hover { background: rgba(20,25,38,.8); }
+.card-quicklook:active { transform: scale(.9); }

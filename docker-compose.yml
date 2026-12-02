@@ -1,0 +1,89 @@
+# Single-VPS deployment: two containers behind Caddy (automatic HTTPS,
+# no manual cert management). See DEPLOYMENT.md for the one-time setup
+# (DNS, .env) before `docker compose up -d`.
+#
+# deploy.resources.limits below requires Compose v2 (the `docker compose`
+# CLI, not the old standalone `docker-compose` v1 binary) — v2 applies
+# them directly without needing Swarm mode. Check with `docker compose
+# version`; if you're still on v1, drop the `deploy:` blocks or upgrade.
+
+services:
+  backend:
+    build:
+      context: ./backend
+      args:
+        PREWARM_MODELS: "true"
+        EMBEDDING_BACKEND: "${SEARCH_EMBEDDING_BACKEND:-hosted}"
+    env_file:
+      # Every SEARCH_* var (including SEARCH_DOC_PHOTO_CLASSIFICATION_ENABLED
+      # and SEARCH_OCR_ENABLED — see .env.example's comments on both) flows
+      # through from .env via this line; nothing backend-specific needs
+      # repeating below unless it's a compose-only override like
+      # BEHIND_PROXY is.
+      - .env
+    environment:
+      # Caddy is the only way to reach this container (no ports:
+      # published to the host below) — safe to tell the app to trust
+      # X-Forwarded-For, since Caddy is the one setting it, not an
+      # arbitrary client. See config.py's BEHIND_PROXY comment.
+      BEHIND_PROXY: "true"
+    # No `ports:` here on purpose — this container is only reachable
+    # from other containers on this compose network (i.e., from caddy,
+    # by service name). That's what actually forces all traffic through
+    # Caddy's TLS termination; publishing 5050 to the host here would
+    # let anyone bypass Caddy entirely and hit plaintext HTTP directly.
+    # Doing local dev without Caddy? Temporarily add back:
+    #   ports: ["5050:5050"]
+    volumes:
+      - ./backend/datasets:/app/datasets
+      - model-cache:/opt/model-cache
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5050/status', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          # Sized for the "hosted" embedding backend (default) — no
+          # local model running in-process, just the API server + a
+          # Postgres connection pool. Raise this if you switch
+          # SEARCH_EMBEDDING_BACKEND=local (loading Nomic's weights
+          # in-process needs meaningfully more headroom).
+          memory: 1g
+          cpus: "1.0"
+
+  caddy:
+    build:
+      context: ./caddy
+    env_file:
+      - .env
+    ports:
+      - "80:80"     # required for Let's Encrypt's HTTP-01 challenge and HTTP->HTTPS redirect
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # NOT :ro — entrypoint.sh (deploy/caddy/) writes
+      # config/runtime-config.js into this tree on every container
+      # start (see that script). Everything else under here is only
+      # ever read by Caddy's file_server.
+      - ./frontend:/srv/frontend
+      - caddy-data:/data       # persists TLS certs across restarts — don't delete this volume casually
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          cpus: "0.5"
+
+volumes:
+  model-cache:
+  caddy-data:
+  caddy-config:

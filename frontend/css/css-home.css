@@ -1,0 +1,404 @@
+/* ============================================================================
+ * css-home.css — home.html, the site's actual front door.
+ *
+ * A deliberately different visual register from the rest of the app
+ * (css-base.css's clean SaaS-blue/Inter system): this page's whole job is
+ * to say what the archive *is* before someone signs in, so it borrows from
+ * the vocabulary of the archive itself — paper, ink, a library stamp —
+ * rather than looking like another dashboard screen. The sign-in panel
+ * still ends in the same --accent blue button as everywhere else in the
+ * app, so the handoff into the product itself doesn't feel like two
+ * different companies.
+ *
+ * Extends css-base.css's token layer rather than overriding it — these
+ * are new custom properties this page alone needs, layered on top of the
+ * :root already defined there.
+ * ========================================================================== */
+
+:root {
+  --home-ink:      #14192B; /* sign-in panel background */
+  --home-ink-lt:   #232B45; /* input fields / hover surfaces on the ink panel */
+  --home-paper:    #F4EFE3; /* archive panel background */
+  --home-paper-lt: #FBF8F1; /* photo-card mounts */
+  --home-brass:    #A8793A; /* the one signature accent — stamp + rule */
+  --home-brass-lt: #C9A06B;
+  --home-line:     #DCD2B9; /* hairline rules on paper */
+}
+
+html, body.home-body { height: 100%; }
+body.home-body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  background: var(--home-ink);
+  overflow-x: hidden;
+}
+
+/* ── left: sign-in panel ───────────────────────────────────────────────── */
+.home-auth {
+  flex: 0 0 440px;
+  min-height: 100vh;
+  background: var(--home-ink);
+  color: var(--on-dark-8);
+  padding: var(--sp-8) 44px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
+}
+
+.home-mark {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  color: #FFFFFF;
+  letter-spacing: .02em;
+}
+.home-mark span {
+  color: var(--home-brass-lt);
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  margin-left: var(--sp-2);
+}
+
+.home-auth-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 320px;
+}
+
+.home-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--home-brass-lt);
+  margin-bottom: var(--sp-4);
+}
+
+.home-headline {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 34px;
+  font-weight: 480;
+  line-height: 1.15;
+  color: #FFFFFF;
+  margin-bottom: var(--sp-3);
+}
+
+.home-sub {
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--on-dark-7);
+  margin-bottom: var(--sp-6);
+}
+
+/* ── Google button ─────────────────────────────────────────────────────── */
+.home-google-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #FFFFFF;
+  color: #1F1F1F;
+  border: none;
+  border-radius: var(--r-md);
+  height: 46px;
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast), transform var(--dur-fast);
+}
+.home-google-btn:hover  { background: #F3F3F3; }
+.home-google-btn:active { transform: scale(.99); }
+.home-google-btn svg { flex-shrink: 0; }
+
+/* ── "Continue as guest" (GUEST_DEMO_MODE_PLAN.md) — deliberately quiet,
+   clearly subordinate to the Google button above it: a side door into a
+   fixed demo, never an equal option. ────────────────────────────────── */
+.home-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-5) 0;
+  font-size: var(--fs-xs);
+  color: var(--on-dark-5);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.home-auth-divider::before,
+.home-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--on-dark-3);
+}
+
+.home-guest-btn {
+  width: 100%;
+  background: transparent;
+  color: var(--on-dark-7);
+  border: 1px solid var(--on-dark-3);
+  border-radius: var(--r-md);
+  height: 42px;
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+.home-guest-btn:hover  { background: var(--home-ink-lt); border-color: var(--on-dark-4); color: var(--on-dark-8); }
+.home-guest-btn:active { transform: scale(.99); }
+.home-guest-btn:disabled { opacity: .6; cursor: default; }
+
+.home-guest-hint {
+  font-size: var(--fs-xs);
+  color: var(--on-dark-5);
+  text-align: center;
+  margin-top: var(--sp-2);
+  line-height: 1.4;
+}
+
+/* ── inline error (Google sign-in failed, popup blocked, etc.) ─────────── */
+.home-error {
+  display: none;
+  font-size: var(--fs-sm);
+  color: #FCA5A5;
+  background: rgba(220,38,38,.12);
+  border: 1px solid rgba(220,38,38,.35);
+  border-radius: var(--r);
+  padding: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-4);
+  line-height: 1.4;
+}
+.home-error.visible { display: block; }
+
+.home-auth-footer {
+  font-size: var(--fs-sm);
+  color: var(--on-dark-6);
+  text-align: center;
+  padding-top: var(--sp-6);
+}
+
+/* ── right: archive panel ──────────────────────────────────────────────── */
+.home-archive {
+  flex: 1;
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 800px 500px at 78% 8%, rgba(168,121,58,.08), transparent 60%),
+    var(--home-paper);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* subtle paper-grain texture, generated once as an inline SVG turbulence
+   filter rather than a downloaded texture image — keeps this page a
+   zero-asset, self-contained file. */
+.home-archive::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .5;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.home-collage {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  height: 560px;
+  margin: 0 var(--sp-8);
+}
+
+/* ── photo tiles ────────────────────────────────────────────────────────
+   Abstract, not literal — a color-blocked sepia rectangle in a cream
+   mount reads as "an old photograph" without needing (or misrepresenting
+   itself as) a real archival image. */
+.home-photo {
+  position: absolute;
+  background: var(--home-paper-lt);
+  border: 1px solid var(--home-line);
+  border-radius: 3px;
+  box-shadow: 0 10px 24px rgba(20,25,43,.14), 0 2px 6px rgba(20,25,43,.08);
+  padding: 10px 10px 30px;
+  opacity: 0;
+  transform: translateY(18px) rotate(var(--tilt, 0deg));
+  animation: home-photo-in .7s cubic-bezier(.22,1,.36,1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+.home-photo-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--img);
+  box-shadow: inset 0 0 30px rgba(0,0,0,.22);
+}
+.home-photo-cap {
+  position: absolute;
+  left: 10px; right: 10px; bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .01em;
+  color: #6B5B3E;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hp-1 { width: 190px; height: 230px; top:  10px; left:   0px; --tilt: -5deg; --delay: .05s;
+        --img: linear-gradient(160deg,#C9A876,#8E6B45); }
+.hp-2 { width: 170px; height: 200px; top:  40px; left: 250px; --tilt:  4deg; --delay: .18s;
+        --img: linear-gradient(200deg,#B9906A,#6E5236); }
+.hp-3 { width: 200px; height: 150px; top: 300px; left:  30px; --tilt:  3deg; --delay: .3s;
+        --img: linear-gradient(140deg,#D8BE93,#9C7A50); }
+.hp-4 { width: 175px; height: 220px; top: 250px; left: 300px; --tilt: -3deg; --delay: .42s;
+        --img: linear-gradient(180deg,#C4A279,#7B5B39); }
+.hp-5 { width: 150px; height: 150px; top:  20px; left: 460px; --tilt:  6deg; --delay: .55s;
+        --img: linear-gradient(170deg,#CFAE84,#89673F); }
+
+@keyframes home-photo-in {
+  to { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)); }
+}
+
+/* ── the stamp — signature element ─────────────────────────────────────── */
+.home-stamp {
+  position: absolute;
+  top: 278px;
+  left: 322px;
+  width: 200px;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-11deg) scale(1.5);
+  opacity: 0;
+  animation: home-stamp-in .5s cubic-bezier(.2,1.6,.4,1) forwards;
+  animation-delay: .8s;
+  pointer-events: none;
+}
+.home-stamp-ring {
+  width: 100%;
+  height: 100%;
+  background: rgba(251,248,241,.94);
+  border: 3px solid var(--home-brass);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  filter: drop-shadow(0 3px 7px rgba(20,25,43,.28));
+}
+.home-stamp-ring::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1px solid var(--home-brass);
+  border-radius: 50%;
+}
+.home-stamp-text {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: #7A5527;
+  text-align: center;
+  line-height: 1.7;
+  width: 130px;
+}
+
+@keyframes home-stamp-in {
+  to { opacity: .92; transform: rotate(-11deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-photo, .home-stamp { animation: none; opacity: 1; transform: rotate(var(--tilt, 0deg)); }
+  .home-stamp { transform: rotate(-11deg) scale(1); }
+}
+
+/* ── mandatory Drive-connect modal (DRIVE_LABELS_SELECTION_PLAN.md
+   Issue 1a) — shown right after Google sign-in succeeds (fresh or
+   restored) if this tenant doesn't have Drive connected yet. No close
+   affordance by design: the overlay has exactly one button. A failed
+   or abandoned attempt (popup blocked/closed, consent denied) hands off
+   to .home-drive-required-body below instead of leaving this modal
+   sitting on an in-place error indefinitely. ───────────────────────── */
+.home-drive-overlay {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  background: rgba(10,15,30,.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
+}
+.home-drive-overlay.open { display: flex; }
+.home-drive-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--home-ink-lt);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-6);
+  color: var(--on-dark-8);
+}
+.home-drive-modal-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 22px;
+  font-weight: 480;
+  color: #FFFFFF;
+  margin-bottom: var(--sp-4);
+}
+.home-drive-modal p {
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--on-dark-7);
+  margin: 0 0 var(--sp-3);
+}
+.home-drive-modal-required {
+  font-size: var(--fs-xs) !important;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--home-brass-lt) !important;
+  margin-bottom: var(--sp-5) !important;
+}
+
+/* ── "Drive connection required" fallback screen — swaps in for the
+   ordinary sign-in body within .home-auth; same left panel, same
+   .home-mark above it, so this reads as a state of the same page rather
+   than a separate one. ─────────────────────────────────────────────── */
+.home-drive-required-body { display: none; }
+.home-drive-required-body.visible { display: flex; }
+.home-drive-signout-btn {
+  width: 100%;
+  background: none;
+  border: 1px solid rgba(255,255,255,.18);
+  color: var(--on-dark-7);
+  border-radius: var(--r-md);
+  height: 42px;
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  margin-top: var(--sp-3);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.home-drive-signout-btn:hover { background: rgba(255,255,255,.06); color: #FFFFFF; }
+
+/* ── responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  body.home-body { flex-direction: column; }
+  .home-auth { flex: none; width: 100%; min-height: auto; padding: var(--sp-6) var(--sp-5); }
+  .home-archive { min-height: 280px; }
+  .home-collage { height: 280px; transform: scale(.62); transform-origin: center; }
+}
+@media (max-width: 480px) {
+  .home-headline { font-size: 28px; }
+}

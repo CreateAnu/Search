@@ -1,0 +1,52 @@
+fastapi==0.141.1
+uvicorn[standard]==0.52.1
+pydantic==2.13.4
+pydantic-settings==2.14.2
+python-multipart==0.0.32
+psycopg[binary,pool]==3.3.4
+Pillow==12.3.0
+numpy==2.5.1
+python-dotenv==1.2.2
+requests==2.32.3
+pypdf==6.14.2
+python-docx==1.2.0
+google-auth==2.56.3
+google-auth-oauthlib==1.2.1
+# Encrypts access_token/refresh_token at rest in the multi-tenant Drive
+# path's user_drive_credentials table — see utils/crypto.py. The one new
+# dependency multi-tenant Drive adds; small (a few MB), well-established.
+cryptography==46.0.6
+
+# Renders PDF pages to images for the OCR fallback (services/ocr_provider.py)
+# when a scanned/image-only PDF has no pypdf-extractable text layer. Ships a
+# self-contained MuPDF build in its wheel — no poppler/Tesseract system
+# packages needed, so this doesn't reopen the system-dependency trade-off
+# V1_SCOPE_DECISIONS.md §1 already resolved for this image. Only used when
+# SEARCH_OCR_ENABLED=true; harmless (just unused) otherwise.
+pymupdf==1.28.2
+
+# RapidOCR (services/ocr_provider.py's RapidOcrProvider) — the free/
+# offline default for SEARCH_OCR_BACKEND, replacing pytesseract/Tesseract
+# (2026-08). Only used when SEARCH_OCR_ENABLED=true; harmless (just
+# unused) otherwise. rapidocr_onnxruntime itself is installed separately
+# in Dockerfile via `pip install --no-deps -r requirements-ocr.txt` —
+# see that file's header comment for why. numpy above already covers one
+# of its transitive deps; the rest are pinned here so opencv-python-
+# headless (not the GUI-linked opencv-python RapidOCR asks for) is what
+# actually satisfies its `cv2` import. This is what keeps this Dockerfile
+# from having to reopen the libgl1 system-dependency question it already
+# closed alongside torch (see the "NOT installed by default" note below).
+onnxruntime==1.29.0
+opencv-python-headless==5.0.0.93
+pyclipper==1.4.0
+Shapely==2.1.2
+PyYAML==6.0.3
+six==1.17.0
+tqdm==4.70.0
+
+# ── NOT installed by default (v1 image), kept in the codebase for later ──
+# torch, sentence-transformers, transformers, einops power the local Nomic
+# embedding backend (services/embedding_providers.py's NomicEmbeddingProvider) —
+# unnecessary now that SEARCH_EMBEDDING_BACKEND defaults to "hosted"
+# (HostedNomicEmbeddingProvider calls Nomic's Atlas Embedding API instead).
+# Only install these yourself if you want SEARCH_EMBEDDING_BACKEND=local.

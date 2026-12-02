@@ -1,0 +1,225 @@
+/* ============================================================================
+   css-base.css — LOAD THIS FILE FIRST.
+   Reset, the full design-token layer (color / type / spacing / motion /
+   elevation / z-index), and the shared "primitive" rules that other files
+   plug into via grouped selectors (e.g. .card and .doc-card share one
+   anatomy defined once, down below). No class names changed —
+   this only is it organizes values so the HTML/JS never needs to change.
+   ============================================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* ── surfaces & structure ────────────────────────────────────────────── */
+  --bg:               #F7F8FA;
+  --surface:          #FFFFFF;
+  --border:           #E4E7EC;
+  --border-md:        #CBD5E1;
+  --navy:             #1A2B4A;
+  --navy-lt:          #2D4270;
+  --accent:           #2F6FED;
+  --accent-lt:        #EBF2FE;
+  --accent-border-lt: #BFDBFE;
+  --selected:         #E8EDF5;
+
+  /* ── text hierarchy ───────────────────────────────────────────────────
+     text > body > muted all clear WCAG AA (4.5:1) at 12px+ on --surface/--bg.
+     --faint does NOT — reserve it for decorative marks (dots, dividers,
+     placeholder glyphs), never for copy someone needs to read. */
+  --text:  #111827;
+  --body:  #374151;
+  --muted: #6B7280;
+  --faint: #9CA3AF;
+
+  /* ── semantic status ──────────────────────────────────────────────────── */
+  --match:          #059669;
+  --match-bg:       #ECFDF5;
+  --danger:         #DC2626;
+  --danger-bg:      #FEF2F2;
+  --danger-border:  #FCA5A5;
+  --status-ok:      #34D399;
+  --status-err:     #F87171;
+
+  /* ── tag chips ─────────────────────────────────────────────────────────── */
+  --tag-bg:            #FEF3C7;
+  --tag-bg-hover:      #FDE68A;
+  --tag-text:          #92400E;
+  --tag-text-lt:       #B45309;
+
+  /* ── document-type icon backgrounds ───────────────────────────────────── */
+  --doc-pdf-bg:    #FEE2E2;
+  --doc-docx-bg:   #DBEAFE;
+  --doc-txt-bg:    #F3F4F6;
+  --doc-md-bg:     #F0FDF4;
+  --doc-csv-bg:    #FEF9C3;
+  --doc-office-bg: #FFEDD5;
+  --doc-sheet-bg:  #DCFCE7;
+
+  /* ── dark-surface overlays (header / lightbox / modal-header) ───────────
+     One white-on-dark opacity ramp, reused everywhere instead of each
+     component inventing its own rgba() value. */
+  --on-dark-1: rgba(255,255,255,.07);
+  --on-dark-2: rgba(255,255,255,.10);
+  --on-dark-3: rgba(255,255,255,.14);
+  --on-dark-4: rgba(255,255,255,.18);
+  --on-dark-5: rgba(255,255,255,.28);
+  --on-dark-6: rgba(255,255,255,.45);
+  --on-dark-7: rgba(255,255,255,.65);
+  --on-dark-8: rgba(255,255,255,.85);
+  --scrim:       rgba(10,15,30,.92);
+  --scrim-panel: #0A0F1E;
+
+  /* ── type ─────────────────────────────────────────────────────────────── */
+  --font:      'Inter', system-ui, sans-serif;
+  --font-mono: 'SF Mono', 'Consolas', monospace;
+  --fs-2xs: 10px;
+  --fs-xs:  11px;
+  --fs-sm:  12px;
+  --fs-base:13px;
+  --fs-md:  14px;
+  --fs-lg:  15px;
+  --fs-xl:  16px;
+  --fs-2xl: 18px;
+
+  /* ── spacing ──────────────────────────────────────────────────────────── */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-8:  32px;
+
+  /* ── radius ───────────────────────────────────────────────────────────── */
+  --r:      6px;
+  --r-md:   8px;
+  --r-lg:   10px;
+  --r-full: 999px; /* pills, circular icon buttons */
+
+  /* ── elevation ────────────────────────────────────────────────────────── */
+  --shadow:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.10), 0 2px 4px rgba(0,0,0,.06);
+
+  /* ── motion ───────────────────────────────────────────────────────────── */
+  --dur-fast: .12s;
+  --dur-base: .18s;
+  --dur-slow: .25s;
+  --dur-spring: .4s;
+  /* Shared spring curve (UI_UX_MOTION_REDESIGN_PLAN.md §2a) — first proven
+     in css-profile.css's .pf-panel drawer; promoted here so every other
+     transform-based open/close (lightbox, dataset modal) uses the exact
+     same easing instead of each inventing its own. Pair with --dur-spring
+     (closer to the .4s the design reference asked for than --dur-slow's
+     .25s) for anything that should read as a deliberate spring entrance
+     rather than a quick fade. Every use of this MUST have its own
+     `@media (prefers-reduced-motion: reduce)` override, same as
+     .pf-panel already does — see css-base.css's own convention below. */
+  --ease-spring: cubic-bezier(.16, 1, .3, 1);
+
+  /* ── z-index — check this list before adding a new one ──────────────────
+     2 / 4 only ever compete within their own stacking context (a card,
+     the lightbox) so they're safe to reuse; the rest are global. */
+  --z-sticky:  40;   /* header, sidebar */
+  --z-badge:   2;    /* in-card badges */
+  --z-control: 4;    /* lightbox arrows / close / counter */
+  --z-tray:    50;   /* selection tray (top of the results column) */
+  --z-overlay: 200;  /* lightbox */
+  --z-modal:   210;  /* dataset manager and other dialogs */
+  --z-tour:    220;  /* guest-mode tour FAB + spotlight overlay (GUEST_DEMO_MODE_PLAN.md §5) — above every dialog, since a tour step can spotlight something inside one (the profile drawer) */
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ── keyboard focus ───────────────────────────────────────────────────────
+   :focus-visible only fires for keyboard/programmatic focus, never mouse
+   clicks, so this is safe to apply globally without adding a ring on
+   every click. Previously only <input> elements had any focus treatment —
+   buttons, cards, chips, and pagination had none. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r);
+}
+/* the default blue ring has poor contrast on navy/near-black surfaces */
+.header :focus-visible,
+.lb-overlay :focus-visible,
+.ds-modal-header :focus-visible {
+  outline-color: #fff;
+}
+
+/* ── shared component primitives ─────────────────────────────────────────
+   Referenced from classes defined in other files: .mode-pill/.dataset-chip
+   (css-header.css), .tag-chip (css-selection.css) share one pill anatomy;
+   .card and .doc-card (both css-results.css) share one card anatomy.
+   .ds-card (css-modals.css) was deliberately left out — see the note next
+   to its definition. Editing either block here updates every instance it
+   feeds — no HTML/JS changes needed since the class names themselves are
+   untouched. */
+.mode-pill, .dataset-chip, .tag-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-full);
+  font-family: var(--font);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background var(--dur-fast), border-color var(--dur-fast),
+              color var(--dur-fast), box-shadow var(--dur-fast);
+}
+
+.doc-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+/* .card (photo/video/album tile): no border/shadow at rest — a gallery of
+   photos should look like a sheet of photos, not a stack of bordered panels.
+   Elevation is added back in on hover/selection only (see css-results.css). */
+.card {
+  background: var(--bg);
+  border: none;
+  border-radius: var(--r-lg);
+  box-shadow: none;
+  transition: box-shadow var(--dur-fast), transform var(--dur-fast);
+}
+
+/* On-screen debug log strip. */
+/* ── log ─────────────────────────────────────────────────────────────────── */
+.log {
+  margin-top: var(--sp-8);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--sp-2) 14px; /* 14px kept raw — optical match to the mono glyph width */
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  max-height: 100px;
+  overflow-y: auto;
+  line-height: 1.8;
+}
+.log .ok  { color: var(--match); }
+.log .err { color: var(--danger); }
+.log .inf { color: var(--accent); }
+.log .step { color: var(--muted); opacity: .75; } /* logStep() — quieter than .ok/.err since it's a checkpoint, not an outcome */
+
+.divider { border: none; border-top: 1px solid var(--border); margin: var(--sp-5) 0; }
+
+/* Visually hidden but still reachable by screen readers/label association —
+   e.g. an input whose purpose is obvious from its placeholder alone (see
+   css-profile.css's #pf-add-folder-name) but still wants a real <label>
+   for anyone not reading the placeholder visually. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

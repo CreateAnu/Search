@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Sets window.__APP_CONFIG__ if deploy/docker-compose.yml (Caddy) generated it; 404s harmlessly otherwise, see config/runtime-config.template.js -->
+<script src="/config/runtime-config.js"></script>
+<title>Semantic Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Split by feature/layer rather than one monolithic stylesheet. -->
+<link rel="stylesheet" href="css/css-base.css">
+<link rel="stylesheet" href="css/css-header.css">
+<link rel="stylesheet" href="css/css-profile.css">
+<link rel="stylesheet" href="css/css-toast.css">
+<link rel="stylesheet" href="css/css-sidebar.css">
+<link rel="stylesheet" href="css/css-panels.css">
+<link rel="stylesheet" href="css/css-results.css">
+<link rel="stylesheet" href="css/css-skeleton.css">
+<link rel="stylesheet" href="css/css-selection.css">
+<link rel="stylesheet" href="css/css-modals.css">
+<link rel="stylesheet" href="css/css-log-drawer.css">
+<link rel="stylesheet" href="css/css-inspect-sheet.css">
+<link rel="stylesheet" href="css/css-peek-match.css">
+<!-- Guest-mode tour (GUEST_DEMO_MODE_PLAN.md §5) — also where Phase 3's
+     .locked-in-demo rules live (§4.4); see css-tour.css's own header
+     comment. Harmless to load for a signed-in tenant too: the FAB it
+     styles only ever mounts, and .locked-in-demo only ever gets applied,
+     when tenancyManager.isGuest (app.js). -->
+<link rel="stylesheet" href="css/css-tour.css">
+
+<!-- Boot loader — deliberately self-contained (hardcoded values mirroring
+     css-base.css's tokens, not var(--...) references to them) rather than
+     relying on the linked stylesheets above, so this still paints correctly
+     even if one of them is slow or 404s. Removed by app-loader.js the
+     moment the real partials are spliced in — see this block's closing
+     comment in <body> and hideBootLoader() in app-loader.js. Without this,
+     the page is a flash of blank white until every partial fetch above
+     resolves, then the entire header/sidebar/grid pop in at once; this
+     bridges that gap instead of leaving it empty. Reuses the same
+     shimmer sweep css-skeleton.css already uses for "results are loading"
+     so the very first thing a visitor sees and the grid's own loading
+     state read as one consistent visual language, not two different ones. -->
+<style>
+  #boot-loader {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px;
+    background: #F7F8FA;
+    opacity: 1;
+    transition: opacity .32s ease;
+  }
+  #boot-loader.boot-loader-out { opacity: 0; pointer-events: none; }
+  #boot-loader .bl-mark {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: #1A2B4A;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #boot-loader .bl-mark svg { width: 20px; height: 20px; }
+  #boot-loader .bl-bar {
+    width: 120px; height: 3px; border-radius: 2px;
+    overflow: hidden;
+    background: #E4E7EC;
+  }
+  #boot-loader .bl-bar::after {
+    content: ''; display: block; width: 100%; height: 100%;
+    background-image: linear-gradient(100deg, #E4E7EC 32%, #2F6FED 46%, #E4E7EC 60%);
+    background-size: 250% 100%;
+    animation: bl-shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes bl-shimmer { 0% { background-position: 120% 0; } 100% { background-position: -20% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #boot-loader .bl-bar::after { animation: none; background-image: none; background: #2F6FED; }
+  }
+</style>
+</head>
+<body>
+
+<!-- See the <style> block above and app-loader.js's hideBootLoader(). -->
+<div id="boot-loader">
+  <div class="bl-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg></div>
+  <div class="bl-bar"></div>
+</div>
+
+<!--
+  The actual markup lives in partials/partial-*.html and is spliced in at
+  runtime by app-loader.js (see that file for why: no build step / template
+  engine needed, works with any static file server). These placeholders mark
+  where each piece goes and preserve the original stacking order.
+-->
+<div id="app-header"></div>
+<div class="body-row">
+  <div id="app-sidebar"></div>
+  <!-- Sidebar collapse/expand — lives at the sidebar/content boundary
+       rather than up in the header next to the logo (see
+       partial-header.html's own comment on why that moved, and
+       css-sidebar.css's .sidebar-edge-toggle for the styling). A real
+       flex child (not position:fixed) with equal-and-opposite negative
+       margins so it visually straddles the boundary while contributing
+       zero net width to the row — #sidebar and #app-main end up exactly
+       as adjacent as if this button weren't here at all. Kept as a
+       static element right in the shell (not one of the partials/*.html
+       pieces app-loader.js splices in) since it isn't really part of
+       either the sidebar's or the main content's own markup — it just
+       needs to sit between them. toggleSidebar() (providers/sidebar-
+       provider.js) only ever toggles #sidebar's own .collapsed class;
+       this button's chevron flips direction purely in CSS off that
+       (see css-sidebar.css), no JS wiring needed for that part. -->
+  <button class="sidebar-edge-toggle" id="sidebar-toggle" type="button"
+          onclick="toggleSidebar()" title="Toggle menu" aria-label="Toggle menu"
+          aria-controls="sidebar">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path d="m15 6-6 6 6 6"/>
+    </svg>
+  </button>
+  <div id="app-main"></div>
+</div>
+<div id="app-lightbox"></div>
+<div id="app-doc-viewer"></div>
+<div id="app-dataset-modal"></div>
+<div id="app-inspect-sheet"></div>
+
+<script type="module" src="app-loader.js"></script>
+</body>
+</html>

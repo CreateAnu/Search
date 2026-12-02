@@ -1,0 +1,25 @@
+<div class="lb-overlay" id="lb-overlay" onclick="lbBgClick(event)">
+  <div class="lb-box" id="lb-box">
+    <div class="lb-img-wrap">
+      <span class="lb-counter" id="lb-counter"></span>
+      <button class="lb-close" onclick="lbClose()" title="Close (Esc)">✕</button>
+      <button class="lb-arrow lb-prev" id="lb-prev" onclick="lbStep(-1)" title="Previous (←)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <img class="lb-img" id="lb-img" src="" alt="" />
+      <div class="lb-spinner" id="lb-spinner"><div class="lb-spin-ring"></div></div>
+      <button class="lb-arrow lb-next" id="lb-next" onclick="lbStep(1)" title="Next (→)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+    <div class="lb-meta" id="lb-meta">
+      <span class="lb-meta-name" id="lb-meta-name">—</span>
+      <span class="lb-meta-pill" id="lb-meta-event"></span>
+      <span class="lb-meta-pill" id="lb-meta-year"></span>
+      <span class="lb-meta-pill" id="lb-meta-dataset"></span>
+      <span class="lb-meta-sim" id="lb-meta-sim"></span>
+      <a class="lb-drive-btn" id="lb-drive-btn" href="#" target="_blank" style="display:none">Open in Drive ↗</a>
+      <button class="lb-move-doc-btn" id="lb-move-doc-btn" type="button" onclick="lbMoveToDocument()" style="display:none">Move to Documents</button>
+    </div>
+  </div>
+</div>

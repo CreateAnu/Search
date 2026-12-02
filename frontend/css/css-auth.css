@@ -1,0 +1,92 @@
+/* ============================================================================
+ * css-auth.css — styles specific to login.html's sign-in → connect Drive →
+ * choose a folder flow. Layered on top of css-admin-page.css (the shared
+ * .admin-wrap/.admin-card/.ad-field/.ad-btn/.ad-error/.ad-result/.ad-status
+ * primitives — reused rather than duplicated) so this file only holds what's
+ * actually new: the Google button, the step indicator, and the folder-step
+ * layout.
+ * ========================================================================== */
+
+.auth-wrap {
+  max-width: 400px;
+  margin: 48px auto 0;
+  padding: 0 var(--sp-5) 64px;
+}
+
+/* ── step indicator ─────────────────────────────────────────────────────
+ * Three plain labelled dots — enough to orient someone ("I'm on step 2 of
+ * 3") without the visual weight of a full progress bar. */
+.auth-steps {
+  display: flex; align-items: center; justify-content: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-8);
+}
+.auth-step {
+  display: flex; align-items: center; gap: 6px;
+  font-size: var(--fs-xs); color: var(--faint); font-weight: 600;
+}
+.auth-step-dot {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--border-md); color: var(--muted);
+  font-size: var(--fs-2xs);
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+.auth-step.done .auth-step-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.auth-step.active .auth-step-dot { border-color: var(--accent); color: var(--accent); }
+.auth-step.active { color: var(--navy); }
+.auth-step-line { width: 24px; height: 1px; background: var(--border-md); flex-shrink: 0; }
+
+.auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: var(--sp-6); }
+.auth-card-title { font-size: var(--fs-xl); font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+.auth-card-desc { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--sp-6); line-height: 1.5; }
+
+/* ── "Continue with Google" button — the one and only sign-in action.
+   Follows Google's own brand-button convention (white surface, grey
+   border, full-color "G") rather than this app's usual filled-accent
+   primary button, since a recognizable Google button is what makes the
+   button trustworthy at a glance. ─────────────────────────────────────── */
+.auth-google-btn {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px var(--sp-4);
+  border: 1px solid var(--border-md); border-radius: var(--r);
+  background: var(--surface); color: var(--body);
+  font-family: var(--font); font-size: var(--fs-base); font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), opacity var(--dur-fast);
+}
+.auth-google-btn:hover:not(:disabled) { background: #F8F9FA; border-color: var(--faint); }
+.auth-google-btn:disabled { opacity: .6; cursor: default; }
+.auth-google-btn svg { flex-shrink: 0; }
+
+.auth-connected-row {
+  display: flex; align-items: center; gap: 8px;
+  font-size: var(--fs-base); color: var(--status-ok); font-weight: 600;
+  margin-bottom: var(--sp-6);
+}
+.auth-connected-row svg { flex-shrink: 0; color: var(--status-ok); }
+
+/* ── folder step ──────────────────────────────────────────────────────── */
+.auth-folder-actions { display: flex; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.auth-folder-actions .ad-btn { flex: 1; }
+
+.auth-divider {
+  display: flex; align-items: center; gap: var(--sp-3);
+  font-size: var(--fs-xs); color: var(--faint); text-transform: uppercase; letter-spacing: .04em;
+  margin: var(--sp-5) 0;
+}
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.auth-picked-folder {
+  display: none; align-items: center; gap: 8px;
+  font-size: var(--fs-sm); color: var(--body);
+  background: var(--accent-lt); border: 1px solid var(--accent-border-lt); border-radius: var(--r);
+  padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-4);
+}
+.auth-picked-folder.visible { display: flex; }
+.auth-picked-folder svg { flex-shrink: 0; color: var(--accent); }
+
+.auth-skip { text-align: center; margin-top: var(--sp-4); }
+.auth-skip a { font-size: var(--fs-sm); color: var(--muted); text-decoration: none; }
+.auth-skip a:hover { color: var(--accent); text-decoration: underline; }

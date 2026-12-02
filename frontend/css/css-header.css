@@ -1,0 +1,390 @@
+/* Top navy header bar: wordmark, mode-switch icon, search controls,
+   status chip. .dataset-chip gets its pill anatomy (shape, cursor,
+   transition) from the shared rule in css-base.css, shared with
+   .tag-chip elsewhere — only the header's own colors/sizing live here.
+   (.mode-pill used to be a third member of that shared rule, for the
+   old #pill-docs text pill this header no longer has — see
+   .mode-switch-btn below and SEARCH_BAR_MODE_SWITCH_PLAN.md. Left in
+   css-base.css's selector list since .tag-chip still depends on that
+   rule; a class matching nothing is inert, not worth the churn of
+   restructuring a shared rule for.) */
+/* ── header ─────────────────────────────────────────────────────────────── */
+.header {
+  /* UI_UX_MOTION_REDESIGN_PLAN.md §2b: glass bump, but at high opacity —
+     a fully translucent frosted header would undercut the white
+     --on-dark-* text contrast this bar depends on while sticky over
+     scrolling content, so this stays a solid-reading navy (92% opacity)
+     with blur/saturate behind it, not a true light-glass panel like the
+     lightbox controls above. */
+  background: rgba(26,43,74,.92);
+  backdrop-filter: blur(16px) saturate(180%);
+  padding: 0 var(--sp-6) 0 var(--sp-6);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  box-shadow: 0 1px 0 var(--on-dark-1);
+}
+.wordmark {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: var(--fs-lg);
+  font-weight: 400;
+  color: #FFFFFF;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.wordmark span {
+  color: var(--on-dark-6);
+  font-size: var(--fs-base);
+  margin-left: var(--sp-2);
+  font-family: var(--font);
+  letter-spacing: 0;
+}
+
+/* ── brand cluster ─────────────────────────────────────────────────────────
+ * Sidebar toggle + logo mark + wordmark, grouped with their own tighter
+ * gap than .header's general var(--sp-6) — previously these two sat
+ * directly in .header's flex row with the same 24px gap as everything
+ * else, which read as "two unrelated controls" rather than one brand
+ * unit with a sidebar toggle attached to it. A thin right-hand rule
+ * (like .header-divider before .profile-area below) marks where the
+ * brand cluster ends and the search bar begins. */
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-right: var(--sp-4);
+  border-right: 1px solid var(--on-dark-2);
+}
+
+/* Same brand cluster as .header-brand above, minus the toggle + its
+ * divider — login.html/admin.html/storage.html/drive-callback.html/
+ * signin-callback.html have no sidebar (and so no hamburger) to group
+ * against, just the mark + wordmark on their own. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Placeholder app mark (see partial-header.html's own comment on this) —
+ * a small solid-accent badge, same opaque-color-block language as the
+ * mode-switch button's two cards (.ms-card-photo/.ms-card-doc) a few
+ * rules down, so it reads as part of the same icon system rather than
+ * a one-off logo treatment. */
+.brand-mark {
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: var(--accent);
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+}
+.header-search {
+  flex: 1;
+  min-width: 120px; /* prevents the input collapsing to nothing before the media query kicks in */
+  max-width: 560px;
+  position: relative;
+}
+.header-search input {
+  width: 100%;
+  background: var(--on-dark-2);
+  border: 1px solid var(--on-dark-3);
+  border-radius: var(--r-full);
+  color: #fff;
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  /* 70px on the right clears both the camera and search icons; 48px on
+     the left clears the new mode-switch icon (see .mode-switch-btn
+     below) the same way. */
+  padding: var(--sp-2) 70px var(--sp-2) 48px;
+  outline: none;
+  transition: background var(--dur-base), border-color var(--dur-base), box-shadow var(--dur-base);
+}
+.header-search input::placeholder { color: var(--on-dark-6); }
+.header-search input:focus {
+  background: var(--on-dark-3);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47,111,237,.25);
+}
+
+/* Photos<->Docs mode switch — the search bar's new leading icon,
+   replacing the old #pill-docs text pill (see partial-header.html's own
+   comment on this button and SEARCH_BAR_MODE_SWITCH_PLAN.md for the
+   full history/reasoning).
+
+   v2 — the first pass (see git history / SEARCH_BAR_MODE_SWITCH_PLAN.md)
+   scaled every translate distance from the Switch.html prototype down by
+   the same ratio as the button size (28/280 = 0.1). That's proportionally
+   "correct" but produced 1-3px rest-state offsets — imperceptible on a
+   real screen, so the two cards sat almost exactly on top of each other
+   and the swap read as a barely-there judder, not a flip. This version
+   drops the strict ratio: distances are picked for what's actually
+   visible at icon size, not derived from the 280px canvas. It also swaps
+   the old translucent on-dark fills for fully opaque white/accent so the
+   two cards read as two distinct solid layers instead of blending into
+   the navy header ("submerged into each other" — no visible edge between
+   them at low alpha). Button is 34px (up from 28px); icons are 18px
+   (up from 15px) so they're actually legible.
+
+   Structure: .ms-card-photo / .ms-card-doc are the two "cards", each
+   absolutely filling the button and holding one of the app's existing
+   icons (a generic image glyph; nav-documents's doc-with-folded-corner
+   glyph). Their *resting* transform/z-index is set directly by
+   .mode-switch-btn(.showing-docs) below, so the button reads correctly
+   even with no animation involved (first paint, prefers-reduced-motion).
+   The actual swap motion only plays while .ms-swap-fwd/.ms-swap-rev is
+   present on the button — providers/mode-provider.js's
+   syncModeSwitchButton() adds whichever direction matches what just
+   happened and removes it again on animationend. That's the one place
+   any of this fires from: setMode() has three other callers besides
+   this button's own click (the sidebar's Documents nav, the search
+   box's focus-reverts-to-Text), and all four need to leave this button
+   showing the mode that's actually active — see that function's own
+   comment for why the sync lives there and not in a click handler.
+   (setMode() itself also now resets the results grid on the way back to
+   Text — see mode-provider.js — so "switching to Photos" isn't just a
+   label/icon change while stale Docs results stay on screen.) */
+.mode-switch-btn {
+  position: absolute; left: 7px; top: 50%;
+  transform: translateY(-50%);
+  width: 34px; height: 34px;
+  background: none; border: none; padding: 0; cursor: pointer;
+  border-radius: var(--r);
+  transition: filter var(--dur-base);
+}
+.mode-switch-btn:hover { filter: brightness(1.15); }
+.mode-switch-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.ms-card {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  pointer-events: none; /* the button itself is the click target, not either card */
+}
+.ms-card svg { width: 18px; height: 18px; }
+
+/* Opaque white vs. accent-blue — deliberately high-contrast against each
+   other and against the navy header, not a tinted/translucent pairing,
+   so there's always a hard visible edge between the two cards. */
+.ms-card-photo {
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  transform: translate(-4px, 3px) rotate(-8deg) scale(1);
+  z-index: 2;
+}
+.ms-card-doc {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  transform: translate(5px, -4px) rotate(12deg) scale(.82);
+  z-index: 1;
+}
+/* Docs-mode resting position — matches the 100% keyframe of
+   msPhotoToBack/msDocToFront exactly, so the button looks right whether
+   or not the swap animation actually ran (e.g. Docs mode entered before
+   this button ever existed in the DOM, or with reduced motion). The two
+   rest states are now clearly different from each other (not a ~1px
+   nudge) so which card is "front" is obvious at a glance. */
+.mode-switch-btn.showing-docs .ms-card-photo {
+  transform: translate(-6px, -5px) rotate(-18deg) scale(.82);
+  z-index: 1;
+}
+.mode-switch-btn.showing-docs .ms-card-doc {
+  transform: translate(3px, 4px) rotate(6deg) scale(1);
+  z-index: 2;
+}
+
+/* The swap itself — only runs while one of these two classes is present.
+   0.45s (down from 0.65s — snappier at icon size). The 50%/50.1% split
+   is what makes the z-index hop read as an honest over-under pass rather
+   than one card just fading through the other; the 50% keyframe now
+   overshoots noticeably (bigger translate/rotate, a "pop" past 1 scale
+   for the arriving card) so the motion reads as a real flip instead of a
+   twitch. msPhotoToFront/msDocToBack are exact mirrors of
+   msPhotoToBack/msDocToFront so the reverse direction feels like the
+   same motion running backwards, not a different animation. */
+.mode-switch-btn.ms-swap-fwd .ms-card-photo { animation: msPhotoToBack .45s cubic-bezier(.4,0,.2,1) forwards; }
+.mode-switch-btn.ms-swap-fwd .ms-card-doc   { animation: msDocToFront  .45s cubic-bezier(.4,0,.2,1) forwards; }
+.mode-switch-btn.ms-swap-rev .ms-card-photo { animation: msPhotoToFront .45s cubic-bezier(.4,0,.2,1) forwards; }
+.mode-switch-btn.ms-swap-rev .ms-card-doc   { animation: msDocToBack  .45s cubic-bezier(.4,0,.2,1) forwards; }
+
+@keyframes msPhotoToBack {
+  0%    { transform: translate(-4px, 3px) rotate(-8deg) scale(1); z-index: 2; }
+  50%   { transform: translate(-14px, -3px) rotate(-24deg) scale(.9); z-index: 2; }
+  50.1% { z-index: 1; }
+  100%  { transform: translate(-6px, -5px) rotate(-18deg) scale(.82); z-index: 1; }
+}
+@keyframes msDocToFront {
+  0%    { transform: translate(5px, -4px) rotate(12deg) scale(.82); z-index: 1; }
+  50%   { transform: translate(12px, 2px) rotate(2deg) scale(1.08); z-index: 1; }
+  50.1% { z-index: 2; }
+  100%  { transform: translate(3px, 4px) rotate(6deg) scale(1); z-index: 2; }
+}
+@keyframes msPhotoToFront {
+  0%    { transform: translate(-6px, -5px) rotate(-18deg) scale(.82); z-index: 1; }
+  50%   { transform: translate(-14px, -3px) rotate(-24deg) scale(.9); z-index: 1; }
+  50.1% { z-index: 2; }
+  100%  { transform: translate(-4px, 3px) rotate(-8deg) scale(1); z-index: 2; }
+}
+@keyframes msDocToBack {
+  0%    { transform: translate(3px, 4px) rotate(6deg) scale(1); z-index: 2; }
+  50%   { transform: translate(12px, 2px) rotate(2deg) scale(1.08); z-index: 2; }
+  50.1% { z-index: 1; }
+  100%  { transform: translate(5px, -4px) rotate(12deg) scale(.82); z-index: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-switch-btn.ms-swap-fwd .ms-card-photo,
+  .mode-switch-btn.ms-swap-fwd .ms-card-doc,
+  .mode-switch-btn.ms-swap-rev .ms-card-photo,
+  .mode-switch-btn.ms-swap-rev .ms-card-doc {
+    animation-duration: .01ms;
+  }
+}
+
+.header-search .search-btn {
+  position: absolute; right: 10px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: var(--on-dark-7);
+  display: flex; align-items: center;
+  padding: 2px;
+  border-radius: var(--r);
+  transition: color var(--dur-base);
+}
+.header-search .search-btn:hover { color: #fff; }
+
+/* Camera icon, sitting just left of the search icon — same anatomy as
+   .search-btn (transparent icon button on the dark input) plus an
+   `.active` state for while its popover is open. */
+.img-search-btn {
+  position: absolute; right: 36px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: var(--on-dark-7);
+  display: flex; align-items: center;
+  padding: 2px;
+  border-radius: var(--r);
+  transition: color var(--dur-base), background var(--dur-base);
+}
+.img-search-btn:hover { color: #fff; }
+.img-search-btn[aria-expanded="true"] { color: #fff; background: var(--on-dark-3); }
+
+/* ── image-search popover ─────────────────────────────────────────────────
+ * Anchored dropdown under the search bar (.header-search is already
+ * position:relative), not a full-screen modal like .ds-overlay — this is
+ * a small, single-purpose picker, so it behaves like a menu: no dark
+ * scrim, closes on an outside click/Escape/its own X (see app.js). Light
+ * surface card even though it hangs off the dark header, matching every
+ * other floating panel in the app (.ds-modal, .pf-panel). */
+.img-search-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(360px, 90vw);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-4);
+  z-index: var(--z-modal);
+  opacity: 0;
+  transform: translateY(-6px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-base) ease, transform var(--dur-base) ease,
+              visibility 0s linear var(--dur-base);
+}
+.img-search-popover.open {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: all;
+  transition: opacity var(--dur-base) ease, transform var(--dur-base) ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .img-search-popover { transition-duration: .01ms; }
+}
+.isp-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--sp-3);
+}
+.isp-title { font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.isp-close {
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; flex-shrink: 0;
+  background: none; border: none; border-radius: var(--r);
+  color: var(--muted); cursor: pointer;
+  transition: background var(--dur-base), color var(--dur-base);
+}
+.isp-close:hover { background: var(--bg); color: var(--text); }
+/* css-base.css forces a white focus ring for anything inside the dark
+   .header — invisible on this popover's light surface, so switch it back
+   to the normal accent ring here. */
+.img-search-popover :focus-visible { outline-color: var(--accent); }
+
+.status-chip {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  /* Keeps this (and .profile-area after it) pinned to the header's
+     right edge even when .header-search isn't on the same flex line to
+     provide that spacer itself — see the 640px media query below,
+     where .header-search moves to its own row and previously left
+     nothing to push the avatar away from the wordmark on the left.
+     Redundant-but-harmless on wider layouts, where .header-search's
+     own flex:1 already does this job. */
+  margin-left: auto;
+}
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--faint); flex-shrink: 0;
+  transition: background var(--dur-slow);
+}
+.dot.ok  { background: var(--status-ok); }
+.dot.err { background: var(--status-err); }
+.dot-label { font-size: var(--fs-xs); color: var(--on-dark-6); white-space: nowrap; }
+
+/* Dataset chip button that lives in the header. */
+/* ── dataset chip (header) ──────────────────────────────────────────────── */
+.dataset-chip {
+  display: flex; gap: 6px; /* flex (not the inherited inline-flex) so it can wrap an icon + truncating label */
+  background: var(--on-dark-1);
+  border: 1px solid var(--on-dark-3);
+  color: var(--on-dark-8);
+  font-size: var(--fs-sm);
+  padding: 5px 10px 5px var(--sp-3);
+  flex-shrink: 0;
+}
+.dataset-chip:hover { background: var(--on-dark-3); border-color: var(--on-dark-5); }
+.dataset-chip svg { opacity: .6; flex-shrink: 0; }
+.dataset-chip .dc-id { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.dataset-chip:disabled { opacity: .6; cursor: default; }
+
+/* "Connect Drive" chip once actually connected — same shape, a hint of
+   status-ok green instead of the neutral default so it reads at a glance,
+   same restrained treatment as .dot.ok. */
+.dataset-chip.connected { border-color: var(--status-ok); color: #fff; }
+.dataset-chip.connected svg { opacity: .9; color: var(--status-ok); }
+
+/* ── responsive: header ───────────────────────────────────────────────────
+   Below 900px the search input (which now also carries the mode-switch
+   icon) and the dataset chip were fighting over one row with nothing
+   allowed to shrink — this was previously the single biggest
+   "unfinished for production" gap in the whole stylesheet. */
+@media (max-width: 900px) {
+  .header { padding: 0 var(--sp-4); gap: var(--sp-3); }
+  .wordmark span { display: none; } /* keep the mark, drop the tagline */
+  .header-search { max-width: none; }
+  .dot-label { display: none; } /* dot color alone still conveys status */
+  .dataset-chip .dc-id { max-width: 80px; }
+}
+@media (max-width: 640px) {
+  .header { flex-wrap: wrap; height: auto; padding: var(--sp-2) var(--sp-3); row-gap: var(--sp-2); }
+  .header-search { order: 3; flex-basis: 100%; max-width: none; }
+}

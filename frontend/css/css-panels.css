@@ -1,0 +1,55 @@
+/* Main content column and the image/text upload panels. */
+/* ── main layout ─────────────────────────────────────────────────────────── */
+.shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-8) 8rem;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── upload zone (generic drag/drop-or-click primitive) ─────────────────────
+ * A plain <input type="file"> covering the whole zone (opacity 0, inset 0)
+ * is itself a native drop target — dropping a file on it fires `change`
+ * just like picking one, no custom dragenter/dragleave JS needed. Reused
+ * by the image-search popover (partial-header.html's #img-search-zone,
+ * css-header.css's .img-search-popover) — kept here rather than duplicated
+ * since it's a generic "drop or click to pick a file" primitive, not
+ * specific to any one feature. */
+.upload-zone {
+  border: 1.5px dashed var(--border-md);
+  border-radius: var(--r);
+  padding: var(--sp-8) var(--sp-4);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--fs-base);
+  position: relative;
+  transition: border-color var(--dur-base), background var(--dur-base), transform var(--dur-base);
+  background: var(--bg);
+}
+.upload-zone:hover { border-color: var(--accent); background: var(--accent-lt); }
+/* Mid-drag feedback (UI_UX_MOTION_REDESIGN_PLAN.md §4b) — toggled by
+   lib/ui-helpers.js's wireDragHighlight(), wired up once at boot in
+   app.js. A visibly stronger state than plain :hover so dragging a file
+   in reads differently from just idly hovering the zone. */
+.upload-zone.dragover { border-color: var(--accent); background: var(--accent-lt); border-style: solid; transform: scale(1.01); }
+.upload-zone svg { color: var(--faint); }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-zone .uz-hint { font-size: var(--fs-xs); color: var(--muted); }
+
+/* Controls bar above the results grid. */
+/* ── controls bar ────────────────────────────────────────────────────────── */
+.controls-bar {
+  display: flex; align-items: center; gap: var(--sp-4);
+  margin-bottom: var(--sp-5); flex-wrap: wrap;
+}
+.ctl-label { font-size: var(--fs-sm); color: var(--muted); }
+
+/* ── responsive: shell ────────────────────────────────────────────────────
+   Same 1100px content column at every width above 640px (the grid already
+   reflows itself via auto-fill); below that, drop the wide side padding so
+   cards aren't squeezed against the screen edge. */
+@media (max-width: 640px) {
+  .shell { padding: var(--sp-4) var(--sp-3) 6rem; }
+}

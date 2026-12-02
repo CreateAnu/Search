@@ -1,0 +1,61 @@
+<aside class="sidebar" id="sidebar">
+  <nav class="sidebar-nav">
+    <!-- Pill-style nav rows (UI_UX_MOTION_REDESIGN_PLAN.md §1a): a small
+         decorative checkbox glyph + label + count badge, active item
+         marked with a filled accent pill rather than a left accent
+         border. Still plain <button>s (not real <input type=checkbox> —
+         one can't nest inside a button, and app.js's boot-race guard
+         relies on el('nav-albums').disabled etc. actually blocking
+         clicks, which only native form controls/buttons honor), so
+         setMode() and the disabled-during-hydration guard both keep
+         working unchanged — this is a restyle, not a new control. Count
+         badges are populated by documents.js/albums.js/labels.js, not
+         hard-coded here — they start empty and fill in once each
+         feature's own count is known (see those files' refreshNav*Count
+         functions). -->
+    <button class="sidebar-nav-btn" id="nav-albums" onclick="setMode('albums', { browse: true })" title="Browse albums">
+      <span class="sidebar-nav-check" aria-hidden="true"></span>
+      <span class="sidebar-nav-label">Albums</span>
+      <span class="sidebar-nav-count" id="nav-albums-count"></span>
+    </button>
+    <button class="sidebar-nav-btn" id="nav-documents" onclick="setMode('docs', { browse: true })" title="Browse documents">
+      <span class="sidebar-nav-check" aria-hidden="true"></span>
+      <span class="sidebar-nav-label">Documents</span>
+      <span class="sidebar-nav-count" id="nav-documents-count"></span>
+    </button>
+
+    <!-- Labels used to be two separate buttons side by side (a mode-switch
+         row + its own chevron toggle) — merged into one control: clicking
+         anywhere on this row switches into Labels mode AND opens the list
+         below in the same click (mode-provider.js's onLabelsNavClick()
+         forces labelsExpanded back to true whenever it's *entering* Labels
+         from elsewhere, rather than leaving the sub-list wherever a much
+         earlier collapse left it). Clicking again while already in Labels
+         mode just folds/unfolds the list without leaving the mode — same
+         as any other disclosure row, no separate chevron button needed for
+         that. The chevron span here is purely decorative (aria-hidden);
+         aria-expanded lives on this button itself now. -->
+    <button class="sidebar-nav-btn" id="nav-labels" onclick="onLabelsNavClick()"
+            title="Browse your saved labels" aria-expanded="true" aria-controls="sidebar-labels-sublist">
+      <span class="sidebar-nav-check" aria-hidden="true"></span>
+      <span class="sidebar-nav-label">Labels</span>
+      <span class="sidebar-nav-count" id="nav-labels-count"></span>
+      <span class="sidebar-nav-chevron" aria-hidden="true">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </button>
+
+    <!-- Populated by features/labels/labels.js's renderLabelSidebar(),
+         one checkbox row per saved label (tagStore.entries()). Actual
+         visibility is the AND of two independent things (see
+         mode-provider.js's applyLabelsSublistVisibility()): Labels being
+         the active mode at all, and the chevron toggle above being
+         expanded — [hidden] here just reflects whatever that function
+         last computed. Checked state mirrors the single active tag
+         filter (results-provider.js's getActiveTagFilter()), not a real
+         multi-select — clicking a row toggles that one label's filter
+         the same way a label's grid card already does
+         (features/selection/selection.js's toggleTagFilter). -->
+    <div class="sidebar-sublist" id="sidebar-labels-sublist" hidden></div>
+  </nav>
+</aside>

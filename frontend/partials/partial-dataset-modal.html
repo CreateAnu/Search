@@ -1,0 +1,21 @@
+<div class="ds-overlay" id="ds-overlay" onclick="dsBgClick(event)">
+  <div class="ds-modal">
+    <div class="ds-modal-header">
+      <div class="ds-modal-title">Datasets</div>
+      <button class="ds-modal-close" onclick="closeDatasetModal()" title="Close">✕</button>
+    </div>
+    <div class="ds-modal-body">
+      <div class="ds-list" id="ds-list">
+        <div class="ds-empty">Loading…</div>
+      </div>
+      <div class="ds-hint">Click a dataset to add or remove it from your active set — you can browse several at once. Check two or more to merge them.</div>
+
+      <div class="ds-merge-bar" id="ds-merge-bar">
+        <div class="ds-merge-selected" id="ds-merge-selected"></div>
+        <input class="ds-input" id="ds-merge-target" type="text" placeholder="new name for merged dataset"/>
+        <button class="btn btn-primary" id="ds-merge-btn" onclick="mergeSelectedDatasets()">Merge</button>
+      </div>
+      <div class="ds-merge-result" id="ds-merge-result"></div>
+    </div>
+  </div>
+</div>

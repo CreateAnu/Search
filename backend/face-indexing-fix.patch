@@ -1,0 +1,292 @@
+diff -ru '--exclude=__pycache__' a/app.py b/app.py
+--- a/app.py	2026-08-13 19:03:07.000000000 +0000
++++ b/app.py	2026-08-14 22:55:53.546420922 +0000
+@@ -43,6 +43,7 @@
+ from services.dataset_session import DatasetSessionManager
+ from services.drive_storage import DriveStorage
+ from services.embedding_providers import create_embedding_provider
++from services.face_index_manager import FaceIndexManager
+ from services.media_service import MediaService
+ from services.pg_vector_store import PGVectorClient
+ 
+@@ -100,6 +101,7 @@
+         ingest_batch_size=config.ingest_batch_size,
+     )
+     drive_storage: Optional[DriveStorage] = None
++    face_index_manager: Optional[FaceIndexManager] = None
+     if config.drive_configured:
+         from config import _resolve_path
+         drive_storage = DriveStorage(
+@@ -107,6 +109,21 @@
+             root_folder_id=config.google_drive_root_folder_id,
+         )
+         print("[drive] Google Drive storage configured — new admin uploads will store to Drive")
++
++        # Only built when Drive is configured, since admin_controller.reindex_faces
++        # — the only caller — already fails closed without Drive; no reason
++        # to pay for a sync pg pool + InsightFace model load otherwise (see
++        # services/face_index_manager.py). Best-effort: a broken/missing
++        # InsightFace install shouldn't take down the whole server, just
++        # this one feature — uploads still succeed (image-searchable) and
++        # POST /admin/reindex/faces just returns a clear error until this
++        # is fixed and the server restarted.
++        try:
++            face_index_manager = FaceIndexManager.create(config)
++            print("[faces] InsightFace model loaded — POST /admin/reindex/faces is available")
++        except Exception as exc:
++            print(f"[faces] WARNING: could not initialize face indexing ({exc}) — "
++                  f"POST /admin/reindex/faces will return an error until this is fixed.")
+     else:
+         print("[drive] GOOGLE_OAUTH_TOKEN_FILE/GOOGLE_DRIVE_ROOT_FOLDER_ID not set — "
+               "POST /admin/upload/images will return an error until both are configured "
+@@ -158,12 +175,15 @@
+     app.state.sessions = sessions
+     app.state.media_service = media_service
+     app.state.drive_storage = drive_storage
++    app.state.face_index_manager = face_index_manager
+     app.state.device = embedding_provider.device
+     app.state.model_name = f"Nomic ({config.nomic_text_model_name}, {config.embedding_backend})"
+ 
+     yield
+ 
+     await pg_client.close()
++    if face_index_manager is not None:
++        face_index_manager.close()
+ 
+ 
+ def create_app(*, config: Settings, startup_options: StartupOptions) -> FastAPI:
+diff -ru '--exclude=__pycache__' a/controllers/admin_controller.py b/controllers/admin_controller.py
+--- a/controllers/admin_controller.py	2026-08-13 19:03:07.000000000 +0000
++++ b/controllers/admin_controller.py	2026-08-14 22:54:21.824608588 +0000
+@@ -7,6 +7,15 @@
+ the identical batch-embed-then-upsert path as `scripts/load_dataset.py`
+ and the existing folder-path route. See services/indexing_service.py's
+ module docstring for why that's a single implementation to begin with.
++
++That's step 1/3 of load_dataset.py's pipeline (image indexing) only —
++kept deliberately fast/simple, not also blocking on face detection.
++Steps 2/3 and 3/3 (face indexing + clustering) are `reindex_faces` below
++instead: a separate, admin-triggered action (POST /admin/reindex/faces)
++that fetches each image's bytes from Drive on demand rather than relying
++on the upload request's local staging files, since it needs to work for
++both a just-uploaded batch and anything already sitting in a dataset from
++before this endpoint existed. See services/face_index_manager.py.
+ """
+ from __future__ import annotations
+ 
+@@ -26,6 +35,7 @@
+ from services.dataset_registry import _validate_dataset_id
+ from services.dataset_session import DatasetSessionManager
+ from services.drive_storage import DriveStorage, DriveStorageError
++from services.face_index_manager import FaceIndexManager
+ from utils import login_lockout
+ from utils.admin_auth import check_password, issue_token, verify_password
+ from utils.exceptions import ValidationError
+@@ -239,6 +249,14 @@
+         # records point at Drive instead of upload_dir — see
+         # controllers/index_controller.py and IndexingService.index_folder's
+         # docstring.
++        #
++        # This is image indexing only (step 1/3 of load_dataset.py's
++        # pipeline) — deliberately kept fast/simple rather than also
++        # blocking the upload request on face detection + clustering.
++        # See admin_controller.reindex_faces / POST /admin/reindex/faces:
++        # that's the button that runs steps 2-3, on demand, decoupled from
++        # upload latency (and it works from Drive, so it also backfills
++        # anything uploaded before that endpoint existed).
+         stats = await index_controller.index_folder(
+             sessions, {"dataset_id": dataset_id, "folder": str(upload_dir), "drive_refs": drive_refs},
+         )
+@@ -257,3 +275,34 @@
+             pass  # non-empty (shouldn't happen) or already gone — either way, fine
+ 
+     return {**stats, "dataset_id": dataset_id, "uploaded": saved, "rejected": rejected}
++
++
++async def reindex_faces(
++    config: Settings, sessions: DatasetSessionManager, dataset_id: str,
++    drive_storage: Optional[DriveStorage] = None,
++    face_index_manager: Optional[FaceIndexManager] = None,
++) -> dict:
++    """POST /admin/reindex/faces — the manual "detect faces" action.
++
++    Runs steps 2-3 of load_dataset.py's pipeline (face indexing + person
++    clustering) against every image already in `dataset_id`, admin-
++    triggered rather than tied to any single upload. Unlike upload_images,
++    this has no local folder to work from — it fetches each image's bytes
++    from the Drive cache (or Drive itself) on demand, which is what makes
++    it able to backfill photos uploaded before this endpoint existed, not
++    just retry a recent failure. See FaceIndexManager.backfill_dataset for
++    the actual work; it's incremental (skips file_ids already indexed, via
++    the same checkpoint face_indexer.py has always used) and safe to run
++    repeatedly, including on datasets with nothing new to do.
++    """
++    dataset_id = _validate_dataset_id((dataset_id or "").strip() or sessions.active_dataset_id)
++
++    if face_index_manager is None:
++        raise ValidationError(
++            "face indexing isn't available on this server (InsightFace didn't initialize at "
++            "startup — check server logs) or Google Drive isn't configured. Neither can be "
++            "fixed from this endpoint; restart the server once that's resolved."
++        )
++
++    result = await run_in_threadpool(face_index_manager.backfill_dataset, dataset_id, drive_storage)
++    return {"dataset_id": dataset_id, **result.to_dict()}
+diff -ru '--exclude=__pycache__' a/dependencies.py b/dependencies.py
+--- a/dependencies.py	2026-08-13 18:16:38.000000000 +0000
++++ b/dependencies.py	2026-08-14 22:44:05.426676574 +0000
+@@ -18,6 +18,7 @@
+ from config import Settings
+ from services.dataset_session import DatasetSessionManager
+ from services.drive_storage import DriveStorage
++from services.face_index_manager import FaceIndexManager
+ from services.media_service import MediaService
+ 
+ 
+@@ -25,6 +26,17 @@
+     return request.app.state.sessions
+ 
+ 
++def get_face_index_manager(request: Request) -> Optional[FaceIndexManager]:
++    """None when Drive isn't configured (see app.py's lifespan — this is
++    never built at all in that case) or when building it failed at startup
++    (model files missing, etc. — logged there, not raised, so a broken
++    face-indexing install doesn't take down the whole server). Routes that
++    want it (POST /admin/upload/images) check for None and skip the
++    face-index/cluster step rather than failing the whole upload — see
++    controllers/admin_controller.upload_images."""
++    return getattr(request.app.state, "face_index_manager", None)
++
++
+ def get_media_service(request: Request) -> MediaService:
+     return request.app.state.media_service
+ 
+diff -ru '--exclude=__pycache__' a/routes/admin_routes.py b/routes/admin_routes.py
+--- a/routes/admin_routes.py	2026-08-13 07:19:02.000000000 +0000
++++ b/routes/admin_routes.py	2026-08-14 22:55:43.313682434 +0000
+@@ -9,10 +9,11 @@
+ from config import Settings
+ from controllers import admin_controller
+ from controllers.admin_controller import TooManyAttemptsError
+-from dependencies import get_config, get_drive_storage, get_sessions
++from dependencies import get_config, get_drive_storage, get_face_index_manager, get_sessions
+ from routes._request_json import json_body
+ from services.dataset_session import DatasetSessionManager
+ from services.drive_storage import DriveStorage
++from services.face_index_manager import FaceIndexManager
+ from utils.admin_auth import InvalidTokenError, verify_token
+ from utils.exceptions import ValidationError
+ 
+@@ -147,4 +148,32 @@
+         )
+     except ValidationError as exc:
+         return JSONResponse({"error": str(exc)}, status_code=400, headers=_NO_STORE_HEADERS)
++    return JSONResponse(result, headers=_NO_STORE_HEADERS)
++
++
++@router.post("/admin/reindex/faces")
++async def admin_reindex_faces(
++    request: Request,
++    sessions: DatasetSessionManager = Depends(get_sessions),
++    config: Settings = Depends(get_config),
++    drive_storage: Optional[DriveStorage] = Depends(get_drive_storage),
++    face_index_manager: Optional[FaceIndexManager] = Depends(get_face_index_manager),
++    # Same admin-only rationale as upload — see require_role's docstring above.
++    _admin_username: str = Depends(require_role("admin")),
++):
++    """The admin panel's manual "detect faces" button — runs face
++    indexing + person clustering for one dataset (JSON body:
++    {"dataset_id": "..."}, defaults to the active dataset). Decoupled from
++    upload on purpose (see admin_controller.upload_images' docstring):
++    can be clicked any time, covers a whole dataset (not just one upload
++    batch), and works whether or not this endpoint even existed when
++    those photos were uploaded — see FaceIndexManager.backfill_dataset."""
++    data = await json_body(request)
++    try:
++        result = await admin_controller.reindex_faces(
++            config, sessions, data.get("dataset_id", ""),
++            drive_storage=drive_storage, face_index_manager=face_index_manager,
++        )
++    except ValidationError as exc:
++        return JSONResponse({"error": str(exc)}, status_code=400, headers=_NO_STORE_HEADERS)
+     return JSONResponse(result, headers=_NO_STORE_HEADERS)
+Only in b/services: face_index_manager.py
+diff -ru '--exclude=__pycache__' a/services/face_services.py b/services/face_services.py
+--- a/services/face_services.py	2026-08-12 08:42:57.000000000 +0000
++++ b/services/face_services.py	2026-08-14 22:43:21.462485554 +0000
+@@ -61,7 +61,17 @@
+         self._read_image = image_reader
+ 
+     def index_image(self, path: Path, file_id: str, folder_name: str, year: str,
+-                     dry_run: bool = False) -> ImageFaceResult:
++                     dry_run: bool = False, drive_ref: dict | None = None) -> ImageFaceResult:
++        """`drive_ref`, when given, is {"file_id", "drive_url"} for a file
++        already uploaded to Google Drive — see IndexingService.index_folder's
++        docstring (services/indexing_service.py) for the same convention on
++        the image-indexing side, which this mirrors so a face record's
++        `filepath` resolves the same way (`drive://<file_id>`, via
++        media_service.py's _load_image_bytes) instead of pointing at a local
++        staging path that may not exist by the time anything reads it back.
++        `path` itself must still be a real local file — face *detection*
++        always needs actual bytes to run cv2/InsightFace against — this only
++        changes what gets written into the stored metadata afterward."""
+         image = self._read_image(path)
+         if image is None:
+             return ImageFaceResult(0, "failed")
+@@ -78,27 +88,30 @@
+ 
+         for index, face in enumerate(faces):
+             face_id = f"{file_id}/face{index}"
++            # Face crops are always written to local disk regardless of
++            # where the original lives — they're small generated artifacts,
++            # not the source of record, so there's no Drive round-trip to
++            # save here the way there is for the original upload.
+             crop_path = self._crop_writer.save(image, face.bbox, folder_name, path.name, index)
+-            self._store.upsert(
+-                ids=[face_id],
+-                embeddings=[face.embedding],
+-                metadatas=[{
+-                    "file_id": file_id,
+-                    "filepath": str(path),
+-                    "filename": path.name,
+-                    "folder_name": folder_name,
+-                    "year": year,
+-                    "face_crop_path": str(crop_path),
+-                    "bbox": list(face.bbox),
+-                    "det_score": face.det_score,
+-                    "person_id": UNASSIGNED_PERSON_ID,  # filled in by FaceClusteringService
+-                }],
+-            )
++            metadata = {
++                "file_id": file_id,
++                "filepath": f"drive://{drive_ref['file_id']}" if drive_ref else str(path),
++                "filename": path.name,
++                "folder_name": folder_name,
++                "year": year,
++                "face_crop_path": str(crop_path),
++                "bbox": list(face.bbox),
++                "det_score": face.det_score,
++                "person_id": UNASSIGNED_PERSON_ID,  # filled in by FaceClusteringService
++            }
++            if drive_ref:
++                metadata["drive_url"] = drive_ref["drive_url"]
++            self._store.upsert(ids=[face_id], embeddings=[face.embedding], metadatas=[metadata])
+ 
+         return ImageFaceResult(len(faces), "ok")
+ 
+     def index_folder(self, folder: Path, dry_run: bool = False,
+-                      reset_state: bool = False) -> FaceIndexStats:
++                      reset_state: bool = False, drive_refs: dict[str, dict] | None = None) -> FaceIndexStats:
+         if not folder.is_dir():
+             raise ValidationError(f"folder not found: {folder}")
+ 
+@@ -117,7 +130,8 @@
+                 skipped += 1
+                 continue
+ 
+-            result = self.index_image(entry, file_id, folder_name, year, dry_run=dry_run)
++            drive_ref = (drive_refs or {}).get(entry.name)
++            result = self.index_image(entry, file_id, folder_name, year, dry_run=dry_run, drive_ref=drive_ref)
+             images += 1
+ 
+             if result.status == "ok" or result.status == "dry_run":

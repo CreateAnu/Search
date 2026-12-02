@@ -1,0 +1,422 @@
+/* Full-size image lightbox overlay + the dataset manager modal.
+   .lb-arrow and .lb-close share one "circular icon button on dark glass"
+   base defined at the top of this file — only size/position/hover-color
+   differ between them. */
+/* ── lightbox ────────────────────────────────────────────────────────────── */
+.lb-overlay {
+  position: fixed; inset: 0; z-index: var(--z-overlay);
+  background: var(--scrim);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-base) ease;
+}
+.lb-overlay.open { opacity: 1; pointer-events: all; }
+
+.lb-box {
+  position: relative;
+  max-width: min(92vw, 1200px);
+  max-height: 92vh;
+  display: flex; flex-direction: column;
+  gap: 0;
+  /* Spring entrance (UI_UX_MOTION_REDESIGN_PLAN.md §2a) — the overlay
+     scrim itself stays a quick opacity fade (a screen-wide dim shouldn't
+     visibly "spring"), but the box you're actually looking at scales in
+     with the same curve css-profile.css's .pf-panel drawer already
+     proved out, now promoted to --ease-spring in css-base.css so every
+     transform-based open/close in the app shares one feel. */
+  transform: scale(.96);
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+.lb-overlay.open .lb-box { transform: scale(1); }
+@media (prefers-reduced-motion: reduce) {
+  .lb-box { transition: none; }
+}
+
+.lb-img-wrap {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--scrim-panel);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  overflow: hidden;
+  min-height: 200px;
+}
+.lb-img {
+  display: block;
+  max-width: min(88vw, 1160px);
+  max-height: 78vh;
+  width: auto; height: auto;
+  object-fit: contain;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  transition: opacity var(--dur-slow);
+}
+.lb-img.loading { opacity: .15; }
+
+.lb-spinner {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.lb-spin-ring {
+  width: 36px; height: 36px;
+  border: 3px solid var(--on-dark-4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite; /* was .7s — matched to .spinner's timing in css-results.css so both "loading" affordances read as the same motion */
+}
+
+/* shared circular icon-button anatomy for the lightbox's arrow + close
+   controls. Glass bump (UI_UX_MOTION_REDESIGN_PLAN.md §2b): these never
+   carry body text, just an icon, so a stronger blur/saturate glass
+   treatment here has none of the contrast risk a translucent profile
+   drawer or dataset modal would — see this file's css-modals.css
+   sibling and css-profile.css for why those two stay solid instead. */
+.lb-arrow, .lb-close {
+  position: absolute;
+  background: var(--on-dark-2);
+  border: 1.5px solid var(--on-dark-4);
+  border-radius: 50%;
+  color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--dur-base), border-color var(--dur-base);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+
+/* prev / next arrows */
+.lb-arrow {
+  top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px;
+  z-index: var(--z-control);
+}
+.lb-arrow:hover { background: var(--on-dark-5); border-color: var(--on-dark-6); }
+.lb-prev { left: 12px; }
+.lb-next { right: 12px; }
+
+/* close button */
+.lb-close {
+  top: 12px; right: 12px;
+  width: 36px; height: 36px;
+  font-size: var(--fs-2xl);
+  z-index: var(--z-control);
+}
+.lb-close:hover { background: rgba(220,60,60,.5); border-color: rgba(220,60,60,.6); }
+
+/* counter badge — same glass bump as .lb-arrow/.lb-close above */
+.lb-counter {
+  position: absolute; top: 14px; left: 16px;
+  font-size: var(--fs-xs); color: var(--on-dark-6);
+  font-family: var(--font-mono);
+  z-index: var(--z-control);
+  background: rgba(0,0,0,.35); padding: 2px var(--sp-2); border-radius: var(--r-full);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+
+/* metadata strip */
+.lb-meta {
+  background: rgba(20,28,50,.96);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  padding: var(--sp-3) 18px;
+  display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap;
+  border-top: 1px solid var(--on-dark-1);
+}
+.lb-meta-name {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm); color: var(--on-dark-8);
+  font-weight: 500;
+}
+.lb-meta-pill {
+  font-size: var(--fs-xs); color: var(--on-dark-6);
+  background: var(--on-dark-1);
+  padding: 2px var(--sp-2); border-radius: var(--r-full);
+}
+.lb-meta-sim {
+  font-size: var(--fs-sm); font-weight: 600;
+  margin-left: auto;
+}
+.lb-meta-sim.match { color: var(--status-ok); }
+.lb-meta-sim.nomatch { color: var(--on-dark-4); }
+.lb-drive-btn {
+  font-size: var(--fs-xs); color: var(--accent);
+  background: rgba(47,111,237,.15);
+  border: 1px solid rgba(47,111,237,.3);
+  border-radius: 4px; padding: 3px var(--sp-3);
+  cursor: pointer; text-decoration: none;
+  transition: background var(--dur-fast);
+  white-space: nowrap;
+}
+.lb-drive-btn:hover { background: rgba(47,111,237,.28); }
+.lb-move-doc-btn {
+  font: inherit; font-size: var(--fs-xs); color: var(--on-dark-8);
+  background: var(--on-dark-1);
+  border: 1px solid var(--on-dark-2);
+  border-radius: 4px; padding: 3px var(--sp-3);
+  cursor: pointer;
+  transition: background var(--dur-fast);
+  white-space: nowrap;
+}
+.lb-move-doc-btn:hover:not(:disabled) { background: var(--on-dark-2); }
+.lb-move-doc-btn:disabled { opacity: .6; cursor: default; }
+
+/* ── document viewer overlay ────────────────────────────────────────────
+ * Reuses .lb-overlay/.lb-box/.lb-arrow/.lb-close/.lb-counter/.lb-meta*
+ * from the image lightbox above for identical chrome — only the content
+ * area (iframe vs. text preview, fixed viewport instead of intrinsic
+ * image size) is doc-specific.
+ *
+ * UI_UX_MOTION_REDESIGN_PLAN.md §1d/§4c ("go full-screen, fix the
+ * toolbar"): .dv-box overrides .lb-box's capped 92vw/92vh sizing to fill
+ * the viewport — a document page benefits from all available space the
+ * way a photo (which has its own intrinsic aspect ratio to respect)
+ * doesn't need to. This only touches .dv-box/.dv-body-wrap, never
+ * .lb-box itself, so the plain image lightbox is untouched. */
+.dv-box {
+  max-width: 100vw;
+  max-height: 100vh;
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+.dv-body-wrap {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  /* .lb-img-wrap's shared base is a centered flex row (align/justify:
+     center) sized for one image — a document viewer instead needs a
+     column with the (now real, in-flow) toolbar pinned above a
+     full-bleed content area, so this overrides both axes for .dv-
+     body-wrap specifically without touching .lb-img-wrap itself. */
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  border-radius: 0;
+}
+.dv-frame, .dv-text, .dv-img, .dv-pdf-wrap {
+  flex: 1;
+  min-height: 0;
+}
+.dv-frame {
+  display: none;
+  width: 100%; height: 100%;
+  border: 0;
+  background: #fff;
+  border-radius: 0;
+}
+.dv-text {
+  display: none;
+  width: 100%; height: 100%;
+  overflow-y: auto;
+  background: #fff; color: #1a1f2e;
+  padding: var(--sp-5) 28px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  border-radius: 0;
+}
+
+/* Image-backed document preview (DRIVE_LABELS_SELECTION_PLAN.md Issue
+   6) — a photo converted into a document is still just an image, shown
+   via the same GET /full pipeline Photos' own lightbox uses (.lb-img),
+   just fitted into dv-body-wrap's fixed box the way .dv-frame/
+   .dv-pdf-wrap are, rather than sized to its own intrinsic dimensions
+   the way .lb-img is. */
+.dv-img {
+  display: none;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  background: #525659; /* same neutral page-viewer gray as .dv-pdf-wrap */
+  border-radius: 0;
+  transition: opacity var(--dur-slow);
+}
+.dv-img.loading { opacity: .15; }
+
+/* PDF.js canvas viewer — replaces trying to embed a PDF via <iframe>,
+   which browsers handle inconsistently (Chrome silently blanks long
+   data: URIs, and some setups force a download instead of rendering).
+   Rendering pages to a canvas ourselves sidesteps all of that, the same
+   way Drive/Notion/etc. do it. */
+.dv-pdf-wrap {
+  display: none;
+  width: 100%; height: 100%;
+  overflow: auto;
+  background: #525659; /* neutral page-viewer gray, not stark white, so the page edges read clearly */
+  border-radius: 0;
+  align-items: flex-start; justify-content: center;
+  padding: var(--sp-5) 0 60px;
+}
+.dv-pdf-canvas {
+  display: block;
+  box-shadow: 0 2px 10px rgba(0,0,0,.35);
+  background: #fff;
+}
+/* UI_UX_MOTION_REDESIGN_PLAN.md §4c: moved from a floating translucent
+ * pill anchored to the *bottom* of the page (which lost all contrast
+ * against a light PDF page directly behind it) to a solid, full-width
+ * bar pinned above the content — Drive-viewer style: controls on top,
+ * document full-bleed below. `order:-1` puts it first in .dv-body-wrap's
+ * flex column regardless of DOM position (it's still after .dv-pdf-wrap
+ * in the markup — see partial-doc-viewer.html — so the prev/next-page
+ * buttons stay next to the zoom controls there rather than needing a
+ * markup reorder). Still toggled via style.display by doc-viewer.js's
+ * setPdfToolbarVisible() exactly as before — only the positioning here
+ * changed, not the show/hide logic. */
+.dv-pdf-toolbar {
+  display: none;
+  position: static;
+  order: -1;
+  flex-shrink: 0;
+  width: 100%;
+  align-items: center; justify-content: center; gap: 6px;
+  background: var(--navy);
+  border: none;
+  border-bottom: 1px solid var(--on-dark-1);
+  border-radius: 0;
+  padding: 8px 10px;
+  backdrop-filter: none;
+  z-index: var(--z-control);
+}
+/* Close button + counter badge sit at the top of .dv-body-wrap too (see
+   .lb-close/.lb-counter above) — push them below the toolbar instead of
+   overlapping it. Only applied while a PDF's toolbar is actually shown
+   (see doc-viewer.js's setPdfToolbarVisible toggling this class on
+   #dv-box) — other doc types (txt/iframe/image) have no toolbar to clear,
+   so their close/counter stay at the original top offset. */
+.dv-box.dv-has-toolbar .lb-close,
+.dv-box.dv-has-toolbar .lb-counter {
+  top: 60px;
+}
+.dv-pdf-btn {
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; color: #fff;
+  font-size: var(--fs-md); line-height: 1; cursor: pointer;
+  border-radius: 50%;
+  transition: background var(--dur-fast);
+}
+.dv-pdf-btn:hover:not(:disabled) { background: var(--on-dark-5); }
+.dv-pdf-btn:disabled { opacity: .3; cursor: default; }
+.dv-pdf-page-label, .dv-pdf-zoom-label {
+  font-size: var(--fs-xs); color: var(--on-dark-7);
+  font-family: var(--font-mono);
+  min-width: 52px; text-align: center;
+  user-select: none;
+}
+.dv-pdf-sep {
+  width: 1px; height: 16px;
+  background: var(--on-dark-4);
+  margin: 0 2px;
+}
+
+/* Dataset manager modal (list, create/switch, merge). */
+/* ── dataset manager modal ──────────────────────────────────────────────── */
+.ds-overlay {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  background: rgba(10,15,30,.55);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 6vh var(--sp-4);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-fast) ease;
+  overflow-y: auto;
+}
+.ds-overlay.open { opacity: 1; pointer-events: all; }
+.ds-modal {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  width: 100%; max-width: 640px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  /* Same spring entrance as .lb-box (UI_UX_MOTION_REDESIGN_PLAN.md §2a) —
+     the scrim (.ds-overlay above) keeps a quick opacity fade, only the
+     modal itself scales in. */
+  transform: scale(.96);
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+.ds-overlay.open .ds-modal { transform: scale(1); }
+@media (prefers-reduced-motion: reduce) {
+  .ds-modal { transition: none; }
+}
+.ds-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--navy); color: #fff;
+  padding: var(--sp-3) var(--sp-5);
+}
+.ds-modal-title { font-size: var(--fs-md); font-weight: 600; }
+.ds-modal-close {
+  background: none; border: none; color: var(--on-dark-7);
+  font-size: var(--fs-2xl); cursor: pointer; padding: 2px 6px; line-height: 1;
+  border-radius: var(--r);
+}
+.ds-modal-close:hover { color: #fff; }
+.ds-modal-body { padding: 18px var(--sp-5) var(--sp-5); max-height: 70vh; overflow-y: auto; }
+
+.ds-list { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.ds-card {
+  /* NOTE: intentionally NOT sharing the .card/.doc-card base above — this
+     is a flat list row (smaller radius, no shadow, hover swaps background
+     rather than lifting), a different pattern from a grid card. */
+  display: flex; align-items: center; gap: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px var(--sp-3);
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.ds-card:hover { border-color: var(--border-md); background: var(--bg); }
+.ds-card.active { border-color: var(--accent); background: var(--accent-lt); }
+.ds-card-check {
+  width: 16px; height: 16px; flex-shrink: 0;
+  border: 1.5px solid var(--border-md); border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface); cursor: pointer;
+}
+.ds-card-check.checked { background: var(--accent); border-color: var(--accent); }
+.ds-card-check svg { display: none; }
+.ds-card-check.checked svg { display: block; }
+.ds-card-main { flex: 1; min-width: 0; }
+.ds-card-id {
+  font-size: var(--fs-base); font-weight: 600; color: var(--navy);
+  display: flex; align-items: center; gap: 6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ds-card-id .ds-active-tag {
+  font-size: 9px; font-weight: 700; letter-spacing: .04em;
+  background: var(--accent); color: #fff;
+  padding: 1px 6px; border-radius: 8px; text-transform: uppercase;
+}
+.ds-card-meta { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; }
+.ds-card-meta .ds-merged { color: var(--faint); }
+.ds-empty { font-size: var(--fs-sm); color: var(--muted); padding: var(--sp-2) 0 var(--sp-4); }
+
+.ds-hint { font-size: var(--fs-xs); color: var(--muted); margin-bottom: 0; }
+
+/* Merge bar: hidden until 2+ datasets are checked, so the modal reads as a
+   plain list by default and the merge action only appears when relevant. */
+.ds-merge-bar {
+  display: none; align-items: center; gap: var(--sp-2);
+  margin-top: var(--sp-3); padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+.ds-merge-bar.visible { display: flex; }
+.ds-merge-selected { flex: 1; font-size: var(--fs-sm); color: var(--muted); min-width: 0; }
+.ds-merge-selected strong { color: var(--navy); }
+.ds-input {
+  font-family: var(--font); font-size: var(--fs-base);
+  border: 1px solid var(--border-md); border-radius: var(--r);
+  background: var(--bg); color: var(--text);
+  padding: 7px var(--sp-3); outline: none; transition: border-color var(--dur-base);
+  width: 200px;
+}
+.ds-input:focus { border-color: var(--accent); }
+.ds-input::placeholder { color: var(--faint); }
+.ds-merge-result {
+  margin-top: 10px; font-size: var(--fs-sm); color: var(--match);
+  background: var(--match-bg); border-radius: var(--r);
+  padding: var(--sp-2) var(--sp-3); display: none;
+}
+.ds-merge-result.visible { display: block; }
+
+/* ── responsive: dataset modal ─────────────────────────────────────────── */
+@media (max-width: 460px) {
+  .ds-merge-bar { flex-direction: column; align-items: stretch; }
+  .ds-input { width: auto; }
+}
+

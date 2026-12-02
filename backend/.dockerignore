@@ -1,0 +1,49 @@
+# NOTE: this file MUST be named exactly ".dockerignore" (leading dot) —
+# Docker silently ignores any other filename, in which case NOTHING
+# below is actually excluded from the build context and everything
+# (.git history, __pycache__, and worse, real secrets) gets COPY'd
+# straight into the image. If you're reading this after finding a file
+# just named "dockerignore" sitting next to it, delete that one — it
+# was never doing anything.
+
+# Real secrets — never bake these into an image layer (layers persist in
+# a registry even if a later layer "removes" the file). .env.example has
+# no secrets, so it's intentionally not excluded here. token.json is the
+# cached Google OAuth token from scripts/drive_auth_setup.py — same
+# category of live credential as .env's PG_DSN/ADMIN_TOKEN_SECRET, see
+# .gitignore's comment on it.
+.env
+.env.local
+token.json
+*.token.json
+credentials*.json
+client_secret*.json
+*.pem
+*.key
+
+# Your actual photos/docs — these get mounted in at runtime (see
+# docker-compose.yml), not baked into the image.
+datasets/
+chroma_data/
+
+# Repo/VCS metadata and local dev cruft — irrelevant to what actually
+# runs, and .git in particular can be large and, since it's full history,
+# may contain old commits of files no longer present on disk (including,
+# historically, this exact repo's token.json — see AGENTS.md/README on
+# rotating that credential and scrubbing it from git history, not just
+# deleting the working-tree copy).
+.git
+.gitignore
+.dockerignore
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Planning/design docs and patch files — useful in the repo, dead weight
+# in a deploy image.
+*.md
+*.patch

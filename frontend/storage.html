@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Sets window.__APP_CONFIG__ if deploy/docker-compose.yml (Caddy) generated it; 404s harmlessly otherwise, see config/runtime-config.template.js -->
+<script src="/config/runtime-config.js"></script>
+<title>Manage storage — Semantic Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- The signed-in-tenant counterpart to admin.html: same upload + Drive
+     sync capability, but authenticated as *this* signed-in tenant
+     (tenancyManager) rather than the shared operator login, and scoped to
+     that tenant's own dataset + own connected Drive — see
+     backend/routes/tenant_storage_routes.py's module docstring, and
+     admin.html's own header comment for why that page is left alone as a
+     local/manual-testing tool rather than pointed at these same routes.
+     Same minimal-dependency posture as admin.html/login.html: base tokens
+     + header bar + the shared admin-page field/button/status primitives,
+     reused rather than duplicated. -->
+<link rel="stylesheet" href="css/css-base.css">
+<link rel="stylesheet" href="css/css-header.css">
+<link rel="stylesheet" href="css/css-admin-page.css">
+</head>
+<body class="admin-page-body">
+
+<header class="header">
+  <div class="brand">
+  <span class="brand-mark" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+      <rect x="3" y="3" width="12" height="16" rx="2"/>
+      <path d="M6.5 8h5M6.5 12h5"/>
+      <circle cx="17" cy="16" r="4.2"/>
+      <path d="m20.1 19.1 2.1 2.1"/>
+    </svg>
+  </span>
+  <div class="wordmark">Semantic<span>Search</span></div>
+</div>
+  <a class="admin-back-link" href="index.html">← Back to search</a>
+</header>
+
+<main class="admin-page">
+
+  <div class="admin-intro">
+    <h1>Manage storage</h1>
+    <p id="st-subtitle">Sign in to manage your photos</p>
+  </div>
+
+  <!-- Shown instead of the rest of the page when nobody's signed in —
+       this page has no username/password form of its own (unlike
+       admin.html): it only ever acts as the current tenant, so there's
+       nothing to sign into here. -->
+  <section id="st-signed-out-view" class="admin-login" style="display:none">
+    <p class="admin-section-desc">You need to be signed in to manage your storage.</p>
+    <a class="ad-btn ad-btn-primary" href="home.html" style="width:100%; text-align:center; display:block">Sign in</a>
+  </section>
+
+  <div id="st-main-view" style="display:none">
+    <div class="admin-whoami">Signed in as <strong id="st-whoami"></strong></div>
+
+    <section class="admin-section">
+      <h2>Google Drive</h2>
+      <p class="admin-section-desc">Your uploads and syncs use this connection — reconnect here if it's ever lost.</p>
+      <div class="ad-drive-row" id="st-drive-row">
+        <span id="st-drive-status">Not connected</span>
+        <button class="ad-btn ad-btn-outline" id="st-drive-btn" onclick="onStorageDriveClick()">Connect</button>
+      </div>
+    </section>
+
+    <hr class="divider">
+
+    <section class="admin-section">
+      <h2>Sync with Drive</h2>
+      <p class="admin-section-desc">Remove photos from your archive that were deleted or moved to Trash directly in Drive, so an album stops showing them once they're gone.</p>
+      <div class="ad-status" id="st-sync-status"><span class="spinner"></span>Checking Drive…</div>
+      <div class="ad-error" id="st-sync-error"></div>
+      <div class="ad-result" id="st-sync-result"></div>
+      <button class="ad-btn ad-btn-outline" id="st-sync-btn" onclick="onStorageSyncClick()">Sync with Drive</button>
+    </section>
+
+    <hr class="divider">
+
+    <section class="admin-section">
+      <h2>Upload files</h2>
+      <p class="admin-section-desc">Add photos and documents to an album or event in your own workspace.</p>
+
+      <div class="ad-field">
+        <label for="st-folder-name">Album / event name</label>
+        <input class="ad-input" id="st-folder-name" type="text" placeholder="e.g. Founders Day 2011"/>
+      </div>
+
+      <div class="ad-field">
+        <label>Photos &amp; documents</label>
+        <div class="ad-upload-zone" id="st-upload-zone">
+          <input type="file" id="st-files" accept="image/*,.pdf,.docx,.txt,.md" multiple onchange="onStorageFileChange(this)"/>
+          <span id="st-file-label">Choose files…</span>
+          <div class="uz-hint">JPG · PNG · WEBP · PDF · DOCX · TXT · MD</div>
+        </div>
+      </div>
+
+      <div class="ad-status" id="st-upload-status"><span class="spinner"></span><span id="st-upload-progress-text">Uploading…</span></div>
+      <div class="ad-error" id="st-upload-error"></div>
+      <div class="ad-result" id="st-upload-result"></div>
+      <button class="ad-btn ad-btn-outline" id="st-upload-btn" onclick="onStorageUploadClick()">Upload</button>
+    </section>
+
+  </div>
+
+</main>
+
+<div id="log" style="display:none"></div>
+<script type="module" src="storage.js"></script>
+</body>
+</html>

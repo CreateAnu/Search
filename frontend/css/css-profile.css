@@ -1,0 +1,410 @@
+/* Header profile area: signed-out "Sign in" link, signed-in circular
+   initials avatar, and the drawer the avatar opens (Drive connect,
+   local + Drive photo upload, sign out). Self-contained rather than
+   pulling in css-admin-page.css's admin-page-only rules (login view,
+   page footer) for the handful of field/button/upload-zone primitives
+   this needed — `.pf-*` here is this drawer's own small set. The one
+   exception is `.pf-progress-*` (below), which is a deliberate near-
+   duplicate of css-admin-page.css's `.ad-progress-*` — same visual
+   component, kept as its own copy rather than a cross-file import for
+   the same reason that file gives for duplicating css-results.css's
+   .spinner: this drawer ships on every page with a header (index.html,
+   storage.html, admin.html), not just admin.html.
+
+   This used to be a 280px dropdown, absolutely positioned under the
+   avatar with no height limit and no scroll region — fine for "Not
+   connected / Choose folder…", not fine once a sync banner, a
+   file-count box, and a result line are all visible at once, which
+   could (and did) grow taller than the viewport with nothing to
+   scroll. It's now a fixed-position drawer that slides in from the
+   right, capped to the viewport height with its own scroll region —
+   see .pf-panel-body below — so content never has to fight for space
+   with the browser chrome. */
+
+/* ── signed-out / signed-in switch ────────────────────────────────────────
+   #profile-area shows exactly one of the two direct children based on
+   whether `.signed-in` is set — profile.js toggles that class, never
+   inline styles, so this is the single source of truth for which is
+   visible. */
+/* padding-left + ::before mark where the account/profile zone starts
+ * (UI_UX_MOTION_REDESIGN_PLAN.md follow-up: "the avatar should read as
+ * its own corner, not the last chip in a row") — a thin rule rather than
+ * relying on the header's general gap alone. Purely visual: the actual
+ * right-corner positioning comes from flex-shrink:0 + .status-chip's own
+ * margin-left:auto (css-header.css) pushing this and everything after it
+ * to the end of the line — this pair doesn't affect that. A pseudo-
+ * element here instead of a separate divider <div> in partial-header.html
+ * since it's a one-to-one "this element has a boundary" relationship,
+ * not an independent piece of content. */
+.profile-area { position: relative; flex-shrink: 0; padding-left: var(--sp-3); }
+.profile-area::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 1px; height: 20px;
+  background: var(--on-dark-2);
+}
+.pf-signin-link {
+  display: inline-flex; align-items: center;
+  color: var(--on-dark-8);
+  font-size: var(--fs-sm); font-weight: 500;
+  text-decoration: none;
+  padding: 6px var(--sp-3);
+  border-radius: var(--r);
+  transition: background var(--dur-base), color var(--dur-base);
+}
+.pf-signin-link:hover { background: var(--on-dark-2); color: #fff; }
+.pf-avatar-btn { display: none; background: none; border: none; padding: 0; cursor: pointer; border-radius: 50%; }
+.pf-avatar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.profile-area.signed-in .pf-signin-link { display: none; }
+.profile-area.signed-in .pf-avatar-btn { display: block; }
+
+/* ── avatar ────────────────────────────────────────────────────────────── */
+.pf-avatar {
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  color: #fff;
+  font-family: var(--font);
+  font-size: var(--fs-sm); font-weight: 600;
+  line-height: 1;
+  border: 2px solid var(--on-dark-3);
+  transition: border-color var(--dur-base);
+  user-select: none;
+}
+.pf-avatar-btn:hover .pf-avatar { border-color: var(--on-dark-6); }
+.pf-avatar-lg { width: 40px; height: 40px; font-size: var(--fs-lg); border: none; flex-shrink: 0; }
+
+/* ── backdrop ──────────────────────────────────────────────────────────── */
+.pf-scrim {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  background: rgba(10, 15, 30, .4);
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--dur-slow) ease, visibility 0s linear var(--dur-slow);
+}
+.pf-scrim.open { opacity: 1; visibility: visible; transition: opacity var(--dur-slow) ease; }
+
+/* ── drawer ────────────────────────────────────────────────────────────────
+   Width: "as wide as half the screen" up to a sane reading-width cap —
+   on a real desktop monitor (1440px+) half the viewport is an
+   absurdly wide settings panel, so this caps at 460px, comfortably
+   enough for every field/button here without ever feeling like a
+   second page. On phones (≤640px, see the media query at the bottom)
+   half the screen is the opposite problem — ~190px on a typical phone
+   is too narrow for "51 files selected" boxes and three stacked
+   buttons — so it goes full-width there instead. Tablet/laptop widths
+   in between naturally land somewhere under the cap already, no extra
+   breakpoint needed. */
+.pf-panel {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: min(50vw, 460px);
+  max-width: 100vw;
+  background: var(--surface);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, .16);
+  z-index: var(--z-modal);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--dur-slow) cubic-bezier(.16, 1, .3, 1),
+              visibility 0s linear var(--dur-slow);
+}
+.pf-panel.open {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform var(--dur-slow) cubic-bezier(.16, 1, .3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-panel, .pf-scrim { transition-duration: .01ms; }
+}
+
+.pf-panel-header {
+  position: relative;
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6);
+  border-bottom: 1px solid var(--border);
+}
+.pf-panel-header-text { flex: 1; min-width: 0; }
+.pf-panel-email {
+  font-size: var(--fs-md); font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Plain status word next to the email — "connected"/"not connected",
+   driven by profile.js's renderDriveSection off driveManager.isConnected,
+   same signal the Connect/Disconnect button below reflects in its own
+   label. Muted either way (not a green/red pair) so it reads as quiet
+   status text, matching the design reference, rather than competing
+   with the button for "is this on" emphasis. */
+.pf-panel-status {
+  flex-shrink: 0;
+  font-size: var(--fs-xs); color: var(--muted);
+  white-space: nowrap;
+}
+.pf-panel-close {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  background: none; border: none; border-radius: var(--r);
+  color: var(--muted); cursor: pointer;
+  transition: background var(--dur-base), color var(--dur-base);
+}
+.pf-panel-close:hover { background: var(--bg); color: var(--text); }
+
+/* ── Data Sources / Account & System tabs (UI_UX_MOTION_REDESIGN_PLAN.md
+ * §4a) — sits between the header and the scrollable body, so it's
+ * always visible regardless of how far either tab's content scrolls.
+ * Underline style, not filled pills — this is a 2-way section switch
+ * inside an already-visually-busy drawer, not a nav-level control like
+ * the sidebar's pills (css-sidebar.css), so it stays quiet. */
+.pf-tabs {
+  flex-shrink: 0;
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 var(--sp-6);
+}
+.pf-tab-btn {
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 500;
+  color: var(--muted);
+  background: none; border: none;
+  border-bottom: 2px solid transparent;
+  padding: var(--sp-3) 0;
+  margin-right: var(--sp-5);
+  cursor: pointer;
+  transition: color var(--dur-fast), border-color var(--dur-fast);
+}
+.pf-tab-btn:hover { color: var(--text); }
+.pf-tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.pf-tab-content[hidden] { display: none; }
+
+/* The scroll region — every section lives in here, capped to whatever
+   height is left under the sticky header above, so a long content
+   stack scrolls internally instead of pushing the drawer (or the
+   controls at the bottom of it) off-screen. Generous padding/gaps
+   throughout this drawer are deliberate: dense, edge-to-edge controls
+   read as noise in a space this size — see the section/field spacing
+   below. */
+.pf-panel-body {
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-6);
+}
+
+.pf-section-title {
+  font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--muted);
+  margin-bottom: var(--sp-3);
+}
+.pf-section { margin-bottom: var(--sp-6); }
+
+/* ── collapsible sections ("dropdown options") ────────────────────────────
+ * Insert Files From Drive / upload each get their own accordion —
+ * .pf-accordion-head toggles the sibling .pf-accordion-body (see
+ * profile.js's initProfile(), which delegates a click listener off
+ * #pf-panel keyed on [data-accordion]). Only ever one `.open` at a time
+ * now — opening either closes the other, same single-open behavior a
+ * native <details> group or radio-button accordion would give you (see
+ * profile.js's delegated click handler for where that's enforced;
+ * nothing here in CSS stops both from being open side by side, it's
+ * purely a JS invariant).
+ *
+ * "upload" starts `.open` on page load — the one most tenants reach for
+ * first — while Insert Files From Drive starts closed: it's no more
+ * common a first action than upload is. A deliberate move away from the
+ * original design reference, which showed every section expanded at
+ * once. */
+.pf-accordion-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  width: 100%;
+  background: none; border: none; padding: 0;
+  font-family: var(--font); font-size: var(--fs-base); font-weight: 600; color: var(--text);
+  text-align: left; cursor: pointer;
+}
+.pf-chevron { flex-shrink: 0; color: var(--muted); transition: transform var(--dur-base); }
+.pf-accordion.open .pf-chevron { transform: rotate(180deg); }
+.pf-accordion-body {
+  display: none;
+  margin-top: var(--sp-3);
+}
+.pf-accordion.open .pf-accordion-body { display: block; }
+
+/* Two-step "Choose…" / "Start" pair (Insert Files From Drive) — the
+ * choose button is the picker trigger and also doubles as the status
+ * readout (its own label swaps to the picked file count — see
+ * profile.js's onChooseDriveFilesClick), Start stays disabled until
+ * something's been picked. */
+.pf-two-step { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: var(--sp-3); }
+.pf-two-step .pf-btn-block { width: 100%; }
+.pf-btn-text {
+  background: none; border: none; padding: 4px 2px;
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 600;
+  color: var(--accent); cursor: pointer;
+}
+.pf-btn-text:disabled { color: var(--faint); cursor: default; }
+.pf-btn-text:not(:disabled):hover { text-decoration: underline; }
+
+/* Secondary text-link action (Index a whole folder…) — deliberately
+ * smaller/quieter than the primary Choose/Start pair above it, since
+ * it's a less-common path kept one click away rather than a headline
+ * action. */
+.pf-link-btn {
+  display: block;
+  background: none; border: none; padding: 0;
+  font-family: var(--font); font-size: var(--fs-xs); font-weight: 500;
+  color: var(--muted); text-decoration: underline; cursor: pointer;
+  margin-bottom: var(--sp-2);
+}
+.pf-link-btn:disabled { color: var(--faint); text-decoration: none; cursor: default; }
+.pf-link-btn:not(:disabled):hover { color: var(--accent); }
+
+/* Local-file drop zone — a solid light panel (not a dashed outline) per
+   the design reference: a centered upload glyph, the file-count label,
+   and the accepted-format hint underneath. */
+.pf-upload-zone {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: var(--r-lg, 10px);
+  background: var(--bg);
+  padding: var(--sp-5) var(--sp-4); margin-bottom: var(--sp-3);
+  text-align: center; cursor: pointer;
+  color: var(--muted); font-size: var(--fs-xs);
+  position: relative;
+  transition: border-color var(--dur-base), background var(--dur-base), color var(--dur-base), transform var(--dur-base);
+}
+.pf-upload-zone svg { color: var(--faint); transition: color var(--dur-base); }
+.pf-upload-zone:hover { border-color: var(--accent); background: var(--accent-lt); }
+.pf-upload-zone.dragover { border-color: var(--accent); background: var(--accent-lt); border-style: solid; transform: scale(1.01); }
+.pf-upload-zone.has-file { border-color: var(--accent); background: var(--accent-lt); color: var(--accent); }
+.pf-upload-zone.has-file svg { color: var(--accent); }
+.pf-upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pf-uz-hint { font-size: 10px; color: var(--muted); }
+
+.pf-hint { display: none; font-size: var(--fs-xs); color: var(--muted); margin-top: -4px; margin-bottom: var(--sp-3); }
+.pf-hint.visible { display: block; }
+
+.pf-input {
+  width: 100%; box-sizing: border-box;
+  background: var(--surface); border: 1px solid var(--border-md); border-radius: var(--r);
+  color: var(--text); font-family: var(--font); font-size: var(--fs-sm);
+  padding: 9px var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.pf-input:focus { outline: none; border-color: var(--accent); }
+
+.pf-btn {
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 600;
+  border-radius: var(--r); padding: 9px var(--sp-3);
+  cursor: pointer; transition: opacity var(--dur-base), border-color var(--dur-base), color var(--dur-base);
+}
+.pf-btn:disabled { opacity: .6; cursor: default; }
+.pf-btn-outline { background: var(--surface); border: 1px solid var(--border-md); color: var(--body); }
+.pf-btn-outline:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+.pf-btn-block { display: block; width: 100%; text-align: center; }
+
+/* Top margin (not just bottom) because this block's nearest sibling above
+   is conditionally hidden: the "Connect Google Drive above first" hint
+   above it (see partial-header.html) only exists while Drive is
+   disconnected, so once it's gone this status/progress block would
+   otherwise land flush against the button above it with zero gap. */
+.pf-status { display: none; margin-top: var(--sp-3); margin-bottom: var(--sp-3); }
+.pf-status.visible { display: block; }
+.pf-error {
+  display: none; font-size: var(--fs-xs); color: var(--danger);
+  background: var(--danger-bg); border: 1px solid var(--danger-border);
+  border-radius: var(--r); padding: 8px var(--sp-3); margin-bottom: var(--sp-3);
+}
+.pf-error.visible { display: block; }
+.pf-result {
+  display: none; font-size: var(--fs-xs); color: var(--match);
+  background: var(--match-bg); border-radius: var(--r); padding: 8px var(--sp-3); margin-bottom: var(--sp-3);
+  line-height: 1.5;
+}
+.pf-result.visible { display: block; }
+
+/* ── in-flight progress bar ───────────────────────────────────────────────
+   Two independent copies of this block now (#pf-add-status for local
+   Upload, #pf-drivefiles-status for Insert Files From Drive/Index a
+   whole folder…) since those two actions live in separate accordions —
+   see partial-header.html — but both render the same way: a real
+   percentage while bytes are sending or while a Drive job reports real
+   counts, then a clearly-marked *estimate* (striped, dimmer fill) while
+   the server embeds with no progress signal of its own. Visual twin of
+   css-admin-page.css's .ad-progress-* — see this file's header comment
+   for why it's a separate copy rather than a shared import. */
+.pf-progress { width: 100%; }
+.pf-progress-track {
+  width: 100%; height: 6px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.pf-progress-fill {
+  height: 100%; width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width .2s ease-out;
+}
+.pf-progress-fill.estimated {
+  background-image: linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 50%, var(--accent) 50%, var(--accent) 75%, transparent 75%, transparent);
+  background-size: 14px 14px;
+  opacity: .55;
+  animation: pf-progress-stripe 1s linear infinite;
+}
+@keyframes pf-progress-stripe { to { background-position: 14px 0; } }
+.pf-progress-meta {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: var(--fs-xs); color: var(--muted);
+  margin-top: 8px;
+}
+.pf-progress-time { font-variant-numeric: tabular-nums; flex-shrink: 0; margin-left: var(--sp-3); }
+
+/* ── per-type progress group (UI_UX_MOTION_REDESIGN_PLAN.md §4b) ─────────
+ * #pf-add-status wraps two of these (Photos/Documents), each its own
+ * independent .pf-progress-track/-fill/-meta trio — see profile.js's
+ * onUploadClick, which hides whichever group isn't part of the current
+ * batch entirely (style.display:none) rather than showing it idle at 0%.
+ * #pf-drivefiles-status deliberately stays a single un-grouped bar (see
+ * that element's own comment in partial-header.html for why), so this
+ * class only ever appears twice, not up to four times. */
+.pf-progress-group + .pf-progress-group { margin-top: var(--sp-3); }
+.pf-progress-kind {
+  font-size: var(--fs-2xs); font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .04em;
+  margin-bottom: 4px;
+}
+
+/* Own dataset's storage management (storage.html) — a dedicated page,
+   same reasoning as admin.html/login.html each being their own page
+   rather than a modal (see storage.html's header comment). */
+.pf-storage-link {
+  display: block;
+  margin-top: var(--sp-5); padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm); font-weight: 500;
+  color: var(--body); text-decoration: none;
+}
+.pf-storage-link:hover { color: var(--accent); }
+
+/* Red by default (not just on hover) and right-aligned, per the design
+   reference — sign-out is the one destructive-toned action in this
+   drawer, so it doesn't need a hover reveal to read as such. */
+.pf-signout {
+  display: block; width: 100%;
+  margin-top: var(--sp-5);
+  background: none; border: none;
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 600;
+  color: var(--danger); text-align: right; cursor: pointer;
+  padding: var(--sp-2) 0 0 0;
+}
+.pf-signout:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  /* Half the screen stops being a usable width once the screen itself
+     is a phone's — go full-bleed instead, same reasoning as the .pf-panel
+     comment above. Height also switches to the dynamic viewport unit so
+     mobile browser chrome (the address bar showing/hiding) doesn't clip
+     the bottom of the drawer. */
+  .pf-panel { width: 100vw; height: 100dvh; }
+  .pf-panel-header { padding: var(--sp-4) var(--sp-4); }
+  .pf-tabs { padding: 0 var(--sp-4); }
+  .pf-panel-body { padding: var(--sp-4); }
+}

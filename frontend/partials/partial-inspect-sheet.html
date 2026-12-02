@@ -1,0 +1,20 @@
+<!-- ============================================================================
+     partial-inspect-sheet.html — the 420px "Inspection Sheet" (UI_UX_
+     MOTION_REDESIGN_PLAN.md §1d). Populated entirely by features/
+     inspect-sheet/inspect-sheet.js's openInspectSheet(); nothing here
+     is server-rendered. No scrim on purpose — see that file's header
+     comment. Loaded by app-loader.js like every other partial.
+     ============================================================================ -->
+<div class="inspect-sheet" id="inspect-sheet">
+  <button class="inspect-close" id="inspect-close-btn" type="button" onclick="closeInspectSheet()" aria-label="Close preview">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </button>
+  <div class="inspect-preview" id="inspect-preview"></div>
+  <div class="inspect-body">
+    <div class="inspect-name" id="inspect-name"></div>
+    <div class="inspect-meta" id="inspect-meta"></div>
+    <div class="inspect-sim" id="inspect-sim"></div>
+    <div class="inspect-dataset" id="inspect-dataset"></div>
+    <button class="pf-btn pf-btn-outline pf-btn-block" id="inspect-open-full-btn" type="button" onclick="openInspectFullView()">Open full view</button>
+  </div>
+</div>

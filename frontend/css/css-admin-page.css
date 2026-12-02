@@ -1,0 +1,245 @@
+/* ============================================================================
+ * css-admin-page.css — styles for admin.html, a genuinely separate page
+ * (not a modal spliced into index.html). Deliberately self-contained: the
+ * only other stylesheets admin.html links are css-base.css (design
+ * tokens) and css-header.css (the navy top bar, reused as-is so it reads
+ * as the same product) — nothing here depends on css-panels/css-selection/
+ * css-modals, and nothing in those files depends on this one either.
+ *
+ * Laid out as an actual settings page — content sits directly on the page
+ * background, sectioned by hairline dividers — rather than a single
+ * floating card, which reads as a modal dialog rather than a page of its
+ * own. Sign in is the one moment that gets primary-button weight; every
+ * admin action after that (Drive, upload, more to come) shares one quiet
+ * outline-button treatment so no single feature outranks the others.
+ * ========================================================================== */
+
+.admin-page-body {
+  background: var(--bg);
+  min-height: 100vh;
+}
+
+/* ── small centered card (drive-callback.html, signin-callback.html) ─────
+ * These classes were referenced by drive-callback.html already but were
+ * never actually defined anywhere in the stylesheet, so that page has
+ * been rendering unstyled this whole time. Fixing it here rather than in
+ * a new file since both callback pages already link this stylesheet. */
+.admin-wrap {
+  max-width: 420px;
+  margin: 64px auto 0;
+  padding: 0 var(--sp-5);
+}
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg, var(--r));
+  padding: var(--sp-6);
+}
+.admin-card-header { margin-bottom: var(--sp-4); }
+.admin-card-title { font-size: var(--fs-xl); font-weight: 700; color: var(--navy); }
+.admin-card-subtitle { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
+.admin-card-body .ad-error,
+.admin-card-body .ad-result { margin-bottom: 0; }
+
+.admin-back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--on-dark-7); text-decoration: none;
+  font-size: var(--fs-sm);
+  margin-left: auto;
+}
+.admin-back-link:hover { color: #fff; }
+
+.admin-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-5) 64px; /* 64px kept raw — more breathing room than --sp-8 alone at the page's very end */
+}
+
+.admin-intro { margin-bottom: var(--sp-8); }
+.admin-intro h1 { font-size: var(--fs-2xl); font-weight: 700; color: var(--navy); }
+.admin-intro p { font-size: var(--fs-base); color: var(--muted); margin-top: 2px; }
+
+/* Login form: modest width even though the page itself is wide — a form
+   doesn't need to fill the page to feel like it belongs on one. */
+.admin-login { max-width: 340px; }
+
+.admin-whoami { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--sp-6); }
+.admin-whoami strong { color: var(--navy); font-weight: 600; }
+
+.admin-section h2 { font-size: var(--fs-md); font-weight: 600; color: var(--navy); }
+.admin-section-desc { font-size: var(--fs-sm); color: var(--muted); margin: 2px 0 var(--sp-4); }
+
+.ad-field { margin-bottom: var(--sp-4); }
+.ad-field label {
+  display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--muted);
+  margin-bottom: 6px; text-transform: uppercase; letter-spacing: .02em;
+}
+.ad-input {
+  width: 100%; box-sizing: border-box;
+  padding: 9px var(--sp-3);
+  border: 1px solid var(--border-md);
+  border-radius: var(--r);
+  font-size: var(--fs-base);
+  font-family: var(--font);
+  background: var(--surface);
+  transition: border-color var(--dur-fast);
+}
+.ad-input:focus { outline: none; border-color: var(--accent); }
+
+/* ── buttons — one shared shape, two weights. Primary (filled) is reserved
+   for sign-in, the only action on that screen. Everything an admin does
+   once signed in — connect Drive, upload — is an outline button: equally
+   weighted, room for more to sit alongside them later without any one
+   fighting for attention. ─────────────────────────────────────────────── */
+.ad-btn {
+  display: inline-block;
+  padding: 8px 20px;
+  border-radius: var(--r);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast), opacity var(--dur-fast);
+}
+.ad-btn:disabled { opacity: .6; cursor: default; }
+.ad-btn-primary {
+  border: 1px solid var(--accent);
+  background: var(--accent); color: #fff;
+}
+.ad-btn-primary:not(:disabled):hover { opacity: .88; }
+.ad-btn-outline {
+  border: 1px solid var(--border-md);
+  background: var(--surface); color: var(--body);
+}
+.ad-btn-outline:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+
+.ad-error {
+  display: none; font-size: var(--fs-sm); color: #DC2626;
+  background: rgba(220,38,38,.08); border-radius: var(--r);
+  padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-4);
+}
+.ad-error.visible { display: block; }
+.ad-result {
+  display: none; font-size: var(--fs-sm); color: var(--match);
+  background: var(--match-bg); border-radius: var(--r);
+  padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-4);
+}
+.ad-result.visible { display: block; }
+
+/* In-flight status — shown between "button clicked" and "error or
+   result box appears"; a plain spinner + label, not its own colored box,
+   since it's a transient state rather than an outcome. This page doesn't
+   link css-results.css (which already has a .spinner) — small deliberate
+   duplication, same reasoning as .ad-upload-zone below. */
+.ad-status {
+  display: none; align-items: center; gap: 6px;
+  font-size: var(--fs-sm); color: var(--muted);
+  padding: var(--sp-2) 0; margin-bottom: var(--sp-4);
+}
+.ad-status.visible { display: flex; }
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid var(--border); border-top-color: var(--accent);
+  border-radius: 50%; animation: ad-spin .6s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes ad-spin { to { transform: rotate(360deg); } }
+
+/* ── in-flight progress bar — replaces the plain spinner for anything
+   lib/upload-progress.js drives (upload, Drive photo import, Drive
+   document import): a real percentage while bytes are sending, then an
+   estimated one (see .ad-progress-fill.estimated below) while the server
+   embeds with no signal back. .ad-status-bar just widens the flex item
+   to fill the row — .ad-status above stays untouched for Sync, the one
+   status line with no meaningful percentage to show at all. ─────────── */
+.ad-status-bar { align-items: stretch; }
+.ad-progress { width: 100%; }
+.ad-progress-track {
+  width: 100%; height: 6px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.ad-progress-fill {
+  height: 100%; width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width .2s ease-out;
+}
+/* The embedding-phase estimate is deliberately a visually distinct
+   (striped, slightly dimmer) fill from the real upload percentage above
+   it — a person glancing at the bar should be able to tell "measured"
+   from "estimated" apart without reading the label text. */
+.ad-progress-fill.estimated {
+  background-image: linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 50%, var(--accent) 50%, var(--accent) 75%, transparent 75%, transparent);
+  background-size: 14px 14px;
+  opacity: .55;
+  animation: ad-progress-stripe 1s linear infinite;
+}
+@keyframes ad-progress-stripe { to { background-position: 14px 0; } }
+.ad-progress-meta {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: var(--fs-xs); color: var(--muted);
+  margin-top: 6px;
+}
+.ad-progress-time { font-variant-numeric: tabular-nums; flex-shrink: 0; margin-left: var(--sp-3); }
+
+/* ── Drive status row — plain text + button, no bordered box: it's one of
+   several admin settings now, not a feature that needs its own frame. ─── */
+.ad-drive-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-base); color: var(--muted);
+}
+.ad-drive-row.connected #ad-drive-status { color: var(--status-ok); font-weight: 600; }
+
+/* Import sits inside the same Google Drive section, one step below the
+   connect row — it's only ever reachable once connected, so treating it
+   as a nested continuation rather than its own top-level section keeps
+   that dependency visually obvious. */
+.ad-drive-import { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px dashed var(--border); }
+
+/* Same dashed-zone visual language as the search-by-image upload zone
+   (css-panels.css's .upload-zone) — duplicated rather than shared, since
+   this page deliberately doesn't link css-panels.css. Small, deliberate
+   duplication in exchange for this page having no cross-file CSS
+   dependency at all. */
+.ad-upload-zone {
+  border: 1.5px dashed var(--border-md);
+  border-radius: var(--r);
+  padding: var(--sp-6);
+  text-align: center;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--fs-base);
+  position: relative;
+  transition: border-color var(--dur-base), background var(--dur-base);
+  background: var(--surface);
+}
+.ad-upload-zone:hover { border-color: var(--accent); background: var(--accent-lt); }
+.ad-upload-zone.has-file { border-color: var(--accent); background: var(--accent-lt); color: var(--accent); }
+.ad-upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ad-upload-zone .uz-hint { font-size: var(--fs-xs); color: var(--muted); margin-top: 4px; }
+
+/* ── sign out — the one action that belongs to the whole page, not to any
+   one section, so it sits at the very bottom rather than beside the
+   username up top. Plain text-weight; this is a low-stakes, reversible
+   action and shouldn't read as urgent. ───────────────────────────────── */
+.admin-footer { margin-top: var(--sp-2); }
+.ad-signout {
+  background: none; border: none; padding: 0;
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 500;
+  color: var(--muted); cursor: pointer;
+}
+.ad-signout:hover { color: var(--danger); text-decoration: underline; }
+
+/* ── activity log — see admin.html's comment on why this one (unlike
+   login.html's identical #log element) is left visible, just collapsed
+   behind a <details> disclosure rather than always open. ──────────────── */
+.admin-log-details { margin-top: var(--sp-6); }
+.admin-log-details summary {
+  cursor: pointer; color: var(--muted); font-weight: 600;
+  font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .02em;
+}
+.admin-log-details[open] summary { margin-bottom: var(--sp-2); }
+.admin-log-details .log { margin-top: 0; }

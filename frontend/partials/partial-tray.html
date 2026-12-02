@@ -1,0 +1,26 @@
+<div class="tray" id="tray">
+  <div class="tray-summary">
+    <div class="tray-count"><span id="tray-n">0</span> selected</div>
+    <button class="btn btn-ghost" onclick="clearSelection()">Clear</button>
+  </div>
+
+  <div class="tray-actions">
+    <!-- Move/Delete (DRIVE_LABELS_SELECTION_PLAN.md Issue 4) — hidden by
+         default (style="display:none"), same as the per-item lightbox/
+         doc-viewer Move buttons: providers/selection-provider.js's
+         updateTray() is what actually shows these, gated on a signed-in
+         tenant with Drive connected, re-evaluated on every selection
+         change. -->
+    <div class="tray-bulk-group">
+      <button class="btn btn-ghost" id="bulk-move-btn" style="display:none" onclick="bulkMove()">Move</button>
+      <button class="btn btn-danger" id="bulk-delete-btn" style="display:none" onclick="bulkDelete()">Delete</button>
+    </div>
+
+    <div class="tray-divider" aria-hidden="true"></div>
+
+    <div class="tray-tag-group">
+      <input class="tray-tag-input" id="tag-input" type="text" placeholder="Tag name — e.g. Founders Day 2008, Award Ceremony" />
+      <button class="btn btn-primary" id="apply-tag-btn" onclick="applyTag()">Apply tag</button>
+    </div>
+  </div>
+</div>

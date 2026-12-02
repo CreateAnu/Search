@@ -1,0 +1,98 @@
+<div class="shell">
+
+  <!-- Selection tray — a placeholder for app-loader.js to splice
+       partial-tray.html into, same as every other #app-* slot. Lives
+       here (a real child of .shell, ahead of .tag-panel) rather than
+       at the top level of index.html so it inherits .shell's own
+       max-width/margin/padding instead of needing viewport-wide
+       positioning — see css-selection.css's .tray comment. Because it
+       only exists once this partial itself has landed in the DOM,
+       app-loader.js's boot() loads it *after* app-main resolves,
+       not inside the same Promise.all batch — see that file's own
+       comment on why. -->
+  <div id="app-tray"></div>
+
+  <!-- tag panel -->
+  <div class="tag-panel" id="tag-panel" style="display:none">
+    <div class="tag-panel-header">
+      <span class="tag-panel-title">Tagged groups</span>
+      <!-- Dismisses this panel for the rest of the session — see
+           components/tag-panel.js's renderTagPanel/dismissTagPanel. Doesn't
+           touch tagStore itself (nothing here is deleted, just hidden), and
+           reopens on its own the next time a *new* label is applied
+           (applyTag() in features/selection/selection.js resets the
+           dismissal — see that function's own comment), so closing it to
+           get it out of the way doesn't also bury the confirmation the
+           next time you actually tag something. -->
+      <button class="tag-panel-close" type="button" onclick="dismissTagPanel()" aria-label="Close tagged groups panel" title="Close">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <!-- Per-label export ("⭳" on each chip below) replaced the old single
+         "Export JSON" button that used to sit in the header above and
+         dumped every label into one file at once — see tag-panel.js's
+         renderTagPanel/features/selection/selection.js's exportLabel. -->
+    <div class="tag-chips" id="tag-chips">
+      <span class="tag-panel-empty">No groups tagged yet — select results and apply a tag below.</span>
+    </div>
+  </div>
+
+  <!-- controls -->
+  <div class="controls-bar" id="controls-bar">
+    <span class="ctl-label" id="sel-summary" style="display:none"></span>
+    <button class="btn btn-ghost" id="clear-sel-btn" style="display:none;padding:5px 10px;font-size:12px" onclick="clearSelection()">Clear selection</button>
+  </div>
+
+  <!-- results -->
+  <div class="results-bar">
+    <span class="results-label">Results</span>
+    <span class="results-count" id="results-count"></span>
+  </div>
+  <div class="grid" id="grid">
+    <!-- Mirrors ui-helpers.js's emptyStateHeroMarkup('photos') exactly —
+         kept in sync by hand rather than generated, since this is the
+         very first paint, before app.js (and mode-provider.js's own
+         setMode('text') reset) has even loaded. If you change one,
+         change the other. -->
+    <div class="state-empty state-empty-hero">
+      <img class="state-empty-hero-img" src="./assets/img/empty-state-photos.svg" alt="" width="280" height="280" />
+      <div class="state-empty-hero-heading">Search your photos to begin</div>
+      <div class="state-empty-hero-subtext">Try a description, an event name, or a year</div>
+      <div class="suggested-chips">
+        <button type="button" class="suggested-chip" onclick="runSuggestedSearch('family photos')">family photos</button>
+        <button type="button" class="suggested-chip" onclick="runSuggestedSearch('birthday party')">birthday party</button>
+        <button type="button" class="suggested-chip" onclick="runSuggestedSearch('summer vacation 2022')">summer vacation 2022</button>
+        <button type="button" class="suggested-chip" onclick="runSuggestedSearch('staff holiday party')">staff holiday party</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pagination" id="pagination" style="display:none"></div>
+
+  <!-- Peek Match popover (UI_UX_MOTION_REDESIGN_PLAN.md §3b) — one
+       shared element for every doc card, populated/positioned by
+       components/peek-match.js on hover/focus. position:fixed (see that
+       file's own CSS) so its DOM position here doesn't matter. -->
+  <div class="peek-match-popover" id="peek-match-popover"></div>
+</div>
+
+<!-- Telemetry drawer (UI_UX_MOTION_REDESIGN_PLAN.md §1b) — #log itself is
+     unchanged (lib/ui-helpers.js's log()/logStep()/logError() still just
+     append to el('log')); only its container moved out of the results
+     shell above into this collapsible bottom drawer, toggled by the FAB
+     below or Cmd/Ctrl+~ (see app.js). User-facing messages also now go
+     through toast.js (see logError's own comment) — this drawer is for
+     the full timestamped trail, not the primary way anyone sees a result. -->
+<div class="log-drawer" id="log-drawer">
+  <div class="log-drawer-header">
+    <span class="log-drawer-title">Activity log</span>
+    <span class="keybinding-badge" title="Toggle this drawer">⌘~</span>
+    <button class="log-drawer-close" type="button" onclick="toggleLogDrawer()" aria-label="Close activity log">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="log" id="log"></div>
+</div>
+<button class="log-drawer-fab" id="log-drawer-fab" type="button" onclick="toggleLogDrawer()" title="Activity log (⌘~)" aria-label="Toggle activity log">
+  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
+</button>
