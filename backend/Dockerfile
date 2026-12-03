@@ -73,7 +73,8 @@ COPY config.py .
 COPY utils/ ./utils/
 COPY services/ ./services/
 COPY scripts/prewarm_models.py ./scripts/prewarm_models.py
-RUN if [ "$PREWARM_MODELS" = "true" ]; then python scripts/prewarm_models.py; fi
+RUN mkdir -p /opt/model-cache/huggingface \
+    && if [ "$PREWARM_MODELS" = "true" ]; then python scripts/prewarm_models.py; fi
 
 # ─────────────────────────────────────────────────────────────────────
 # Stage 2: runtime
