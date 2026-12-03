@@ -12,4 +12,4 @@
  * purely an enhancement for the Caddy-fronted deploy, not something the
  * rest of the app depends on.
  */
-window.__APP_CONFIG__ = { apiBase: "https://__API_DOMAIN__" };
+window.__APP_CONFIG__ = { apiBase: "https://api.findmystuff.in" };
