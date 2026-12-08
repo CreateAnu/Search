@@ -16,9 +16,10 @@ DEFAULT_PROMPT = (
 
 IMAGE_EXTS = "jpg,jpeg,png,webp,gif,bmp,tif,tiff"
 MAX_LIMIT = 100
+DRIVE_API_URL = "https://www.googleapis.com/drive/v3"
 
 # Statuses stored in the state file
-PROPOSED, RENAMED, SKIPPED, REJECTED, ERROR = (
-    "proposed", "renamed", "skipped", "rejected", "error",
+PROPOSED, RENAMED, DESCRIBED, SKIPPED, REJECTED, ERROR = (
+    "proposed", "renamed", "described", "skipped", "rejected", "error",
 )
 EXISTING = "<existing>"  # owner marker for names that already exist on the remote

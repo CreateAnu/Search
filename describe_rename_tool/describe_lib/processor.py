@@ -8,8 +8,9 @@ from concurrent.futures import Future
 from datetime import datetime, timezone
 from typing import Optional
 
-from .config import ERROR, EXISTING, PROPOSED, RENAMED, REJECTED, SKIPPED
+from .config import DESCRIBED, ERROR, EXISTING, PROPOSED, RENAMED, REJECTED, SKIPPED
 from .errors import DescribeError, NetworkDown, RcloneError, StopRun
+from .describers import fit_text
 from .naming import make_slug, pick_name, slugify_plain
 from .rclone import join_remote
 from .smart import check_internet
@@ -28,6 +29,7 @@ class Run:
         self.tmpdir = tmpdir
         self.apply = args.apply
         self.base = args.remote
+        self.drive = None                    # DriveApi, only for --target description --apply
         self.prefetched: dict = {}           # remote path -> local file from the batch download
         # Hooks main() points at the progress bar; harmless no-ops until then.
         self.step = lambda path, msg: None   # shows "describing" / "renaming" / ...
@@ -60,12 +62,17 @@ def describe_entry(run: Run, entry: dict, counter: int) -> str:
             pass
 
 
-def ask_user(src_name: str, new_name: str, description: str, max_chars: int):
-    """--confirm prompt. Returns (choice, new_slug_or_None)."""
-    print(f"      {src_name}\n      -> {new_name}\n      \"{description}\"")
+def ask_user(src_name: str, new_name: str, description: str, max_chars: int, kind: str = "name"):
+    """--confirm prompt. Returns (choice, edited_value_or_None). kind="description"
+    asks about the Drive description text instead of a new file name."""
+    if kind == "description":
+        print(f"      {src_name}\n      description: \"{description}\"")
+    else:
+        print(f"      {src_name}\n      -> {new_name}\n      \"{description}\"")
+    question = "Write description?" if kind == "description" else "Rename?"
     while True:
         try:
-            ans = input("      Rename? [y]es / [n]o (reject) / [e]dit / [q]uit: ").strip().lower()
+            ans = input(f"      {question} [y]es / [n]o (reject) / [e]dit / [q]uit: ").strip().lower()
         except EOFError:
             return "quit", None
         if ans in ("y", "yes"):
@@ -76,13 +83,43 @@ def ask_user(src_name: str, new_name: str, description: str, max_chars: int):
             return "quit", None
         if ans in ("e", "edit"):
             try:
-                typed = input("      New name (no extension): ")
+                typed = input("      New description: " if kind == "description" else "      New name (no extension): ")
             except EOFError:
                 return "quit", None
-            slug = slugify_plain(typed, max_chars)
-            if slug:
-                return "edit", slug
-            print("      (that produced an empty name, try again)")
+            value = fit_text(typed, max_chars) if kind == "description" else slugify_plain(typed, max_chars)
+            if value:
+                return "edit", value
+            print("      (that is empty, try again)")
+
+
+def describe_in_drive(run: Run, entry: dict, rec: Record, description: str) -> Record:
+    """--target description: put the text in Drive's own Description field. No file
+    name is touched, so there is nothing to collide with and a repeat is harmless."""
+    text = fit_text(description, run.args.desc_max_chars)
+    rec.description = text
+    if not run.apply:
+        rec.status, rec.reason = PROPOSED, "dry run: would set the Drive description"
+        return rec
+    if not entry.get("ID"):
+        raise RcloneError("this remote does not list file IDs (not Google Drive?) - use --target name")
+    if run.args.confirm:
+        with run.pause():
+            choice, typed = ask_user(entry["Name"], "", text, run.args.desc_max_chars, kind="description")
+        if choice == "quit":
+            raise StopRun()
+        if choice == "no":
+            rec.status, rec.reason = REJECTED, "declined at prompt"
+            return rec
+        if choice == "edit":
+            text = rec.description = typed
+    run.step(entry["Path"], "writing description")
+    current = run.drive.get_description(entry["ID"])  # re-check right now, not just at listing time
+    if current.strip() and not run.args.overwrite_description:
+        rec.status, rec.reason = SKIPPED, "already has a description (use --overwrite-description)"
+        return rec
+    run.drive.set_description(entry["ID"], text, entry.get("ModTime", ""))
+    rec.status, rec.reason = DESCRIBED, "Drive description set"
+    return rec
 
 
 def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], pending: Optional[Future]) -> Record:
@@ -107,6 +144,8 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
         # STEPS 1+2 - description (a dry-run proposal is reused as-is, no model call)
         description = prior.description if action == "apply-proposal" and prior else pending.result()
         rec.description = description
+        if run.args.target == "description":
+            return describe_in_drive(run, entry, rec, description)
 
         # STEP 3 - name
         slug = make_slug(description, run.args.max_words, run.args.max_chars)
@@ -114,7 +153,7 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
             rec.status, rec.reason = SKIPPED, "could not build a name from the description"
             return rec
         cur_slug = slug
-        new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key)
+        new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key, own_name=name)
         if new_name.lower() == name.lower():
             rec.status, rec.reason = SKIPPED, "name already matches the description"
             return rec
@@ -142,7 +181,10 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
             if choice == "edit":
                 release()
                 cur_slug = typed
-                new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key)
+                new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key, own_name=name)
+                if new_name.lower() == name.lower():  # typed the name it already has
+                    rec.status, rec.reason = SKIPPED, "name already matches"
+                    return rec
                 reserved = (dirpart.lower(), new_name.lower())
                 run.taken[reserved] = key
 
@@ -155,7 +197,7 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
             dst = join_remote(run.base, new_path)
             if run.rclone.exists(dst):  # something we did not know about is there
                 run.taken[(dirpart.lower(), new_name.lower())] = EXISTING
-                new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key)
+                new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key, own_name=name)
                 reserved = (dirpart.lower(), new_name.lower())
                 run.taken[reserved] = key
                 continue

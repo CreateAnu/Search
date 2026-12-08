@@ -5,8 +5,7 @@ import base64
 import hashlib
 import io
 import json
-import os
-import shlex
+import shutil
 import subprocess
 import time
 import urllib.error
@@ -16,11 +15,24 @@ from typing import Optional
 
 from .config import DEFAULT_PROMPT
 from .errors import DescribeError
+from .smart import split_command
 
 
 def clean_description(text: str) -> str:
     text = " ".join((text or "").split())
     return text.strip().strip("\"'`").strip()
+
+
+def fit_text(text: str, max_chars: int) -> str:
+    """Trim to max_chars, preferably at the end of a sentence, else at a word."""
+    text = " ".join((text or "").split())
+    if len(text) <= max_chars:
+        return text
+    cut = text[:max_chars]
+    end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+    if end >= max_chars // 2:
+        return cut[: end + 1]
+    return cut.rsplit(" ", 1)[0].rstrip(",;:") + "..."
 
 
 def prepare_image_bytes(path: Path, max_side: int) -> bytes:
@@ -38,7 +50,7 @@ def prepare_image_bytes(path: Path, max_side: int) -> bytes:
             img.save(buf, format="JPEG", quality=88)
             return buf.getvalue()
     except Exception as exc:  # corrupt / unsupported image
-        raise DescribeError(f"cannot read image: {exc}")
+        raise DescribeError(f"cannot read image: {str(exc).replace(str(path), path.name)}")
 
 
 class Describer:
@@ -50,6 +62,11 @@ class Describer:
 
     def describe(self, image: Path) -> str:
         raise NotImplementedError
+
+    def preflight(self) -> None:
+        """Check, once and before any image is touched, that the describer can work -
+        so a stopped server or a typo'd model name is one clear error, not one error
+        saved per image. Raise DescribeError if not."""
 
 
 class MockDescriber(Describer):
@@ -78,9 +95,13 @@ class CommandDescriber(Describer):
         self.template = template
         self.timeout = timeout
 
+    def preflight(self) -> None:
+        program = split_command(self.template)[0]
+        if not shutil.which(program):
+            raise DescribeError(f"describer program not found: '{program}' (check --command)")
+
     def describe(self, image: Path) -> str:
-        parts = shlex.split(self.template, posix=(os.name != "nt"))
-        cmd = [p.replace("{image}", str(image)) for p in parts]
+        cmd = [p.replace("{image}", str(image)) for p in split_command(self.template)]
         try:
             proc = subprocess.run(
                 cmd, capture_output=True, text=True, encoding="utf-8",
@@ -110,6 +131,16 @@ class OllamaDescriber(Describer):
     @property
     def label(self) -> str:
         return f"{self.name}:{self.model}"
+
+    def preflight(self) -> None:
+        try:
+            with urllib.request.urlopen(f"{self.url}/api/tags", timeout=10) as resp:
+                names = [m.get("name", "") for m in json.load(resp).get("models", [])]
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            raise DescribeError(f"cannot reach Ollama at {self.url} ({exc}) - is it running?  (ollama serve)")
+        if self.model not in names and not (":" not in self.model and f"{self.model}:latest" in names):
+            have = ", ".join(names) or "none"
+            raise DescribeError(f"Ollama has no model '{self.model}' (installed: {have}) - run: ollama pull {self.model}")
 
     def describe(self, image: Path) -> str:
         data = prepare_image_bytes(image, self.max_side)

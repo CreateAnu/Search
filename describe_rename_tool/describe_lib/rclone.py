@@ -27,8 +27,9 @@ class Rclone:
     def _run(self, args: list, ok_codes=(0,)) -> subprocess.CompletedProcess:
         cmd = [self.binary, *args, *self.extra]
         try:
-            proc = subprocess.run(
-                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
+            proc = subprocess.run(  # stdin closed: an rclone password prompt must fail, not hang
+                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                stdin=subprocess.DEVNULL,
             )
         except FileNotFoundError:
             raise RcloneError(
@@ -45,16 +46,25 @@ class Rclone:
     def version(self) -> str:
         return self._run(["version"]).stdout.splitlines()[0]
 
-    def list_files(self, base: str, recursive: bool) -> list:
+    def list_files(self, base: str, recursive: bool, metadata: bool = False) -> list:
         args = ["lsjson", "--files-only"]
         if recursive:
             args.append("-R")
+        if metadata:  # adds a "Metadata" map per file; on Drive it carries "description"
+            args.append("--metadata")
         args.append(base)
         proc = self._run(args)
         try:
             return json.loads(proc.stdout or "[]")
         except json.JSONDecodeError as exc:
             raise RcloneError(f"could not parse rclone listing: {exc}")
+
+    def config_dump(self) -> str:
+        return self._run(["config", "dump"]).stdout
+
+    def refresh_auth(self, base: str) -> None:
+        """Any cheap call makes rclone renew an expired access token and save it."""
+        self._run(["lsd", base], ok_codes=(0, 3))
 
     def exists(self, remote_path: str) -> bool:
         """True if a file already exists at this exact remote path.
@@ -84,7 +94,7 @@ class Rclone:
 
         try:
             with errfile.open("w", encoding="utf-8") as err:
-                proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=err)
+                proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err)
                 try:
                     while proc.poll() is None:
                         time.sleep(0.5)

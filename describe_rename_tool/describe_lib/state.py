@@ -86,6 +86,10 @@ class StateStore:
 
 
 def run_dir_for(workdir: Path, base: str) -> Path:
-    label = re.sub(r"[^A-Za-z0-9]+", "_", base).strip("_")[:40] or "remote"
+    by_id = re.fullmatch(r"([^:,]+),root_folder_id=([A-Za-z0-9_-]+):", base)   # 'gdrive,root_folder_id=1AbC...:'
+    if by_id:
+        label = f"{by_id.group(1)}_id_{by_id.group(2)[:12]}"
+    else:
+        label = re.sub(r"[^A-Za-z0-9]+", "_", base).strip("_")[:40] or "remote"
     digest = hashlib.sha1(base.encode("utf-8")).hexdigest()[:8]
     return workdir / f"{label}-{digest}"

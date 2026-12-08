@@ -5,13 +5,13 @@ import os
 import posixpath
 from typing import Optional
 
-from .config import ERROR, PROPOSED, REJECTED, RENAMED, SKIPPED, EXISTING
+from .config import DESCRIBED, ERROR, EXISTING, PROPOSED, REJECTED, RENAMED, SKIPPED
 from .state import Record, StateStore, rec_key
 
 
 def list_images(rclone, args) -> tuple:
     """(everything on the remote, just the images we care about, sorted)."""
-    listing = rclone.list_files(args.remote, args.recursive)
+    listing = rclone.list_files(args.remote, args.recursive, metadata=(args.target == "description"))
     exts = {"." + e.strip().lower().lstrip(".") for e in args.ext.split(",") if e.strip()}
     entries = [
         e for e in listing
@@ -49,8 +49,10 @@ def decide(entry: dict, rec: Optional[Record], apply: bool, retry_errors: bool, 
         return "process", ""
     if rec.status == RENAMED:
         return "skip", "already renamed"
+    if rec.status == DESCRIBED:
+        return "skip", "already described"
     if rec.status in (REJECTED, SKIPPED):
-        return "skip", rec.status
+        return "skip", "declined in an earlier run" if rec.status == REJECTED else "skipped in an earlier run"
     if rec.status == ERROR:
         return ("process", "") if retry_errors else ("skip", "earlier error (use --retry-errors)")
     if rec.status == PROPOSED:
@@ -64,8 +66,14 @@ def make_plan(entries: list, state: StateStore, args, renamed_paths: set) -> tup
     todo: list = []
     skipped_reasons: dict = {}
     for entry in entries:
+        if args.target == "description" and not args.overwrite_description \
+                and (entry.get("Metadata") or {}).get("description", "").strip():
+            skipped_reasons["already has a Drive description"] = skipped_reasons.get("already has a Drive description", 0) + 1
+            continue  # never overwrite text a person wrote
         prior = state.get(rec_key(entry))
         action, reason = decide(entry, prior, args.apply, args.retry_errors, renamed_paths)
+        if action == "process" and args.only_proposed:
+            action, reason = "skip", "no reviewed proposal (--only-proposed)"
         if action == "skip":
             skipped_reasons[reason] = skipped_reasons.get(reason, 0) + 1
         else:

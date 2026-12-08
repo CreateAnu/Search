@@ -1,3 +1,4 @@
 loguru
 alive-progress
-pillow   # optional: downscales images before sending them to Ollama
+tomli; python_version < "3.11"   # reads folders.toml (built in from Python 3.11)
+pillow                           # optional: downscales images before sending them to Ollama

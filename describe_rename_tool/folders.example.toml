@@ -1,0 +1,34 @@
+# Folders to process, listed by Google Drive folder ID.
+#
+# Copy this file to  folders.toml  (next to describe_rename.py, or in the directory
+# you run it from) and edit. Then simply run:
+#
+#     python describe_rename.py --limit 10            # every folder below
+#     python describe_rename.py --folder-id <ID>      # just one (works without this file too)
+#
+# Where to find a folder's ID: open it in Drive; the address ends in .../folders/<ID>.
+# You can also paste the whole link as the id - the ID is picked out of it.
+
+# The rclone remote the folders live in (see `rclone listremotes`). Default: gdrive
+drive_remote = "Ddrive"
+
+[[folders]]
+id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+name = "Holiday photos"        # optional: just a label for the screen
+recursive = true               # optional: include sub-folders (same as -R). Default: false
+
+[[folders]]
+id = "https://drive.google.com/drive/folders/1ZyXwVuTsRqPoNmLkJiHgFeDcBa987654?usp=sharing"
+name = "Scans"
+
+# [[folders]]
+# id = "1OtherRemoteFolderIdxxxxxxxxxxxxxxxx"
+# name = "Work screenshots"
+# remote = "work-drive"        # optional: a different rclone remote for this one folder
+
+drive_remote = "gdrive"
+
+[[folders]]
+id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+name = "Holiday photos"
+recursive = true

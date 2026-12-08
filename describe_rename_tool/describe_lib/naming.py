@@ -40,12 +40,16 @@ def slugify_plain(text: str, max_chars: int) -> str:
     return "-".join(re.findall(r"[a-z0-9]+", text.lower()))[:max_chars].strip("-")
 
 
-def pick_name(dirpart: str, slug: str, ext: str, taken: dict, owner: str, max_tries: int = 1000) -> str:
+def pick_name(dirpart: str, slug: str, ext: str, taken: dict, owner: str,
+              own_name: str = "", max_tries: int = 1000) -> str:
     """First free name: slug.ext, slug-2.ext, slug-3.ext ... Case-insensitive,
-    because Google Drive and Windows treat 'A.jpg' and 'a.jpg' as clashing."""
+    because Google Drive and Windows treat 'A.jpg' and 'a.jpg' as clashing.
+    `own_name` is the file's current name: it is listed in `taken` too, but a
+    file must not collide with itself (otherwise 'x.jpg' would become 'x-2.jpg')."""
+    own = own_name.lower()
     for n in range(1, max_tries + 1):
         cand = f"{slug}{ext}" if n == 1 else f"{slug}-{n}{ext}"
         holder = taken.get((dirpart.lower(), cand.lower()))
-        if holder is None or holder == owner:
+        if holder is None or holder == owner or cand.lower() == own:
             return cand
     raise RcloneError("could not find a free file name")
