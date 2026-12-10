@@ -1,0 +1,170 @@
+[10:50:06]  
+[10:50:06]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[10:50:06]    SESSION START  ·  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  ·  target=description  ·  describer=openai:default  ·  batch=10  ·  transfers=10  ·  model-workers=1
+[10:50:06]    REVIEW - you approve every batch before anything is written
+[10:50:06]    2026-12-10  05:20:06 UTC
+[10:50:06]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[10:50:06]  
+[10:50:06]  rclone: rclone v1.76.0
+[10:50:06]  
+[10:50:06]  ── SCAN ────────────────────────────────────────────────────
+[10:50:06]  rclone lsjson stderr: atedTime%2CmimeType%2Cparents%2CwebViewLink%2CshortcutDetails%2CexportLinks%2CresourceKey%2CcopyRequiresWriterPermission%2Cdescription%2CfolderColorRgb%2ChasAugmentedPermissions%2Cowners%2CpermissionIds%2Cpermissions%2Cproperties%2Cstarred%2CviewedByMe%2CviewedByMeTime%2CwritersCanShare%29%2CnextPageToken%2CincompleteSearch&includeItemsFromAllDrives=true&pageSize=1000&prettyPrint=false&q=trashed%3Dfalse+and+%28%271WZHJcDpwFECy5nA93vft34esekzyK7Be%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{R74Z6}:"
+[10:50:06]  ERROR: nishamansi  (1WZHJc…K7Be): rclone lsjson failed (exit 7): permission denied - check remote credentials
+[14:43:31]  
+[14:43:31]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:43:31]    SESSION START  ·  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  ·  target=description  ·  describer=openai:default  ·  batch=10  ·  transfers=10  ·  model-workers=1
+[14:43:31]    REVIEW - you approve every batch before anything is written
+[14:43:31]    2026-12-10  09:13:31 UTC
+[14:43:31]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:43:31]  
+[14:43:32]  rclone: rclone v1.76.0
+[14:43:32]  
+[14:43:32]  ── SCAN ────────────────────────────────────────────────────
+[14:43:32]  rclone lsjson stderr: atedTime%2CmimeType%2Cparents%2CwebViewLink%2CshortcutDetails%2CexportLinks%2CresourceKey%2CcopyRequiresWriterPermission%2Cdescription%2CfolderColorRgb%2ChasAugmentedPermissions%2Cowners%2CpermissionIds%2Cpermissions%2Cproperties%2Cstarred%2CviewedByMe%2CviewedByMeTime%2CwritersCanShare%29%2CnextPageToken%2CincompleteSearch&includeItemsFromAllDrives=true&pageSize=1000&prettyPrint=false&q=trashed%3Dfalse+and+%28%271WZHJcDpwFECy5nA93vft34esekzyK7Be%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{R74Z6}:"
+[14:43:32]  ERROR: nishamansi  (1WZHJc…K7Be): rclone lsjson failed (exit 7): permission denied - check remote credentials
+[14:46:25]  
+[14:46:25]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:46:25]    SESSION START  ·  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  ·  target=description  ·  describer=openai:default  ·  batch=10  ·  transfers=10  ·  model-workers=1
+[14:46:25]    REVIEW - you approve every batch before anything is written
+[14:46:25]    2026-12-10  09:16:25 UTC
+[14:46:25]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:46:25]  
+[14:46:26]  rclone: rclone v1.76.0
+[14:46:26]  
+[14:46:26]  ── SCAN ────────────────────────────────────────────────────
+[14:46:26]  rclone lsjson stderr: atedTime%2CmimeType%2Cparents%2CwebViewLink%2CshortcutDetails%2CexportLinks%2CresourceKey%2CcopyRequiresWriterPermission%2Cdescription%2CfolderColorRgb%2ChasAugmentedPermissions%2Cowners%2CpermissionIds%2Cpermissions%2Cproperties%2Cstarred%2CviewedByMe%2CviewedByMeTime%2CwritersCanShare%29%2CnextPageToken%2CincompleteSearch&includeItemsFromAllDrives=true&pageSize=1000&prettyPrint=false&q=trashed%3Dfalse+and+%28%271WZHJcDpwFECy5nA93vft34esekzyK7Be%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{R74Z6}:"
+[14:46:26]  ERROR: nishamansi  (1WZHJc…K7Be): rclone lsjson failed (exit 7): permission denied - check remote credentials
+[15:12:11]  
+[15:12:11]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:12:11]    SESSION START  ·  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  ·  target=description  ·  describer=openai:default  ·  batch=10  ·  transfers=10  ·  model-workers=1
+[15:12:11]    REVIEW - you approve every batch before anything is written
+[15:12:11]    2026-12-10  09:42:11 UTC
+[15:12:11]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:12:11]  
+[15:12:11]  rclone: rclone v1.76.0
+[15:12:11]  
+[15:12:11]  ── SCAN ────────────────────────────────────────────────────
+[15:12:12]  found 5 image(s) (5 files total)
+[15:12:13]  plan: 5 to process now, 0 skipped, 0 left for later runs
+[15:12:13]  
+[15:12:13]  ── DOWNLOAD ────────────────────────────────────────────────
+[15:12:13]  downloading 5 image(s) in one rclone call, 10 at a time
+[15:12:18]  downloaded 5/5
+[15:12:18]  
+[15:12:18]  ── PROCESS ─────────────────────────────────────────────────
+[15:12:18]  [1/5] 2.JPG  (5.8 MB)
+[15:12:18]        ERROR (0.2s): model server HTTP 400: {"error":{"code":400,"message":"model 'default' not found","type":"invalid_request_error"}}
+[15:12:18]  [2/5] Duo.JPG  (5.8 MB)
+[15:12:19]        ERROR (0.2s): model server HTTP 400: {"error":{"code":400,"message":"model 'default' not found","type":"invalid_request_error"}}
+[15:12:19]  [3/5] Mansi.JPG  (5.3 MB)
+[15:12:19]        ERROR (0.1s): model server HTTP 400: {"error":{"code":400,"message":"model 'default' not found","type":"invalid_request_error"}}
+[15:12:19]  [4/5] Nisha .JPG  (4.4 MB)
+[15:12:19]        ERROR (0.1s): model server HTTP 400: {"error":{"code":400,"message":"model 'default' not found","type":"invalid_request_error"}}
+[15:12:19]  [5/5] Nisha 1.JPG  (4.2 MB)
+[15:12:19]        ERROR (0.1s): model server HTTP 400: {"error":{"code":400,"message":"model 'default' not found","type":"invalid_request_error"}}
+[15:12:19]  
+[15:12:19]  ── SUMMARY ─────────────────────────────────────────────
+[15:12:19]    nothing written  ·  5 errors  ·  6s
+[15:12:19]    still to do: 0
+[15:12:19]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1WZHJcDpwFEC-aad13a3a\manifest.csv
+[15:12:19]  ────────────────────────────────────────────────────────
+[15:12:19]  
+[15:15:07]  
+[15:15:07]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:15:07]    SESSION START  ·  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  ·  target=description  ·  describer=openai:ggml-org/SmolVLM2-500M-Video-Instruct-GGUF:Q8_0  ·  batch=10  ·  transfers=10  ·  model-workers=1
+[15:15:07]    REVIEW - you approve every batch before anything is written
+[15:15:07]    2026-12-10  09:45:07 UTC
+[15:15:07]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:15:07]  
+[15:15:07]  rclone: rclone v1.76.0
+[15:15:07]  
+[15:15:07]  ── SCAN ────────────────────────────────────────────────────
+[15:15:08]  found 5 image(s) (5 files total)
+[15:15:08]  plan: 5 to process now, 0 skipped, 0 left for later runs
+[15:15:08]  
+[15:15:08]  ── DOWNLOAD ────────────────────────────────────────────────
+[15:15:08]  downloading 5 image(s) in one rclone call, 10 at a time
+[15:15:14]  downloaded 5/5
+[15:15:14]  
+[15:15:14]  ── PROCESS ─────────────────────────────────────────────────
+[15:15:14]  [1/5] 2.JPG  (5.8 MB)
+[15:15:20]        PROPOSED (6.4s): dry run: would set the Drive description
+[15:15:20]        "Two young women are standing in front of a colorful mural, each holding a microphone and speaking into it."
+[15:15:20]  [2/5] Duo.JPG  (5.8 MB)
+[15:15:23]        PROPOSED (3.4s): dry run: would set the Drive description
+[15:15:23]        "Two young women stand in front of a colorful mural, each holding a microphone and reading from a piece of paper."
+[15:15:23]  [3/5] Mansi.JPG  (5.3 MB)
+[15:15:27]        PROPOSED (3.8s): dry run: would set the Drive description
+[15:15:27]        "Two women in a room with a colorful mural, each holding a microphone and a piece of paper, likely engaged in a discussion or presentation."
+[15:15:27]  [4/5] Nisha .JPG  (4.4 MB)
+[15:15:31]        PROPOSED (3.4s): dry run: would set the Drive description
+[15:15:31]        "A woman wearing a green sari with a gold border is lying on her back on a plain white background."
+[15:15:31]  [5/5] Nisha 1.JPG  (4.2 MB)
+[15:15:34]        PROPOSED (3.2s): dry run: would set the Drive description
+[15:15:34]        "A woman wearing a green and gold saree is lying on a white floor."
+[15:15:48]  
+[15:15:48]  ── SUMMARY ─────────────────────────────────────────────
+[15:15:48]    nothing written  ·  0 errors  ·  40s
+[15:15:48]    ! stopped - the proposals stay saved; run again to continue
+[15:15:48]    still to do: 0
+[15:15:48]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1WZHJcDpwFEC-aad13a3a\manifest.csv
+[15:15:48]  ────────────────────────────────────────────────────────
+[15:15:48]  
+[15:16:02]  
+[15:16:02]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:16:02]    SESSION START  ·  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  ·  target=description  ·  describer=openai:ggml-org/SmolVLM2-500M-Video-Instruct-GGUF:Q8_0  ·  batch=10  ·  transfers=10  ·  model-workers=1
+[15:16:02]    REVIEW - you approve every batch before anything is written
+[15:16:02]    2026-12-10  09:46:02 UTC
+[15:16:02]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:16:02]  
+[15:16:02]  rclone: rclone v1.76.0
+[15:16:02]  
+[15:16:02]  ── SCAN ────────────────────────────────────────────────────
+[15:16:03]  found 5 image(s) (5 files total)
+[15:16:03]  plan: 5 to process now, 0 skipped, 0 left for later runs
+[15:16:03]  
+[15:16:03]  ── DOWNLOAD ────────────────────────────────────────────────
+[15:16:03]  downloading 5 image(s) in one rclone call, 10 at a time
+[15:16:09]  downloaded 5/5
+[15:16:09]  
+[15:16:09]  ── PROCESS ─────────────────────────────────────────────────
+[15:16:09]  [1/5] 2.JPG  (5.8 MB)
+[15:16:11]        PROPOSED (1.7s): dry run: would set the Drive description
+[15:16:11]        "Two young women are standing in front of a colorful mural. They are holding papers and microphones, and one of them is wearing a blue lanyard."
+[15:16:11]  [2/5] Duo.JPG  (5.8 MB)
+[15:16:12]        PROPOSED (1.2s): dry run: would set the Drive description
+[15:16:12]        "Two young women are standing in front of a colorful mural. They are holding papers and microphones, and one of them is holding a microphone."
+[15:16:12]  [3/5] Mansi.JPG  (5.3 MB)
+[15:16:13]        PROPOSED (0.9s): dry run: would set the Drive description
+[15:16:13]        "Two women in pink dresses are standing in front of a colorful wall. One of them is holding a microphone and speaking into it."
+[15:16:13]  [4/5] Nisha .JPG  (4.4 MB)
+[15:16:13]        PROPOSED (0.7s): dry run: would set the Drive description
+[15:16:13]        "A woman in a green sari is lying on her back on a plain white background."
+[15:16:13]  [5/5] Nisha 1.JPG  (4.2 MB)
+[15:16:14]        PROPOSED (0.7s): dry run: would set the Drive description
+[15:16:14]        "A woman wearing a green and gold saree is lying on a white floor."
+[15:16:35]  plan: 5 to process now, 0 skipped, 0 left for later runs
+[15:16:35]  
+[15:16:35]  ── PROCESS ─────────────────────────────────────────────────
+[15:16:35]  [1/5] 2.JPG  (5.8 MB)
+[15:16:36]        DESCRIBED (1.5s): Drive description set
+[15:16:36]        "Two young women are standing in front of a colorful mural. They are holding papers and microphones, and one of them is wearing a blue lanyard."
+[15:16:36]  [2/5] Duo.JPG  (5.8 MB)
+[15:16:38]        DESCRIBED (1.2s): Drive description set
+[15:16:38]        "Two young women are standing in front of a colorful mural. They are holding papers and microphones, and one of them is holding a microphone."
+[15:16:38]  [3/5] Mansi.JPG  (5.3 MB)
+[15:16:39]        DESCRIBED (1.5s): Drive description set
+[15:16:39]        "Two women in pink dresses are standing in front of a colorful wall. One of them is holding a microphone and speaking into it."
+[15:16:39]  [4/5] Nisha .JPG  (4.4 MB)
+[15:16:41]        DESCRIBED (1.5s): Drive description set
+[15:16:41]        "A woman in a green sari is lying on her back on a plain white background."
+[15:16:41]  [5/5] Nisha 1.JPG  (4.2 MB)
+[15:16:42]        DESCRIBED (1.3s): Drive description set
+[15:16:42]        "A woman wearing a green and gold saree is lying on a white floor."
+[15:16:42]  
+[15:16:42]  ── SUMMARY ─────────────────────────────────────────────
+[15:16:42]    5 described  ·  0 errors  ·  39s
+[15:16:42]    still to do: 0
+[15:16:42]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1WZHJcDpwFEC-aad13a3a\manifest.csv
+[15:16:42]  ────────────────────────────────────────────────────────
+[15:16:42]  

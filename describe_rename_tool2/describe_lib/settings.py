@@ -1,0 +1,96 @@
+"""Every option in one place: its built-in default and where it may come from.
+
+Order of precedence, strongest first:
+    1. a command-line flag         (python describe_rename.py --batch-size 20)
+    2. settings.toml               (batch_size = 20)
+    3. the built-in default below
+
+Most things never need a flag: put them in settings.toml once.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+from .config import IMAGE_EXTS, MAX_LIMIT
+from .errors import ConfigError
+
+
+@dataclass(frozen=True)
+class Setting:
+    default: object
+    kind: str                  # "str" | "int" | "bool" | "path" (a file/folder, looked up next to settings.toml)
+    choices: tuple = ()
+    lo: Optional[int] = None
+    hi: Optional[int] = None
+
+
+# name == the attribute on the parsed command line (--batch-size -> batch_size)
+SETTINGS = {
+    # where
+    "drive_remote": Setting("", "str"),                      # "" = find it with `rclone listremotes`
+    "workdir": Setting("", "path"),                          # "" = a stable folder next to settings.toml
+    "rclone": Setting("rclone", "str"),
+    "rclone_flags": Setting("", "str"),
+    # what to do
+    "target": Setting("description", "str", ("description", "name")),
+    "batch_size": Setting(10, "int", lo=1, hi=MAX_LIMIT),    # images per round
+    "recursive": Setting(False, "bool"),
+    "overwrite_description": Setting(False, "bool"),
+    "retry_errors": Setting(True, "bool"),                   # images that failed last time are tried again
+    "ext": Setting(IMAGE_EXTS, "str"),
+    # the model
+    "describer": Setting("auto", "str", ("auto", "openai", "ollama", "command", "mock")),
+    "model": Setting("", "str"),
+    "api_url": Setting("http://localhost:8080/v1", "str"),
+    "ollama_url": Setting("http://localhost:11434", "str"),
+    "api_key": Setting("", "str"),
+    "command": Setting("", "str"),
+    "prompt": Setting("", "str"),
+    "prompt_file": Setting("", "path"),
+    "context_file": Setting("", "path"),                     # "" = context.md next to settings.toml, if there
+    "timeout": Setting(300, "int", lo=5),
+    "max_side": Setting(1024, "int", lo=64),
+    "model_workers": Setting(1, "int", lo=1, hi=16),
+    # speed and text limits
+    "transfers": Setting(0, "int", lo=0, hi=MAX_LIMIT),      # 0 = automatic (the batch size, at most 16)
+    "desc_max_chars": Setting(500, "int", lo=20),
+    "max_words": Setting(8, "int", lo=1),
+    "max_chars": Setting(80, "int", lo=10),
+}
+
+
+def check_value(name: str, value, where: str):
+    """Validate one value from settings.toml; returns it, or raises ConfigError."""
+    s = SETTINGS[name]
+    if s.kind == "bool":
+        ok = isinstance(value, bool)
+    elif s.kind == "int":
+        ok = isinstance(value, int) and not isinstance(value, bool)
+    else:
+        ok = isinstance(value, str)
+    if not ok:
+        want = {"bool": "true or false", "int": "a whole number"}.get(s.kind, "text in quotes")
+        raise ConfigError(f"{where}: '{name}' must be {want}")
+    if s.choices and value not in s.choices:
+        raise ConfigError(f"{where}: '{name}' must be one of: {', '.join(s.choices)}")
+    if s.kind == "int" and ((s.lo is not None and value < s.lo) or (s.hi is not None and value > s.hi)):
+        span = f"between {s.lo} and {s.hi}" if s.hi is not None else f"at least {s.lo}"
+        raise ConfigError(f"{where}: '{name}' must be {span}")
+    return value
+
+
+def apply_settings(args, from_file: dict, home: Path) -> None:
+    """Fill every option the command line left unset: settings.toml first, then the built-in default.
+    `home` is where settings.toml lives (or the script folder) - used for the automatic workdir."""
+    for name, s in SETTINGS.items():
+        if getattr(args, name, None) is None:
+            setattr(args, name, from_file.get(name, s.default))
+    if not args.transfers:                       # automatic: no point opening more streams than images
+        args.transfers = min(args.batch_size, 16)
+    if not args.workdir:
+        # keep working on the old default folder if it exists (it holds earlier progress);
+        # otherwise a FIXED place, so running from another directory cannot lose your progress
+        old = Path.cwd() / "describe_rename_work"
+        args.workdir = str(old if old.is_dir() else home / "describe_rename_work")

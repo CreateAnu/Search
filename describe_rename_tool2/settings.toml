@@ -1,0 +1,62 @@
+# settings.toml - set things ONCE here instead of typing flags every time.
+#
+# Copy this file to  settings.toml  (next to describe_rename.py, or in the folder you run it from)
+# and edit. The script also creates it for you the first time you paste a folder.
+# Lines starting with # are comments. Everything below is optional: what is shown is the default.
+#
+# Precedence: a command-line flag  >  this file  >  the built-in default.
+
+# ------------------------------------------------------------------ the folders to process
+# Add one [[folders]] block per Google Drive folder (at the END of the file). Then just run:
+#     python describe_rename.py
+# Where to find a folder's ID: open it in Drive; the address ends in .../folders/<ID>.
+# You can paste the whole link as the id instead.
+#
+#   [[folders]]
+#   id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+#   name = "Holiday photos"                 # optional: a label for the screen
+#   recursive = true                        # optional: include sub-folders
+#   extra_context = "diwali-2024.md"        # optional: LAYER 2 - a file with facts about this folder
+#   note = "Taken in Pune, October 2024"    # optional: LAYER 2 - or just a line of text
+#   remote = "other-drive"                  # optional: a different rclone remote for this folder
+
+# ------------------------------------------------------------------ how the run goes
+# batch_size = 10              # images per round (1-100). Each round: preview -> you approve -> written
+# target = "description"       # "description" = Drive's Description field | "name" = rename the file
+# retry_errors = true          # try again the images that failed last time
+# recursive = false            # include sub-folders in every folder (a folder can also say recursive = true)
+# overwrite_description = false   # false = never replace text a person already wrote
+
+# ------------------------------------------------------------------ the model
+# describer = "auto"           # auto = whichever is running: llama.cpp's llama-server, else Ollama
+#                              # or: "openai" | "ollama" | "command" | "mock" (mock = fake text for testing)
+model = "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF:Q8_0"                   # Ollama: picked automatically from what you have installed if left empty
+api_url = "http://127.0.0.1:9931/v1"      # llama-server / LM Studio / vLLM
+# ollama_url = "http://localhost:11434"
+# api_key = ""                 # only if your server needs one
+# command = ""                 # for describer = "command", e.g. "python caption.py {image}"
+# prompt = ""                  # replaces the built-in "describe this image" instruction
+# prompt_file = ""             # ... or read it from a file (looked up next to this file)
+# timeout = 300                # seconds to wait for the model
+# max_side = 1024              # shrink images to this size before sending (needs Pillow)
+# model_workers = 1            # descriptions at once (only raise it if the server can serve that many)
+
+# ------------------------------------------------------------------ your own words (context)
+# Layer 1 - rules that ALWAYS apply: your style, your glossary. Sent before every image.
+# If you leave this out but a file called context.md sits next to this one, it is used.
+# context_file = "context.md"
+
+# ------------------------------------------------------------------ rarely changed
+drive_remote = "Ddrive"            # empty = found automatically (fails with a clear message if you have several)
+# workdir = ""                 # empty = a "describe_rename_work" folder next to this file
+# rclone = "rclone"            # path to the rclone program
+# rclone_flags = ""            # extra flags for every rclone call, e.g. "--drive-shared-with-me"
+# ext = "jpg,jpeg,png,webp,gif,bmp,tif,tiff"
+# transfers = 0                # parallel downloads; 0 = automatic
+# desc_max_chars = 500         # longest description written
+# max_words = 8                # new file names (target = "name"): most words
+# max_chars = 80               #   ... and most characters
+
+[[folders]]
+id = "1FWrE3NT4483JPqgPY_cTlCgW65Ka9bqp"
+name = "foundersday2011"

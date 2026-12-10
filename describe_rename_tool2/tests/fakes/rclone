@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Stand-in for rclone, backed by a local directory ($FAKE_ROOT). Test fixture only - lets the tests run
+the whole tool without Google Drive. Folder "ID" = a directory name under $FAKE_ROOT."""
+import hashlib, json, os, shutil, sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(os.environ["FAKE_ROOT"])
+DESC = ROOT / ".desc.json"
+
+def split(remote):
+    if ":" not in remote:
+        return None, remote, {}
+    head, path = remote.split(":", 1)
+    name, *opts = head.split(",")
+    o = dict(x.split("=", 1) for x in opts)
+    return name, path, o
+
+def local(remote):
+    name, path, o = split(remote)
+    base = ROOT / (o.get("root_folder_id") or "ROOT")
+    return base, base / path.lstrip("/")
+
+def fid(rel, base):
+    return "id_" + hashlib.sha1((base.name + "/" + rel).encode()).hexdigest()[:12]
+
+def main():
+    a = sys.argv[1:]
+    cmd, rest = a[0], a[1:]
+    flags = {x for x in rest if x.startswith("-") and x not in ("--transfers", "--files-from-raw")}
+    pos = []
+    skip = False
+    for i, x in enumerate(rest):
+        if skip: skip = False; continue
+        if x in ("--transfers", "--files-from-raw"): skip = True; continue
+        if x.startswith("-"): continue
+        pos.append(x)
+    if cmd == "version":
+        print("rclone v1.66.0-fake"); return
+    if cmd == "listremotes":
+        print("Ddrive:         drive\nlocal:          alias"); return
+    if cmd == "config":
+        print(json.dumps({"Ddrive": {"type": "drive", "token": json.dumps({"access_token": "tok"})}})); return
+    if cmd == "lsd":
+        base, p = local(pos[0])
+        if not base.exists():
+            print("couldn't find root directory ID: googleapi: Error 404: File not found, notFound", file=sys.stderr); sys.exit(1)
+        return
+    if cmd == "lsjson":
+        base, p = local(pos[0])
+        if not base.exists():
+            print("Failed to create file system for \"%s\": couldn't find root directory ID: googleapi: Error 404: File not found: x., notFound" % pos[0], file=sys.stderr); sys.exit(1)
+        descs = json.loads(DESC.read_text()) if DESC.exists() else {}
+        def entry(f):
+            rel = f.relative_to(base).as_posix()
+            st = f.stat()
+            e = {"Path": f.relative_to(p if p.is_dir() else p.parent).as_posix(), "Name": f.name, "Size": st.st_size, "MimeType": "image/jpeg",
+                 "ModTime": datetime.fromtimestamp(int(st.st_mtime), timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+                 "IsDir": f.is_dir(), "ID": fid(rel, base)}
+            if "--metadata" in flags:
+                e["Metadata"] = {"description": descs[e["ID"]]} if e["ID"] in descs else {}
+            return e
+        if "--stat" in flags:
+            if not p.exists(): sys.exit(3)
+            print(json.dumps(entry(p))); return
+        it = p.rglob("*") if "-R" in flags else p.glob("*")
+        print(json.dumps([entry(f) for f in sorted(it) if f.is_file()])); return
+    if cmd == "copy":
+        sb, _ = local(pos[0]); dst = Path(pos[1])
+        lf = sys.argv[sys.argv.index("--files-from-raw") + 1]
+        for rel in Path(lf).read_text().splitlines():
+            if rel:
+                (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(sb / rel, dst / rel)
+        return
+    if cmd == "copyto":
+        _, s = local(pos[0]); d = Path(pos[1]); d.parent.mkdir(parents=True, exist_ok=True); shutil.copy(s, d); return
+    if cmd == "moveto":
+        _, s = local(pos[0]); _, d = local(pos[1]); shutil.move(s, d); return
+    print("fake rclone: unsupported " + cmd, file=sys.stderr); sys.exit(1)
+main()

@@ -1,0 +1,35 @@
+2026/12/10 15:28:32 NOTICE: Time may be set wrong - time from "www.googleapis.com" is 7m27.6389386s different from this computer
+2026/12/10 15:28:33 ERROR : img-Z24033632-0021.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0025.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0024.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0029.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0022.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0023.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0030.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0026.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0028.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : img-Z24033632-0027.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:33 ERROR : Attempt 1/3 failed with 10 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0025.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0028.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0030.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0022.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0024.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0026.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0023.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0021.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0027.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : img-Z24033632-0029.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:35 ERROR : Attempt 2/3 failed with 10 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0030.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0022.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0021.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0029.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0028.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0026.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0025.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:36 ERROR : img-Z24033632-0023.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:37 ERROR : img-Z24033632-0027.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:37 ERROR : img-Z24033632-0024.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:37 ERROR : Attempt 3/3 failed with 10 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/10 15:28:37 NOTICE: Failed to copy with 10 errors: last error was: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile

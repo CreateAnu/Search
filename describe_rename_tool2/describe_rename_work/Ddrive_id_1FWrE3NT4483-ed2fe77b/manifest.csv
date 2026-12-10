@@ -1,0 +1,26 @@
+﻿status,original_path,new_path,description,reason,mode,describer,size,modtime,mime,ts
+error,img-Z24033632-0001.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,379078,2018-12-24T09:28:36.000Z,image/jpeg,2026-12-10T09:56:29+00:00
+error,img-Z24033632-0002.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,409070,2018-12-24T09:28:02.000Z,image/jpeg,2026-12-10T09:56:35+00:00
+error,img-Z24033632-0003.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,457199,2018-12-24T09:30:10.000Z,image/jpeg,2026-12-10T09:56:41+00:00
+error,img-Z24033632-0004.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,326633,2018-12-24T09:29:10.000Z,image/jpeg,2026-12-10T09:56:47+00:00
+error,img-Z24033632-0005.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,357176,2018-12-24T09:29:14.000Z,image/jpeg,2026-12-10T09:56:52+00:00
+error,img-Z24033632-0006.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,413320,2018-12-24T09:30:42.000Z,image/jpeg,2026-12-10T09:56:57+00:00
+error,img-Z24033632-0007.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,315171,2018-12-24T09:32:18.000Z,image/jpeg,2026-12-10T09:57:03+00:00
+error,img-Z24033632-0008.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,341065,2018-12-24T09:32:20.000Z,image/jpeg,2026-12-10T09:57:09+00:00
+error,img-Z24033632-0009.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,577945,2018-12-24T09:32:26.000Z,image/jpeg,2026-12-10T09:57:14+00:00
+error,img-Z24033632-0010.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,380274,2018-12-24T09:32:50.000Z,image/jpeg,2026-12-10T09:57:20+00:00
+error,img-Z24033632-0011.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,596343,2018-12-24T09:32:56.000Z,image/jpeg,2026-12-10T09:57:33+00:00
+error,img-Z24033632-0012.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,452755,2018-12-24T09:33:02.000Z,image/jpeg,2026-12-10T09:57:39+00:00
+error,img-Z24033632-0013.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,384946,2018-12-24T09:33:06.000Z,image/jpeg,2026-12-10T09:57:44+00:00
+error,img-Z24033632-0014.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,388360,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:57:52+00:00
+error,img-Z24033632-0015.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,374787,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:57:57+00:00
+error,img-Z24033632-0016.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,393561,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:02+00:00
+error,img-Z24033632-0017.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,376542,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:09+00:00
+error,img-Z24033632-0018.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,390254,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:15+00:00
+error,img-Z24033632-0019.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,380456,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:20+00:00
+error,img-Z24033632-0020.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,403707,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:26+00:00
+error,img-Z24033632-0021.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,415514,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:37+00:00
+error,img-Z24033632-0022.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,371026,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:42+00:00
+error,img-Z24033632-0023.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,364187,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:48+00:00
+error,img-Z24033632-0024.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,396042,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:54+00:00
+error,img-Z24033632-0025.jpg,,,rclone copyto failed (exit 1): permission denied - check remote credentials,dry-run,openai,395420,2018-12-24T09:31:50.000Z,image/jpeg,2026-12-10T09:58:59+00:00
