@@ -30,7 +30,7 @@
 # ------------------------------------------------------------------ the model
 # describer = "auto"           # auto = whichever is running: llama.cpp's llama-server, else Ollama
 #                              # or: "openai" | "ollama" | "command" | "mock" (mock = fake text for testing)
-model = "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF:Q8_0"                   # Ollama: picked automatically from what you have installed if left empty
+model = "openbmb/MiniCPM-V-4.6-gguf:Q4_K_M"                   # Ollama: picked automatically from what you have installed if left empty
 api_url = "http://127.0.0.1:9931/v1"      # llama-server / LM Studio / vLLM
 # ollama_url = "http://localhost:11434"
 # api_key = ""                 # only if your server needs one
@@ -58,5 +58,5 @@ drive_remote = "Ddrive"            # empty = found automatically (fails with a c
 # max_chars = 80               #   ... and most characters
 
 [[folders]]
-id = "1FWrE3NT4483JPqgPY_cTlCgW65Ka9bqp"
-name = "foundersday2011"
+id = "1gapQ0Lcse8PjmDy4TMqRzVoAJk8UGUik"
+name = "joey album"
