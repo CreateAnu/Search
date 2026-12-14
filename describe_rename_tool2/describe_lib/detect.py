@@ -13,7 +13,7 @@ from .smart import split_command
 
 # ---- which rclone remote -----------------------------------------------------
 def parse_remotes(text: str) -> list:
-    """`rclone listremotes --long` lines look like 'Ddrive:  drive' -> [('Ddrive', 'drive')]."""
+    """`rclone listremotes --long` lines look like 'gdrive:  drive' -> [('gdrive', 'drive')]."""
     out = []
     for line in text.splitlines():
         name, _, kind = line.partition(":")

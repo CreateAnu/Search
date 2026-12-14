@@ -30,7 +30,7 @@
 # ------------------------------------------------------------------ the model
 # describer = "auto"           # auto = whichever is running: llama.cpp's llama-server, else Ollama
 #                              # or: "openai" | "ollama" | "command" | "mock" (mock = fake text for testing)
-# model = ""                   # Ollama: picked automatically from what you have installed if left empty
+# model = ""                   # picked automatically if left empty (Ollama: from what is installed; llama-server/LM Studio: the model the server lists)
 # api_url = "http://localhost:8080/v1"      # llama-server / LM Studio / vLLM
 # ollama_url = "http://localhost:11434"
 # api_key = ""                 # only if your server needs one
@@ -38,8 +38,29 @@
 # prompt = ""                  # replaces the built-in "describe this image" instruction
 # prompt_file = ""             # ... or read it from a file (looked up next to this file)
 # timeout = 300                # seconds to wait for the model
+# temperature = 0.2            # 0 = most literal and repeatable, higher = freer wording
+# thinking = false             # false = a reasoning model answers directly (faster, no leaked "thoughts").
+#                              # For llama-server you can also start it with:  --reasoning-budget 0
 # max_side = 1024              # shrink images to this size before sending (needs Pillow)
 # model_workers = 1            # descriptions at once (only raise it if the server can serve that many)
+
+# ------------------------------------------------------------------ who is in the photo (face recognition)
+# One sub-folder of sample photos per person, e.g.   faces/Phoebe/*.jpg   faces/Joey/*.jpg
+# The script finds the faces in each photo, matches them to your samples and tells the model
+# "People in this photo, from left to right: Phoebe, Joey" - so it writes names, not "a man".
+# Needs:  pip install onnxruntime numpy pillow     (models download once, ~290 MB)
+# Set it up and test it first, without Drive:
+#     python describe_rename.py --faces-check             (tests your samples, suggests a threshold)
+#     python describe_rename.py --faces-try some.jpg      (shows who it would recognise in a photo)
+# NOTE: insightface's pretrained models are for NON-COMMERCIAL research use - check before company use.
+# faces = ""                   # "" = the folder called faces next to this file, if it exists; "off" = never
+# face_model = "buffalo_l"     # "buffalo_s" is much faster (5-10x on a CPU) and a little less accurate
+# face_threshold = 0.40        # how alike a face must be to a person's samples (0-1); --faces-check suggests one
+# face_margin = 0.05           # and how much better than the second-best person (stops look-alike mix-ups)
+# face_min_size = 48           # ignore faces narrower than this many pixels
+# face_max_faces = 8           # in a crowd, only the biggest faces are looked at
+# face_det_size = 640          # detector resolution: bigger finds smaller faces but is slower
+# face_det_thresh = 0.5        # how sure the detector must be that something is a face
 
 # ------------------------------------------------------------------ your own words (context)
 # Layer 1 - rules that ALWAYS apply: your style, your glossary. Sent before every image.

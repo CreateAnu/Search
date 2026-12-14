@@ -503,6 +503,27 @@ def first_run_prompt(args) -> bool:
 # --------------------------------------------------------------------------
 # the whole run
 # --------------------------------------------------------------------------
+def face_tools(args) -> int:
+    """--faces-check / --faces-try: work on this computer only, no Drive and no model server."""
+    from .faces import FaceStep, check_gallery, try_images
+    from .folders import find_config, load_config
+    from .settings import apply_settings
+    try:
+        config_path = find_config(args.config, SCRIPT_DIR)
+        cfg = load_config(config_path) if config_path else None
+        apply_settings(args, cfg.settings if cfg else {}, config_path.parent if config_path else SCRIPT_DIR)
+        if not args.faces:
+            raise ConfigError("no faces folder: create one next to settings.toml (faces/Phoebe/*.jpg, faces/Joey/*.jpg ...), "
+                              "or pass --faces DIR")
+        step = FaceStep(Path(args.faces), args.face_model, args.face_threshold, args.face_margin, args.face_min_size,
+                        args.face_max_faces, args.face_det_size, args.face_det_thresh,
+                        cache_dir=Path(args.workdir) / "face_cache")
+        return check_gallery(step) if args.faces_check else try_images(step, args.faces_try)
+    except ConfigError as exc:
+        L.error(f"ERROR: {exc}")
+        return 2
+
+
 def interactive() -> bool:
     return sys.stdin.isatty() and sys.stdout.isatty()
 
@@ -519,8 +540,22 @@ def choose_mode(args) -> str:
     return "guided" if interactive() else "preview"
 
 
+def build_face_step(args):
+    """The face-recognition step, or None when there is no faces folder (nothing is imported then)."""
+    if not args.faces:
+        return None
+    from .faces import FaceStep
+    step = FaceStep(Path(args.faces), args.face_model, args.face_threshold, args.face_margin, args.face_min_size,
+                    args.face_max_faces, args.face_det_size, args.face_det_thresh,
+                    cache_dir=Path(args.workdir) / "face_cache")
+    step.prepare()
+    return step
+
+
 def run(args) -> int:
     L.set_verbosity(0 if args.quiet else 2 if args.verbose else 1)
+    if args.faces_check or args.faces_try:
+        return face_tools(args)
     try:
         try:
             targets = resolve_targets(args, SCRIPT_DIR)
@@ -532,6 +567,7 @@ def run(args) -> int:
             raise ConfigError("--confirm asks one question at a time; set model_workers to 1")
         note = resolve_describer(args)
         describer = build_describer(args)
+        args.face_step = build_face_step(args)           # None unless a faces folder is set up; may download the models once
         contexts = [build_context(t) for t in targets]   # (text, [what went in]) per folder; a typo stops the run here
     except ConfigError as exc:
         L.error(f"ERROR: {exc}")

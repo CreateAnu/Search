@@ -13,7 +13,7 @@ from .smart import classify_error
 
 
 def join_remote(base: str, rel: str) -> str:
-    """'Ddrive:' + 'a/b.jpg' -> 'Ddrive:a/b.jpg'; 'Ddrive:Photos' -> 'Ddrive:Photos/a/b.jpg'."""
+    """'gdrive:' + 'a/b.jpg' -> 'gdrive:a/b.jpg'; 'gdrive:Photos' -> 'gdrive:Photos/a/b.jpg'."""
     if base.endswith(":") or base.endswith("/") or base.endswith("\\"):
         return base + rel
     return base + "/" + rel

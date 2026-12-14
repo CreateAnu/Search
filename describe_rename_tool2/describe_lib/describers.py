@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -16,11 +17,18 @@ from typing import Optional
 
 from .config import DEFAULT_PROMPT
 from .errors import ConfigError, DescribeError
+from .logger import L
 from .smart import split_command
 
 
+_THINK_BLOCK = re.compile(r"<think(?:ing)?>.*?</think(?:ing)?>", re.S | re.I)
+
+
 def clean_description(text: str) -> str:
-    text = " ".join((text or "").split())
+    # reasoning models sometimes put their thoughts inline: drop them, and a dangling unclosed block too
+    text = _THINK_BLOCK.sub(" ", text or "")
+    text = re.sub(r"<think(?:ing)?>.*\Z", " ", text, flags=re.S | re.I)
+    text = " ".join(text.split())
     return text.strip().strip("\"'`").strip()
 
 
@@ -54,14 +62,17 @@ def prepare_image_bytes(path: Path, max_side: int) -> bytes:
         raise DescribeError(f"cannot read image: {str(exc).replace(str(path), path.name)}")
 
 
-def compose_prompt(context: str, prompt: str) -> str:
+def compose_prompt(context: str, prompt: str, hint: str = "") -> str:
     """The user's background/rules/glossary first, then the actual task. Sent as ordinary
     message text (not a 'system' message) because not every model's chat template has one.
     The context comes first and is identical for every image, so servers that cache the
     start of the prompt (llama-server does) only pay for a long context once."""
+    # `hint` is a fact about THIS image only (who face recognition found in it), so it goes after the
+    # shared context and right before the task - the long shared start of the prompt stays cacheable
+    task = f"{hint}\n\n{prompt}" if hint else prompt
     if not context:
-        return prompt
-    return f"BACKGROUND AND RULES (follow them):\n{context}\n\nTASK:\n{prompt}"
+        return task
+    return f"BACKGROUND AND RULES (follow them):\n{context}\n\nTASK:\n{task}"
 
 
 class Describer:
@@ -72,7 +83,7 @@ class Describer:
     def label(self) -> str:  # shown in the log banner
         return self.name
 
-    def describe(self, image: Path) -> str:
+    def describe(self, image: Path, hint: str = "") -> str:
         raise NotImplementedError
 
     def preflight(self) -> None:
@@ -92,7 +103,7 @@ class MockDescriber(Describer):
         "A mountain lake at sunrise with mist rising off the water.",
     ]
 
-    def describe(self, image: Path) -> str:
+    def describe(self, image: Path, hint: str = "") -> str:
         digest = int(hashlib.sha1(image.name.encode()).hexdigest(), 16)
         return self._SAMPLES[digest % len(self._SAMPLES)]
 
@@ -112,9 +123,10 @@ class CommandDescriber(Describer):
         if not shutil.which(program):
             raise DescribeError(f"describer program not found: '{program}' (check --command)")
 
-    def describe(self, image: Path) -> str:
+    def describe(self, image: Path, hint: str = "") -> str:
         cmd = [p.replace("{image}", str(image)) for p in split_command(self.template)]
-        env = {**os.environ, "DESCRIBE_CONTEXT": self.context}   # your program may read the context from here
+        # your program may read the context, and who face recognition found, from these
+        env = {**os.environ, "DESCRIBE_CONTEXT": self.context, "DESCRIBE_HINT": hint}
         try:
             proc = subprocess.run(
                 cmd, capture_output=True, text=True, encoding="utf-8",
@@ -133,9 +145,12 @@ class CommandDescriber(Describer):
 class OllamaDescriber(Describer):
     name = "ollama"
 
-    def __init__(self, url: str, model: str, prompt: str, timeout: int, max_side: int, retries: int = 2):
+    def __init__(self, url: str, model: str, prompt: str, timeout: int, max_side: int, retries: int = 2,
+                 temperature: float = 0.2, thinking: bool = False):
         self.url = url.rstrip("/")
         self.model = model
+        self.temperature = temperature
+        self.thinking = thinking
         self.prompt = prompt
         self.timeout = timeout
         self.max_side = max_side
@@ -155,15 +170,17 @@ class OllamaDescriber(Describer):
             have = ", ".join(names) or "none"
             raise DescribeError(f"Ollama has no model '{self.model}' (installed: {have}) - run: ollama pull {self.model}")
 
-    def describe(self, image: Path) -> str:
+    def describe(self, image: Path, hint: str = "") -> str:
         data = prepare_image_bytes(image, self.max_side)
         payload = {
             "model": self.model,
-            "prompt": compose_prompt(self.context, self.prompt),
+            "prompt": compose_prompt(self.context, self.prompt, hint),
             "images": [base64.b64encode(data).decode("ascii")],
             "stream": False,
-            "options": {"temperature": 0.2},
+            "options": {"temperature": self.temperature},
         }
+        if not self.thinking:
+            payload["think"] = False      # reasoning models: answer directly (Ollama 0.9+; others ignore it)
         req = urllib.request.Request(
             f"{self.url}/api/generate",
             data=json.dumps(payload).encode("utf-8"),
@@ -209,9 +226,12 @@ class OpenAIDescriber(Describer):
     name = "openai"
 
     def __init__(self, api_url: str, model: str, prompt: str, timeout: int, max_side: int,
-                 api_key: str = "", retries: int = 2):
+                 api_key: str = "", retries: int = 2, temperature: float = 0.2, thinking: bool = False):
+        self.temperature = temperature
+        self.thinking = thinking
         self.api_url = api_url.rstrip("/")
-        self.model = model or "default"      # llama-server serves whatever it loaded and ignores this
+        self.model_given = bool(model)
+        self.model = model or "default"      # replaced in preflight() by the server's own model name
         self.prompt = prompt
         self.timeout = timeout
         self.max_side = max_side
@@ -224,29 +244,49 @@ class OpenAIDescriber(Describer):
     def label(self) -> str:
         return f"{self.name}:{self.model}"
 
-    def preflight(self) -> None:
+    def server_models(self) -> list:
+        """Model ids the server offers (GET /models); [] if it does not say."""
         req = urllib.request.Request(f"{self.api_url}/models", headers=self.headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            body = json.load(resp)
+        items = body.get("data") or body.get("models") or []
+        return [str(m.get("id") or m.get("model") or m.get("name")) for m in items if isinstance(m, dict)]
+
+    def preflight(self) -> None:
         try:
-            with urllib.request.urlopen(req, timeout=10):
-                pass
+            models = self.server_models()
         except urllib.error.HTTPError:
-            pass  # the server answered; some do not offer /models, and that is fine
+            return  # the server answered; some do not offer /models, and that is fine
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise DescribeError(f"cannot reach the model server at {self.api_url} ({exc}) - is llama-server running?")
+        except ValueError:
+            return  # answered, but not JSON - nothing to learn from it
+        # No model named in settings: use the one the server offers (some servers reject unknown names,
+        # llama-server in single-model mode does not care). Several offered: take the first, and say how to choose.
+        if not self.model_given and models:
+            self.model = models[0]
+            if len(models) > 1:
+                L.log(f"server offers {len(models)} models, using {self.model!r} - set model = \"...\" in settings.toml to choose",
+                      also_print=False)
+        elif self.model_given and models and self.model not in models:
+            raise DescribeError(f"model {self.model!r} is not on the server. It offers: {', '.join(models[:8])}")
 
-    def describe(self, image: Path) -> str:
+    def describe(self, image: Path, hint: str = "") -> str:
         data = prepare_image_bytes(image, self.max_side)
         url = f"data:{sniff_mime(data)};base64,{base64.b64encode(data).decode('ascii')}"
         payload = {
             "model": self.model,
             "messages": [{"role": "user", "content": [
-                {"type": "text", "text": compose_prompt(self.context, self.prompt)},
+                {"type": "text", "text": compose_prompt(self.context, self.prompt, hint)},
                 {"type": "image_url", "image_url": {"url": url}},
             ]}],
-            "temperature": 0.2,
+            "temperature": self.temperature,
             "max_tokens": 400,
             "stream": False,
         }
+        if not self.thinking:
+            # llama-server (--jinja) passes this to the chat template: reasoning models skip the thinking phase
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         req = urllib.request.Request(f"{self.api_url}/chat/completions", data=json.dumps(payload).encode("utf-8"),
                                      headers=self.headers)
         last: Optional[Exception] = None
@@ -254,8 +294,12 @@ class OpenAIDescriber(Describer):
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     body = json.load(resp)
-                text = clean_description(body["choices"][0]["message"].get("content") or "")
+                message = body["choices"][0]["message"]
+                text = clean_description(message.get("content") or "")
                 if not text:
+                    if message.get("reasoning_content") or body["choices"][0].get("finish_reason") == "length":
+                        raise DescribeError("the model only 'thought' and gave no answer - start llama-server with "
+                                            "--reasoning-budget 0 (or use a non-thinking model)")
                     raise DescribeError("model returned an empty description")
                 return text
             except urllib.error.HTTPError as exc:  # 4xx/5xx - retrying will not help
@@ -284,5 +328,7 @@ def build_describer(args) -> Describer:
         prompt = args.prompt
     if args.describer == "openai":
         return OpenAIDescriber(args.api_url, args.model, prompt, args.timeout, args.max_side,
-                               args.api_key or os.environ.get("DESCRIBE_API_KEY", ""))
-    return OllamaDescriber(args.ollama_url, args.model or "llava", prompt, args.timeout, args.max_side)
+                               args.api_key or os.environ.get("DESCRIBE_API_KEY", ""),
+                               temperature=args.temperature, thinking=args.thinking)
+    return OllamaDescriber(args.ollama_url, args.model or "llava", prompt, args.timeout, args.max_side,
+                           temperature=args.temperature, thinking=args.thinking)

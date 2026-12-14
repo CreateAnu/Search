@@ -16,7 +16,7 @@ B = "1ZyXwVuTsRqPoNmLkJiHgFeDcBa987654"
 
 def resolve_targets(args, script_dir):
     """The real function, with 'which Drive remote?' answered without running rclone."""
-    return _resolve(args, script_dir, detect=lambda a: "Ddrive")
+    return _resolve(args, script_dir, detect=lambda a: "gdrive")
 
 
 def write_config(text: str) -> str:
@@ -35,7 +35,7 @@ class FolderIds(unittest.TestCase):
         self.assertEqual(extract_folder_id("root"), "root")
 
     def test_rejects_non_ids(self):
-        for bad in ("Ddrive:Photos", "short", "has space in it 12345", ""):
+        for bad in ("gdrive:Photos", "short", "has space in it 12345", ""):
             with self.assertRaises(ConfigError):
                 extract_folder_id(bad)
 
@@ -56,7 +56,7 @@ class ConfigFile(unittest.TestCase):
             "unknown key": f'[[folders]]\nid="{A}"\nnmae="x"\n',
             "no id": '[[folders]]\nname="x"\n',
             "duplicate": f'[[folders]]\nid="{A}"\n[[folders]]\nid="{A}"\n',
-            "bad remote": f'drive_remote="Ddrive:"\n[[folders]]\nid="{A}"\n',
+            "bad remote": f'drive_remote="gdrive:"\n[[folders]]\nid="{A}"\n',
             "recursive type": f'[[folders]]\nid="{A}"\nrecursive="yes"\n',
             "unknown top-level": 'folderz = []\n',
             "broken toml": "[[folders]\n",
@@ -73,7 +73,7 @@ class Targets(unittest.TestCase):
     def test_config_folders_all_run_by_default(self):
         cfg = write_config(f'[[folders]]\nid="{A}"\nname="Photos"\nrecursive=true\n[[folders]]\nid="{B}"\n')
         t = self.targets(["--config", cfg])
-        self.assertEqual([x.remote for x in t], [f"Ddrive,root_folder_id={A}:", f"Ddrive,root_folder_id={B}:"])
+        self.assertEqual([x.remote for x in t], [f"gdrive,root_folder_id={A}:", f"gdrive,root_folder_id={B}:"])
         self.assertEqual([x.recursive for x in t], [True, False])
         self.assertEqual(t[0].label, "Photos")
 
@@ -89,12 +89,12 @@ class Targets(unittest.TestCase):
         self.assertTrue(t[0].recursive)
 
     def test_plain_rclone_path_unchanged(self):
-        t = self.targets(["Ddrive:Photos"])
-        self.assertEqual((t[0].remote, t[0].folder_id), ("Ddrive:Photos", ""))
+        t = self.targets(["gdrive:Photos"])
+        self.assertEqual((t[0].remote, t[0].folder_id), ("gdrive:Photos", ""))
 
     def test_empty_config_is_an_error(self):
         with self.assertRaises(ConfigError):
-            self.targets(["--config", write_config('drive_remote="Ddrive"\n')])
+            self.targets(["--config", write_config('drive_remote="gdrive"\n')])
 
 
 class Fixes(unittest.TestCase):
@@ -105,22 +105,29 @@ class Fixes(unittest.TestCase):
         self.assertEqual(pick_name("p", "golden", ".jpg", taken, owner="k", own_name="other.jpg"), "golden-2.jpg")
 
     def test_plain_path_work_folder_name_is_unchanged(self):   # existing saved progress must keep being found
-        base = "Ddrive:Photos"
-        self.assertEqual(run_dir_for(Path("w"), base).name, f"Ddrive_Photos-{hashlib.sha1(base.encode()).hexdigest()[:8]}")
+        base = "gdrive:Photos"
+        self.assertEqual(run_dir_for(Path("w"), base).name, f"gdrive_Photos-{hashlib.sha1(base.encode()).hexdigest()[:8]}")
 
     def test_id_work_folder_name_is_readable(self):
-        self.assertTrue(run_dir_for(Path("w"), f"Ddrive,root_folder_id={A}:").name.startswith(f"Ddrive_id_{A[:12]}-"))
+        self.assertTrue(run_dir_for(Path("w"), f"gdrive,root_folder_id={A}:").name.startswith(f"gdrive_id_{A[:12]}-"))
+
+    def test_permission_errors_show_googles_own_reason(self):
+        raw = ("Failed to create file system: googleapi: Error 403: Request had insufficient authentication scopes., "
+               "insufficientPermissions")
+        msg, net = classify_error(raw, "x")
+        self.assertIn("insufficient authentication scopes", msg)
+        self.assertFalse(net)
 
     def test_bad_folder_id_message_but_network_errors_stay_network(self):
         msg, net = classify_error("couldn't find root directory ID: googleapi: Error 404: File not found: x., notFound", "x")
         self.assertIn("folder ID not found", msg)
-        msg, net = classify_error(f'Failed to create file system for "Ddrive,root_folder_id={A}:": dial tcp: lookup x: no such host', "x")
+        msg, net = classify_error(f'Failed to create file system for "gdrive,root_folder_id={A}:": dial tcp: lookup x: no such host', "x")
         self.assertTrue(net)
         self.assertNotIn("folder ID", msg)
 
     def test_only_proposed_requires_apply(self):
         with self.assertRaises(SystemExit):
-            parse_args(["Ddrive:P", "--only-proposed"])
+            parse_args(["gdrive:P", "--only-proposed"])
 
 
 if __name__ == "__main__":
@@ -135,7 +142,7 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from describe_lib.describers import OpenAIDescriber, sniff_mime
+from describe_lib.describers import OllamaDescriber, OpenAIDescriber, sniff_mime
 from describe_lib.errors import DescribeError
 
 
@@ -199,12 +206,153 @@ class OpenAIDescriberTest(unittest.TestCase):
         self.assertEqual(sniff_mime(b"\xff\xd8\xff\xe0"), "image/jpeg")
 
 
+class _StrictServer(BaseHTTPRequestHandler):
+    """Like a server that rejects model names it does not know (what the user's llama-server did)."""
+    models = ["gemma-4-E2B-it-Q4_K_M.gguf"]
+    seen = []
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self._send(200, {"data": [{"id": m} for m in self.models]})
+
+    def do_POST(self):
+        payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        _StrictServer.seen.append(payload["model"])
+        if payload["model"] not in self.models:
+            self._send(400, {"error": {"message": f"model '{payload['model']}' not found"}})
+        else:
+            self._send(200, {"choices": [{"message": {"content": "A red square."}}]})
+
+
+class ServerModelName(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = HTTPServer(("127.0.0.1", 0), _StrictServer)
+        cls.url = f"http://127.0.0.1:{cls.httpd.server_port}/v1"
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def _img(self):
+        from PIL import Image
+        img = Path(tempfile.mkdtemp()) / "p.png"
+        Image.new("RGB", (20, 20), (255, 0, 0)).save(img)
+        return img
+
+    def test_unset_model_uses_the_name_the_server_offers(self):
+        d = OpenAIDescriber(self.url, "", "Describe it.", 10, 1024)
+        d.preflight()
+        self.assertEqual(d.model, "gemma-4-E2B-it-Q4_K_M.gguf")
+        self.assertEqual(d.describe(self._img()), "A red square.")
+
+    def test_wrong_model_name_is_caught_once_and_lists_the_real_one(self):
+        d = OpenAIDescriber(self.url, "typo-model", "p", 10, 1024)
+        with self.assertRaises(DescribeError) as ctx:
+            d.preflight()
+        self.assertIn("gemma-4-E2B-it-Q4_K_M.gguf", str(ctx.exception))
+
+
+class _ThinkingServer(BaseHTTPRequestHandler):
+    seen = []
+    reply = {}
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        body = b'{"data": []}'
+        self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+    def do_POST(self):
+        _ThinkingServer.seen.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        body = json.dumps(_ThinkingServer.reply).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+
+class ThinkingAndTemperature(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = HTTPServer(("127.0.0.1", 0), _ThinkingServer)
+        cls.url = f"http://127.0.0.1:{cls.httpd.server_port}/v1"
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def _img(self):
+        from PIL import Image
+        img = Path(tempfile.mkdtemp()) / "p.png"
+        Image.new("RGB", (20, 20)).save(img)
+        return img
+
+    def test_thinking_is_off_and_temperature_is_sent_by_default(self):
+        _ThinkingServer.reply = {"choices": [{"message": {"content": "Two men sit on a sofa."}}]}
+        OpenAIDescriber(self.url, "m", "p", 10, 1024, temperature=0.2).describe(self._img())
+        payload = _ThinkingServer.seen[-1]
+        self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertEqual(payload["temperature"], 0.2)
+
+    def test_thinking_can_be_switched_on_and_temperature_changed(self):
+        _ThinkingServer.reply = {"choices": [{"message": {"content": "A bottle."}}]}
+        OpenAIDescriber(self.url, "m", "p", 10, 1024, temperature=0.7, thinking=True).describe(self._img())
+        payload = _ThinkingServer.seen[-1]
+        self.assertNotIn("chat_template_kwargs", payload)
+        self.assertEqual(payload["temperature"], 0.7)
+
+    def test_inline_thoughts_never_reach_the_description(self):
+        from describe_lib.describers import clean_description
+        self.assertEqual(clean_description("<think>hmm, a man?</think> Two men sit.\n"), "Two men sit.")
+        self.assertEqual(clean_description("Two men sit. <think>and then I wonder"), "Two men sit.")
+
+    def test_a_model_that_only_thinks_gets_a_clear_message(self):
+        _ThinkingServer.reply = {"choices": [{"message": {"content": "", "reasoning_content": "Let me look..."},
+                                              "finish_reason": "length"}]}
+        with self.assertRaises(DescribeError) as ctx:
+            OpenAIDescriber(self.url, "m", "p", 10, 1024, retries=0).describe(self._img())
+        self.assertIn("reasoning-budget", str(ctx.exception))
+
+    def test_ollama_gets_think_false(self):
+        sent = {}
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                sent.update(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                body = b'{"response": "A bottle."}'
+                self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+        httpd = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            OllamaDescriber(f"http://127.0.0.1:{httpd.server_port}", "m", "p", 10, 1024, temperature=0.1).describe(self._img())
+        finally:
+            httpd.shutdown(); httpd.server_close()
+        self.assertIs(sent["think"], False)
+        self.assertEqual(sent["options"]["temperature"], 0.1)
+
+
 # ---------------------------------------------------------------------------
 # --context-file: your own requirements/terms reach the model
 # ---------------------------------------------------------------------------
 import sys
 
-from describe_lib.describers import CommandDescriber, OllamaDescriber, compose_prompt
+from describe_lib.describers import CommandDescriber, compose_prompt
 from describe_lib.folders import build_context, read_context
 
 
@@ -310,11 +458,11 @@ class ContextFile(unittest.TestCase):
         self.assertIn("folder fact", text)
 
     def test_extras_alone_and_nothing_at_all(self):
-        t = resolve_targets(parse_args(["Ddrive:P", "--note", "Beach day."]), Path(tempfile.gettempdir()))
+        t = resolve_targets(parse_args(["gdrive:P", "--note", "Beach day."]), Path(tempfile.gettempdir()))
         text, parts = build_context(t[0])
         self.assertIn("INFORMATION ABOUT THESE PHOTOS", text)
         self.assertNotIn("GENERAL RULES", text)
-        self.assertEqual(build_context(resolve_targets(parse_args(["Ddrive:P"]), Path("."))[0]), ("", []))
+        self.assertEqual(build_context(resolve_targets(parse_args(["gdrive:P"]), Path("."))[0]), ("", []))
 
     def test_old_per_folder_context_file_key_now_says_what_is_allowed(self):
         with self.assertRaises(ConfigError) as ctx:

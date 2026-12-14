@@ -38,7 +38,7 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
 
     # ------------------------------------------------------------------ everyday
     g = p.add_argument_group("everyday")
-    g.add_argument("remote", nargs="?", help="an rclone path such as Ddrive:Photos (default: the folders in settings.toml)")
+    g.add_argument("remote", nargs="?", help="an rclone path such as gdrive:Photos (default: the folders in settings.toml)")
     g.add_argument("--folder-id", action="append", metavar="ID",
                    help="a Google Drive folder ID or link instead of settings.toml's list (repeat for several)")
     g.add_argument("--note", action="append", metavar="TEXT",
@@ -84,10 +84,27 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
     g.add_argument("--max-words", type=int, default=None, metavar="N", help="max words in a new name (default 8)")
     g.add_argument("--max-chars", type=int, default=None, metavar="N", help="max characters in a new name, before extension (default 80)")
     g.add_argument("--timeout", type=int, default=None, help="seconds to wait for the model (default 300)")
+    g.add_argument("--temperature", type=float, default=None, metavar="T",
+                   help="how freely the model words things, 0-2 (default 0.2: steady and literal)")
+    g.add_argument("--thinking", action=B, default=None,
+                   help="let a reasoning model think before answering (default: off - faster and no leaked reasoning)")
     g.add_argument("--max-side", type=int, default=None, help="downscale images to this size before sending (needs Pillow; default 1024)")
     g.add_argument("--workdir", default=None, help="where progress/manifests/logs live (default: next to settings.toml)")
     g.add_argument("--rclone", default=None, help="path to the rclone binary")
     g.add_argument("--rclone-flags", default=None, help='extra flags for every rclone call, e.g. "--drive-shared-with-me"')
+
+    # ------------------------------------------------------------------ faces
+    g = p.add_argument_group("faces (who is in the photo)")
+    g.add_argument("--faces", metavar="DIR", default=None,
+                   help="folder with one sub-folder of sample photos per person (default: ./faces if it exists; 'off' = never)")
+    g.add_argument("--face-threshold", type=float, default=None, metavar="T",
+                   help="how alike a face must be to a person's samples, 0-1 (default 0.40)")
+    g.add_argument("--face-model", choices=("buffalo_l", "buffalo_s"), default=None,
+                   help="buffalo_l = accurate (default), buffalo_s = much faster (5-10x on a CPU)")
+    g.add_argument("--faces-check", action="store_true",
+                   help="test your sample photos and suggest a threshold, then exit (needs no Drive)")
+    g.add_argument("--faces-try", nargs="+", metavar="IMAGE",
+                   help="show who would be recognised in these local images, then exit (needs no Drive)")
 
     # ------------------------------------------------------------------ rarely needed
     g = p.add_argument_group("rarely needed")

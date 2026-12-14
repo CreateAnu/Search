@@ -20,10 +20,10 @@ from .errors import ConfigError
 @dataclass(frozen=True)
 class Setting:
     default: object
-    kind: str                  # "str" | "int" | "bool" | "path" (a file/folder, looked up next to settings.toml)
+    kind: str                  # "str" | "int" | "float" | "bool" | "path" (a file/folder, looked up next to settings.toml)
     choices: tuple = ()
-    lo: Optional[int] = None
-    hi: Optional[int] = None
+    lo: Optional[float] = None
+    hi: Optional[float] = None
 
 
 # name == the attribute on the parsed command line (--batch-size -> batch_size)
@@ -48,6 +48,8 @@ SETTINGS = {
     "api_key": Setting("", "str"),
     "command": Setting("", "str"),
     "prompt": Setting("", "str"),
+    "temperature": Setting(0.2, "float", lo=0.0, hi=2.0),   # low = steadier, more literal descriptions
+    "thinking": Setting(False, "bool"),                    # let a reasoning model think first (slower, rarely better here)
     "prompt_file": Setting("", "path"),
     "context_file": Setting("", "path"),                     # "" = context.md next to settings.toml, if there
     "timeout": Setting(300, "int", lo=5),
@@ -58,6 +60,15 @@ SETTINGS = {
     "desc_max_chars": Setting(500, "int", lo=20),
     "max_words": Setting(8, "int", lo=1),
     "max_chars": Setting(80, "int", lo=10),
+    # who is in the photo (face recognition; see faces.py)
+    "faces": Setting("", "str"),                              # folder with one sub-folder of sample photos per person; "" = ./faces if it exists; "off" = never
+    "face_model": Setting("buffalo_l", "str", ("buffalo_l", "buffalo_s")),   # buffalo_s is much faster (5-10x on a CPU), a bit less accurate
+    "face_threshold": Setting(0.40, "float", lo=0.0, hi=1.0),  # how alike a face must be to a person's samples (--faces-check suggests a value)
+    "face_margin": Setting(0.05, "float", lo=0.0, hi=1.0),     # ...and how much better than the second-best person
+    "face_min_size": Setting(48, "int", lo=16),                # ignore faces narrower than this many pixels (too small to match)
+    "face_max_faces": Setting(8, "int", lo=1, hi=50),          # in a crowd, only the biggest faces are looked at
+    "face_det_size": Setting(640, "int", lo=160, hi=1280),     # detector resolution: bigger finds smaller faces, slower
+    "face_det_thresh": Setting(0.5, "float", lo=0.1, hi=0.99),   # detector confidence needed to call something a face
 }
 
 
@@ -68,17 +79,36 @@ def check_value(name: str, value, where: str):
         ok = isinstance(value, bool)
     elif s.kind == "int":
         ok = isinstance(value, int) and not isinstance(value, bool)
+    elif s.kind == "float":
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool)
     else:
         ok = isinstance(value, str)
     if not ok:
-        want = {"bool": "true or false", "int": "a whole number"}.get(s.kind, "text in quotes")
+        want = {"bool": "true or false", "int": "a whole number", "float": "a number"}.get(s.kind, "text in quotes")
         raise ConfigError(f"{where}: '{name}' must be {want}")
     if s.choices and value not in s.choices:
         raise ConfigError(f"{where}: '{name}' must be one of: {', '.join(s.choices)}")
-    if s.kind == "int" and ((s.lo is not None and value < s.lo) or (s.hi is not None and value > s.hi)):
+    if s.kind in ("int", "float") and ((s.lo is not None and value < s.lo) or (s.hi is not None and value > s.hi)):
         span = f"between {s.lo} and {s.hi}" if s.hi is not None else f"at least {s.lo}"
         raise ConfigError(f"{where}: '{name}' must be {span}")
     return value
+
+
+def resolve_faces_dir(raw: str, home: Path) -> str:
+    """The folder of sample faces, or "" for no face recognition.
+    "" = a `faces` folder next to settings.toml, if there is one with sub-folders in it; "off" = never."""
+    raw = (raw or "").strip()
+    if raw.lower() in ("off", "none", "no", "false"):
+        return ""
+    if not raw:
+        auto = home / "faces"
+        return str(auto) if auto.is_dir() and any(p.is_dir() for p in auto.iterdir()) else ""
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = home / path
+    if not path.is_dir():
+        raise ConfigError(f"faces folder not found: {path}")
+    return str(path)
 
 
 def apply_settings(args, from_file: dict, home: Path) -> None:
@@ -87,6 +117,7 @@ def apply_settings(args, from_file: dict, home: Path) -> None:
     for name, s in SETTINGS.items():
         if getattr(args, name, None) is None:
             setattr(args, name, from_file.get(name, s.default))
+    args.faces = resolve_faces_dir(args.faces, home)
     if not args.transfers:                       # automatic: no point opening more streams than images
         args.transfers = min(args.batch_size, 16)
     if not args.workdir:

@@ -86,7 +86,7 @@ class StateStore:
 
 
 def run_dir_for(workdir: Path, base: str) -> Path:
-    by_id = re.fullmatch(r"([^:,]+),root_folder_id=([A-Za-z0-9_-]+):", base)   # 'Ddrive,root_folder_id=1AbC...:'
+    by_id = re.fullmatch(r"([^:,]+),root_folder_id=([A-Za-z0-9_-]+):", base)   # 'gdrive,root_folder_id=1AbC...:'
     if by_id:
         label = f"{by_id.group(1)}_id_{by_id.group(2)[:12]}"
     else:

@@ -55,7 +55,12 @@ def classify_error(stderr: str, file_path: str) -> tuple:
     if "quota" in s or "rate limit" in s or re.search(r"\b429\b", s):  # before 403: Drive sends rate limits as 403
         return "rate limit hit - rclone will retry", False
     if re.search(r"\b403\b", s) or "forbidden" in s or "permission" in s:
-        return "permission denied - check remote credentials", False
+        # "permission denied" has several different causes (wrong scope, API not enabled, a shared
+        # drive, an expired login) - show Google's own wording so the real one is visible
+        line = next((ln.strip() for ln in stderr.splitlines()
+                     if re.search(r"\b403\b|forbidden|permission|scope|not been used|disabled", ln.lower())), "")
+        detail = f" [{line[-220:]}]" if line else ""
+        return f"permission denied - check remote credentials/scope{detail}", False
     if re.search(r"\binvalid\b.*\bid\b", s):
         return "invalid folder ID - check the remote path", False
     first = next((ln.strip() for ln in stderr.splitlines() if ln.strip()), stderr)[:300]

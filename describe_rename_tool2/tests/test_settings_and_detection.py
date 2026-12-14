@@ -24,13 +24,13 @@ def cfg_file(text: str, name: str = "settings.toml") -> Path:
 
 
 def targets(argv, script_dir=None):
-    return resolve_targets(parse_args(argv), script_dir or Path(tempfile.mkdtemp()), detect=lambda a: "Ddrive")
+    return resolve_targets(parse_args(argv), script_dir or Path(tempfile.mkdtemp()), detect=lambda a: "gdrive")
 
 
 class Precedence(unittest.TestCase):
     def test_flag_beats_file_beats_default(self):
         path = cfg_file('batch_size = 25\ntarget = "name"\nretry_errors = false\n')
-        args = parse_args(["--config", str(path), "--batch-size", "7", "Ddrive:P"])
+        args = parse_args(["--config", str(path), "--batch-size", "7", "gdrive:P"])
         resolve_targets(args, path.parent)
         self.assertEqual(args.batch_size, 7)            # flag
         self.assertEqual(args.target, "name")           # file
@@ -40,22 +40,22 @@ class Precedence(unittest.TestCase):
 
     def test_bool_flags_can_turn_a_file_setting_off(self):
         path = cfg_file("recursive = true\nretry_errors = true\n")
-        args = parse_args(["--config", str(path), "--no-retry-errors", "--no-recursive", "Ddrive:P"])
+        args = parse_args(["--config", str(path), "--no-retry-errors", "--no-recursive", "gdrive:P"])
         resolve_targets(args, path.parent)
         self.assertFalse(args.recursive)
         self.assertFalse(args.retry_errors)
 
     def test_transfers_follow_the_batch_size(self):
-        args = parse_args(["Ddrive:P", "--batch-size", "5"])
+        args = parse_args(["gdrive:P", "--batch-size", "5"])
         apply_settings(args, {}, Path("."))
         self.assertEqual(args.transfers, 5)
-        args = parse_args(["Ddrive:P", "--batch-size", "60"])
+        args = parse_args(["gdrive:P", "--batch-size", "60"])
         apply_settings(args, {}, Path("."))
         self.assertEqual(args.transfers, 16)
 
     def test_workdir_is_stable_not_where_you_happened_to_run_it(self):
         home = Path(tempfile.mkdtemp())
-        args = parse_args(["Ddrive:P"])
+        args = parse_args(["gdrive:P"])
         with mock.patch("describe_lib.settings.Path.cwd", return_value=Path(tempfile.mkdtemp())):
             apply_settings(args, {}, home)
         self.assertEqual(Path(args.workdir), home / "describe_rename_work")
@@ -63,7 +63,7 @@ class Precedence(unittest.TestCase):
     def test_old_workdir_in_current_folder_still_wins(self):
         cwd = Path(tempfile.mkdtemp())
         (cwd / "describe_rename_work").mkdir()
-        args = parse_args(["Ddrive:P"])
+        args = parse_args(["gdrive:P"])
         with mock.patch("describe_lib.settings.Path.cwd", return_value=cwd):
             apply_settings(args, {}, Path(tempfile.mkdtemp()))
         self.assertEqual(Path(args.workdir), cwd / "describe_rename_work")
@@ -83,7 +83,7 @@ class Precedence(unittest.TestCase):
     def test_context_md_next_to_the_settings_is_picked_up(self):
         path = cfg_file("")
         (path.parent / "context.md").write_text("rules")
-        t = targets(["--config", str(path), "Ddrive:P"])
+        t = targets(["--config", str(path), "gdrive:P"])
         self.assertEqual(Path(t[0].base_context), path.parent / "context.md")
 
     def test_old_folders_toml_name_is_still_found(self):
@@ -114,8 +114,8 @@ class NothingConfigured(unittest.TestCase):
 
 class Detection(unittest.TestCase):
     def test_parse_remotes(self):
-        text = "Ddrive:         drive\nlocal:  alias\nwork: drive\n"
-        self.assertEqual(parse_remotes(text), [("Ddrive", "drive"), ("local", "alias"), ("work", "drive")])
+        text = "gdrive:         drive\nlocal:  alias\nwork: drive\n"
+        self.assertEqual(parse_remotes(text), [("gdrive", "drive"), ("local", "alias"), ("work", "drive")])
 
     def test_ollama_model_choice_prefers_vision_models(self):
         self.assertEqual(pick_ollama_model(["nomic-embed-text:latest", "llama3.1:8b", "llava:latest"]), "llava:latest")
@@ -128,7 +128,7 @@ class Detection(unittest.TestCase):
         try:
             up = OpenAIDescriberTest.url
             down = "http://127.0.0.1:9"
-            args = parse_args(["Ddrive:P"])
+            args = parse_args(["gdrive:P"])
             args.api_url, args.ollama_url = up, down
             self.assertEqual(detect_describer(args), "openai")
             args.api_url, args.ollama_url = down + "/v1", up.replace("/v1", "")
@@ -167,7 +167,7 @@ class Planning(unittest.TestCase):
         self.state = StateStore(Path(tempfile.mkdtemp()) / "s.jsonl")
         self.entries = [{"Path": f"{n}.jpg", "Name": f"{n}.jpg", "Size": 1, "ModTime": "t"} for n in "abc"]
         self.state.put(Record("b", "a.jpg", "a.jpg", 1, "t", PROPOSED, description="old"))
-        self.args = parse_args(["Ddrive:P"])
+        self.args = parse_args(["gdrive:P"])
         apply_settings(self.args, {}, Path("."))
 
     def plan(self, **kw):

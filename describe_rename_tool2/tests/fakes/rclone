@@ -38,9 +38,9 @@ def main():
     if cmd == "version":
         print("rclone v1.66.0-fake"); return
     if cmd == "listremotes":
-        print("Ddrive:         drive\nlocal:          alias"); return
+        print("gdrive:         drive\nlocal:          alias"); return
     if cmd == "config":
-        print(json.dumps({"Ddrive": {"type": "drive", "token": json.dumps({"access_token": "tok"})}})); return
+        print(json.dumps({"gdrive": {"type": "drive", "token": json.dumps({"access_token": "tok"})}})); return
     if cmd == "lsd":
         base, p = local(pos[0])
         if not base.exists():

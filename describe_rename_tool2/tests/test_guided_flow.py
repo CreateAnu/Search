@@ -116,7 +116,7 @@ class GuidedFlow(unittest.TestCase):
         self.assertEqual(self.written(), 0)
 
     def test_existing_human_descriptions_are_never_overwritten(self):
-        listing = subprocess.run([str(FAKE_RCLONE), "lsjson", "--files-only", f"Ddrive,root_folder_id={FOLDER}:"],
+        listing = subprocess.run([str(FAKE_RCLONE), "lsjson", "--files-only", f"gdrive,root_folder_id={FOLDER}:"],
                                  capture_output=True, text=True, check=True).stdout
         first = json.loads(listing)[0]
         Path(FakeDrive.store).write_text(json.dumps({first["ID"]: "written by a human"}))

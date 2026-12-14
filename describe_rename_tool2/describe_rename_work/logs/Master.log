@@ -1,8 +1,0 @@
-[15:12:19]  2026-12-10 09:42:19 UTC  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  guided  written=0 errors=5 left=0 elapsed=6s
-[15:15:48]  2026-12-10 09:45:48 UTC  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  guided  written=0 errors=0 left=0 elapsed=40s  STOPPED
-[15:16:42]  2026-12-10 09:46:42 UTC  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  guided  written=5 errors=0 left=0 elapsed=39s
-[15:29:07]  2026-12-10 09:59:07 UTC  Ddrive,root_folder_id=1FWrE3NT4483JPqgPY_cTlCgW65Ka9bqp:  guided  written=0 errors=25 left=277 elapsed=164s  STOPPED
-[09:59:00]  2026-12-11 04:29:00 UTC  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  guided  written=0 errors=3 left=2 elapsed=262s  STOPPED
-[10:09:39]  2026-12-11 04:39:39 UTC  Ddrive,root_folder_id=1WZHJcDpwFECy5nA93vft34esekzyK7Be:  guided  written=5 errors=0 left=0 elapsed=225s
-[11:17:29]  2026-12-11 05:47:29 UTC  Ddrive,root_folder_id=1gapQ0Lcse8PjmDy4TMqRzVoAJk8UGUik:  guided  written=0 errors=0 left=41 elapsed=220s  STOPPED
-[11:31:03]  2026-12-11 06:01:03 UTC  Ddrive,root_folder_id=1gapQ0Lcse8PjmDy4TMqRzVoAJk8UGUik:  guided  written=51 errors=0 left=0 elapsed=744s

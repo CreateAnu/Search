@@ -22,7 +22,7 @@ Precedence: command-line flag > settings.toml > built-in default.
 THE FEW FLAGS YOU MAY WANT
   python describe_rename.py                       all folders in settings.toml
   python describe_rename.py --folder-id ID        just one folder (an ID or a Drive link)
-  python describe_rename.py Ddrive:Photos         a plain rclone path
+  python describe_rename.py gdrive:Photos         a plain rclone path
   python describe_rename.py --note "Jaipur wedding, Feb 2024"
                                                   a fact for the model about these photos
   python describe_rename.py --dry-run             look only; nothing is written
@@ -43,6 +43,13 @@ YOUR OWN WORDS (context, in two layers; both are sent before every image)
   Layer 2, on top:     what you know about THESE photos: --note "..." / --extra-context FILE,
                        or per folder in settings.toml: note = "..." / extra_context = "...".
 
+WHO IS IN THE PHOTO (optional face recognition)
+  Put sample photos in faces/<Name>/ (8-20 varied shots each) next to settings.toml, then:
+    python describe_rename.py --faces-check          test the samples, suggest a threshold
+    python describe_rename.py --faces-try photo.jpg  see who it recognises (no Drive needed)
+  From then on every run tells the model who is in each photo, so it writes names, not "a man".
+  Needs  pip install onnxruntime numpy pillow  (insightface models, ~290 MB, download once).
+  insightface's pretrained models are for non-commercial research use - check before company use.
 Descriptions are written through the Drive API, reusing the login token your rclone
 remote already holds (rclone cannot edit metadata in place). The file's modified date
 is sent back unchanged. Needs an OAuth remote, not a service account.
@@ -55,7 +62,7 @@ Typical flow
   python describe_rename.py --dry-run --batch-size 3     (try it: nothing is written)
   python describe_rename.py                              (the real thing, asks each batch)
   python describe_rename.py --folder-id 1AbCdEf... --yes (one folder, unattended)
-  python describe_rename.py Ddrive:Photos --target name  (rename files instead)
+  python describe_rename.py gdrive:Photos --target name  (rename files instead)
 """
 from __future__ import annotations
 

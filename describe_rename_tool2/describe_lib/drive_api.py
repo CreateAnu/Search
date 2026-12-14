@@ -25,7 +25,7 @@ class DriveApi:
     def __init__(self, rclone, remote: str, api_url: str, timeout: int = 30):
         self.rclone = rclone
         self.base = remote
-        self.remote_name = re.split(r"[:,]", remote, maxsplit=1)[0]  # "Ddrive:Photos" -> "Ddrive"
+        self.remote_name = re.split(r"[:,]", remote, maxsplit=1)[0]  # "gdrive:Photos" -> "gdrive"
         self.api_url = api_url.rstrip("/")
         self.timeout = timeout
         self._token = ""

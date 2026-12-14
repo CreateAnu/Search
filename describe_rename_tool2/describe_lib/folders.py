@@ -1,7 +1,7 @@
 """Which folders to process, and the settings file they live in (settings.toml).
 
 A Google Drive folder is addressed by ID through rclone's connection-string
-syntax:   Ddrive,root_folder_id=<ID>:
+syntax:   gdrive,root_folder_id=<ID>:
 That makes the folder the root of the remote, so nothing else (no extra rclone
 flag, no folder names) is needed - and it works for folders that are renamed,
 moved or that live in "Shared with me".
@@ -52,7 +52,7 @@ class Folder:
 @dataclass
 class Target:
     """One thing to process in a run."""
-    remote: str               # what rclone is pointed at, e.g. 'Ddrive,root_folder_id=1AbC:' or 'Ddrive:Photos'
+    remote: str               # what rclone is pointed at, e.g. 'gdrive,root_folder_id=1AbC:' or 'gdrive:Photos'
     label: str                # what the console calls it
     recursive: bool = False
     folder_id: str = ""       # "" when the user gave a plain rclone path
@@ -73,7 +73,7 @@ def extract_folder_id(text: str) -> str:
     if cand == "root" or _ID_RE.match(cand):   # 'root' is Drive's alias for "My Drive"
         return cand
     raise ConfigError(f"'{s}' is not a Google Drive folder ID or folder link "
-                      "(for a plain rclone path like Ddrive:Photos, give it without --folder-id)")
+                      "(for a plain rclone path like gdrive:Photos, give it without --folder-id)")
 
 
 def build_remote(remote_name: str, folder_id: str) -> str:
@@ -176,7 +176,7 @@ def load_config(path: Path) -> Config:
 
 def _check_remote(value, what: str) -> None:
     if not isinstance(value, str) or not _REMOTE_RE.match(value):
-        raise ConfigError(f"{what} must be an rclone remote NAME such as Ddrive (no colon, no path)")
+        raise ConfigError(f"{what} must be an rclone remote NAME such as gdrive (no colon, no path)")
 
 
 # --------------------------------------------------------------------------
@@ -209,7 +209,7 @@ def resolve_targets(args, script_dir: Path, detect: Optional[Callable] = None) -
         if not folders:
             where = f"{config_path} lists no folders" if config_path else f"no {DEFAULT_CONFIG} found"
             raise NoFolders(
-                f"nothing to do: {where}. Give an rclone path (Ddrive:Photos), use --folder-id ID, "
+                f"nothing to do: {where}. Give an rclone path (gdrive:Photos), use --folder-id ID, "
                 f"or list folders in {DEFAULT_CONFIG} (see settings.example.toml)."
             )
 
