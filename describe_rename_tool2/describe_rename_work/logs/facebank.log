@@ -1,0 +1,137 @@
+[15:04:33]  faces -> C:\Users\Administrator\Desktop\Search\describe_rename_tool2\faces
+[15:04:35]  rclone lsjson stderr: st directory: Get "https://www.googleapis.com/drive/v3/files?alt=json&fields=files%28id%2Cname%2Csize%2Cmd5Checksum%2Csha1Checksum%2Csha256Checksum%2Ctrashed%2CexplicitlyTrashed%2CmodifiedTime%2CcreatedTime%2CmimeType%2Cparents%2CwebViewLink%2CshortcutDetails%2CexportLinks%2CresourceKey%29%2CnextPageToken%2CincompleteSearch&includeItemsFromAllDrives=true&pageSize=1000&prettyPrint=false&q=trashed%3Dfalse+and+%28%271ilrO0TbkfAQWvYsvPy3EII2nj2jMqG9P%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{L90Ql}:"
+[15:05:06]  faces -> C:\Users\Administrator\Desktop\Search\describe_rename_tool2\faces
+[15:05:08]  1ilrO0TbkfAQWvYsvPy3EII2nj2jMqG9P: 13 photos, 0 already looked at, 13 new
+[15:05:14]  rclone batch copy exit 1: File
+2026/12/15 15:05:14 ERROR : 51.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:14 ERROR : Attempt 3/3 failed with 13 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:14 NOTICE: Failed to copy with 13 errors: last error was: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:21]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:05:21 ERROR : 42.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:21 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:21 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:21]    skipped 42.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:05:18 ERROR : 42.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:05:27]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:05:27 ERROR : 51.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:27 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:27 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:27]    skipped 51.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:05:24 ERROR : 51.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:05:33]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:05:33 ERROR : 36.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:33 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:33 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:33]    skipped 36.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:05:30 ERROR : 36.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:05:39]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:05:39 ERROR : 37.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:39 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:39 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:39]    skipped 37.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:05:36 ERROR : 37.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:05:46]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:05:46 ERROR : 38.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:46 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:46 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:46]    skipped 38.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:05:42 ERROR : 38.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:05:52]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:05:52 ERROR : 43.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:52 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:52 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:52]    skipped 43.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:05:49 ERROR : 43.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:05:58]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:05:58 ERROR : 47.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:58 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:05:58 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:05:58]    skipped 47.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:05:55 ERROR : 47.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:06:04]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:06:04 ERROR : 48.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:04 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:04 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:06:04]    skipped 48.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:06:01 ERROR : 48.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:06:10]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:06:10 ERROR : 45.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:10 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:10 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:06:10]    skipped 45.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:06:07 ERROR : 45.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:06:15]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:06:15 ERROR : 50.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:15 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:15 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:06:15]    skipped 50.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:06:12 ERROR : 50.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:06:21]  rclone copyto stderr: d by the user., cannotDownloadFile
+2026/12/15 15:06:21 ERROR : 44.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:21 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:21 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:06:21]    skipped 44.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:06:18 ERROR : 44.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:06:27]  rclone copyto stderr: the user., cannotDownloadFile
+2026/12/15 15:06:27 ERROR : photo-1.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:27 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:27 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:06:27]    skipped photo-1.tif: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:06:24 ERROR : photo-1.tif: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:06:33]  rclone copyto stderr:  user., cannotDownloadFile
+2026/12/15 15:06:33 ERROR : a v Gandhi.TIF: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:33 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:06:33 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:06:33]    skipped a v Gandhi.TIF: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:06:30 ERROR : a v Gandhi.TIF: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:06:33]    [13/13] +0 faces
+[15:06:33]    0 usable faces found, 0 ignored (too small, unsure or poor)
+[15:06:33]  
+[15:06:33]  Made 0 crop(s)
+[15:06:33]    0 faces are waiting for more photos of the same person
+[15:07:33]  faces -> C:\Users\Administrator\Desktop\Search\describe_rename_tool2\faces
+[15:07:35]  1b3FF7qpMWttpnch-eyzt4IjY8P2i_e2L: 15 photos, 0 already looked at, 15 new
+[15:07:40]  rclone batch copy exit 1: 026/12/15 15:07:40 ERROR : JFL_0402.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:07:40 ERROR : Attempt 3/3 failed with 15 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:07:40 NOTICE: Failed to copy with 15 errors: last error was: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:07:46]  rclone copyto stderr: he user., cannotDownloadFile
+2026/12/15 15:07:46 ERROR : JFL_0374.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:07:46 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/15 15:07:46 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[15:07:46]    skipped JFL_0374.jpg: rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/15 15:07:43 ERROR : JFL_0374.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[15:08:27]  faces -> C:\Users\Administrator\Desktop\Search\describe_rename_tool2\faces
+[15:08:28]  1eCzbGkTkduLmhMB3bgqj2tbk3XP8fLYW: 70 photos, 0 already looked at, 70 new
+[15:08:54]    [50/70] +57 faces
+[15:09:08]    [70/70] +42 faces
+[15:09:08]    99 usable faces found, 79 ignored (too small, unsure or poor)
+[15:09:17]  
+[15:09:17]  Made 75 crop(s)
+[15:09:17]    Person 1          40 photos   20 crops  (new)
+[15:09:17]    Person 2          14 photos   14 crops  (new)
+[15:09:17]    Person 3          12 photos   12 crops  (new)
+[15:09:17]    Person 4          12 photos   12 crops  (new)
+[15:09:17]    Person 5          10 photos   10 crops  (new)
+[15:09:17]    Person 6           7 photos    7 crops  (new)
+[15:09:17]    fewer than 8 good crops so far: Person 6 (more photos in a later run will fill them)
+[15:09:17]    4 faces are waiting for more photos of the same person
+[15:15:25]  faces -> C:\Users\Administrator\Desktop\Search\describe_rename_tool2\faces
+[15:15:25]    folders: 'Person 1' is now called 'Chandler'
+[15:15:25]    folders: 'Person 2' is now called 'Monica'
+[15:15:25]    folders: 'Person 3' is now called 'Joey'
+[15:15:25]    folders: 'Person 4' is now called 'Rachel'
+[15:15:25]    folders: 'Person 5' is now called 'Phoebe'
+[15:15:25]    folders: 'Person 6' is now called 'Ross'
+[15:15:26]  1gapQ0Lcse8PjmDy4TMqRzVoAJk8UGUik: 51 photos, 0 already looked at, 51 new
+[15:15:50]    [50/51] +49 faces
+[15:15:53]    [51/51] +1 faces
+[15:15:53]    50 usable faces found, 13 ignored (too small, unsure or poor)
+[15:15:57]  
+[15:15:57]  Made 22 crop(s)
+[15:15:57]    Chandler          44 photos   20 crops
+[15:15:57]    Monica            20 photos   20 crops
+[15:15:57]    Joey              45 photos   20 crops
+[15:15:57]    Rachel            13 photos   13 crops
+[15:15:57]    Phoebe            11 photos   11 crops
+[15:15:57]    Ross               7 photos    7 crops
+[15:15:57]    fewer than 8 good crops so far: Ross (more photos in a later run will fill them)
+[15:15:57]    9 faces are waiting for more photos of the same person
+[15:17:45]  faces -> C:\Users\Administrator\Desktop\Search\describe_rename_tool2\faces
+[15:17:47]  1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl: 40 photos, 0 already looked at, 40 new
+[15:18:11]    [40/40] +64 faces
+[15:18:11]    64 usable faces found, 17 ignored (too small, unsure or poor)
+[15:18:15]  
+[15:18:15]  Made 32 crop(s)
+[15:18:15]    Chandler          56 photos   20 crops
+[15:18:15]    Monica            29 photos   20 crops
+[15:18:15]    Joey              56 photos   20 crops
+[15:18:15]    Rachel            24 photos   20 crops
+[15:18:15]    Phoebe            22 photos   20 crops
+[15:18:15]    Ross              14 photos   10 crops
+[15:18:15]    12 faces are waiting for more photos of the same person

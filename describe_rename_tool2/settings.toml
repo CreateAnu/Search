@@ -60,13 +60,17 @@ drive_remote = "Ddrive"            # empty = found automatically (fails with a c
 # ------------------------------------------------------------------ faces
 faces = "faces"                # your sample folders: faces\Joey\, faces\Monica\ ...
 face_min_size = 32             # smallest face (pixels) it tries to match
-face_names = "add"             # adds "Pictured: Monica, Rachel." if the model leaves someone out
+face_names = "rewrite"             # adds "Pictured: Monica, Rachel." if the model leaves someone out
 # face_threshold = 0.40        # lower to ~0.32 if real faces show "?" with scores 0.30-0.39 in the log
 
 # ------------------------------------------------------------------ model behaviour
-temperature = 0.2
-thinking = false               # false = no "thinking" phase (already the default)
+temperature = 0
+avoid_words = "lighting, shadow, shadows, atmosphere, ambience, ambiance, mood, vibe"
+#                            
 context_file = "context.md"    # your rules file; the name is the one you saved it under
+
+
 [[folders]]
 id = "1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl"
 name = "Friends"
+extra_context = "context-extra.md" 

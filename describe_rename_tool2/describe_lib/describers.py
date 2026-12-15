@@ -87,6 +87,10 @@ class Describer:
     def describe(self, image: Path, hint: str = "") -> str:
         raise NotImplementedError
 
+    def rewrite(self, prompt: str) -> str:
+        """A plain text-in, text-out edit (no image). Only the model-server backends support it."""
+        raise DescribeError(f"{self.name} cannot rewrite text")
+
     def preflight(self) -> None:
         """Check, once and before any image is touched, that the describer can work -
         so a stopped server or a typo'd model name is one clear error, not one error
@@ -182,6 +186,15 @@ class OllamaDescriber(Describer):
         }
         if not self.thinking:
             payload["think"] = False      # reasoning models: answer directly (Ollama 0.9+; others ignore it)
+        return self._generate(payload)
+
+    def rewrite(self, prompt: str) -> str:
+        payload = {"model": self.model, "prompt": prompt, "stream": False, "options": {"temperature": 0}}
+        if not self.thinking:
+            payload["think"] = False
+        return self._generate(payload)
+
+    def _generate(self, payload: dict) -> str:
         req = urllib.request.Request(
             f"{self.url}/api/generate",
             data=json.dumps(payload).encode("utf-8"),
@@ -288,6 +301,16 @@ class OpenAIDescriber(Describer):
         if not self.thinking:
             # llama-server (--jinja) passes this to the chat template: reasoning models skip the thinking phase
             payload["chat_template_kwargs"] = {"enable_thinking": False}
+        return self._chat(payload)
+
+    def rewrite(self, prompt: str) -> str:
+        payload = {"model": self.model, "messages": [{"role": "user", "content": prompt}],
+                   "temperature": 0, "max_tokens": 400, "stream": False}
+        if not self.thinking:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
+        return self._chat(payload)
+
+    def _chat(self, payload: dict) -> str:
         req = urllib.request.Request(f"{self.api_url}/chat/completions", data=json.dumps(payload).encode("utf-8"),
                                      headers=self.headers)
         last: Optional[Exception] = None

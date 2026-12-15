@@ -49,7 +49,8 @@ SETTINGS = {
     "command": Setting("", "str"),
     "prompt": Setting("", "str"),
     "temperature": Setting(0.2, "float", lo=0.0, hi=2.0),   # low = steadier, more literal descriptions
-    "thinking": Setting(False, "bool"),                    # let a reasoning model think first (slower, rarely better here)
+    "thinking": Setting(False, "bool"),
+    "avoid_words": Setting("lighting, shadow, shadows, atmosphere, ambience, ambiance, mood, vibe", "str"),   # sentences/clauses with these words are cut out of descriptions; "" = keep everything                    # let a reasoning model think first (slower, rarely better here)
     "prompt_file": Setting("", "path"),
     "context_file": Setting("", "path"),                     # "" = context.md next to settings.toml, if there
     "timeout": Setting(300, "int", lo=5),
@@ -68,7 +69,7 @@ SETTINGS = {
     "face_min_size": Setting(32, "int", lo=16),                # ignore faces narrower than this many pixels (too small to match)
     "face_max_faces": Setting(8, "int", lo=1, hi=50),          # in a crowd, only the biggest faces are looked at
     "face_det_size": Setting(640, "int", lo=160, hi=1280),     # detector resolution: bigger finds smaller faces, slower
-    "face_names": Setting("add", "str", ("add", "prompt")),   # add = if the model leaves a recognised person out, start the description with "Pictured: ..."; prompt = only ask the model
+    "face_names": Setting("rewrite", "str", ("rewrite", "add", "prompt")),   # if the model leaves a recognised person out: rewrite = ask it to fix the text (then "Pictured: ..." as a last resort); add = only "Pictured: ..."; prompt = nothing
     "face_det_thresh": Setting(0.5, "float", lo=0.1, hi=0.99),   # detector confidence needed to call something a face
 }
 

@@ -39,6 +39,9 @@
 # prompt_file = ""             # ... or read it from a file (looked up next to this file)
 # timeout = 300                # seconds to wait for the model
 # temperature = 0.2            # 0 = most literal and repeatable, higher = freer wording
+# avoid_words = "lighting, shadow, shadows, atmosphere, ambience, ambiance, mood, vibe"
+#                              # sentences or clauses containing these are cut out of every description, and so are
+#                              # tails like ", suggesting a casual environment". "" = keep everything.
 # thinking = false             # false = a reasoning model answers directly (faster, no leaked "thoughts").
 #                              # For llama-server you can also start it with:  --reasoning-budget 0
 # max_side = 1024              # shrink images to this size before sending (needs Pillow)
@@ -57,10 +60,13 @@
 # face_model = "buffalo_l"     # "buffalo_s" is much faster (5-10x on a CPU) and a little less accurate
 # face_threshold = 0.40        # how alike a face must be to a person's samples (0-1); --faces-check suggests one
 # face_margin = 0.05           # and how much better than the second-best person (stops look-alike mix-ups)
-# face_min_size = 48           # ignore faces narrower than this many pixels
+# face_min_size = 32           # ignore faces narrower than this many pixels (small TV frames: 32 works, below that it is guesswork)
 # face_max_faces = 8           # in a crowd, only the biggest faces are looked at
 # face_det_size = 640          # detector resolution: bigger finds smaller faces but is slower
 # face_det_thresh = 0.5        # how sure the detector must be that something is a face
+# face_names = "rewrite"      # if the model leaves a recognised person out of its text: "rewrite" = ask it once to swap
+#                              #   "a woman" for the name (then "Pictured: Phoebe." only if that fails); "add" = only the
+#                              #   "Pictured: ..." line; "prompt" = just ask in the prompt, never fix
 
 # ------------------------------------------------------------------ your own words (context)
 # Layer 1 - rules that ALWAYS apply: your style, your glossary. Sent before every image.

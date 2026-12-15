@@ -606,8 +606,8 @@ class FaceStep:
         return self.look(path, key)[0]
 
     def inspect(self, path: Path, key: str = "") -> tuple:
-        """(line for the model, recognised names left to right). ("", []) when there is nothing to say or
-        something went wrong - a face problem never stops the run."""
+        """(line for the model, recognised names left to right, number of faces found). ("", [], 0) when there
+        is nothing to say or something went wrong - a face problem never stops the run."""
         try:
             hits, small = self.look(path, key)
         except Exception as exc:
@@ -615,7 +615,7 @@ class FaceStep:
                 self._warned = True
                 L.console(f"  faces: skipped for some images ({exc})", level=1)
             L.log(f"faces: {path.name}: {exc}", also_print=False)
-            return "", []
+            return "", [], 0
         shown = ", ".join(f"{h.name or '?'} {h.score:.2f}" for h in hits) or "no faces"
         if small:
             biggest = max(f.size for f in small)
@@ -625,7 +625,7 @@ class FaceStep:
                 L.console(f"  faces: found faces that are too small to match (biggest {biggest:.0f}px; "
                           f"face_min_size = {self.min_size}) - lower face_min_size to try them", level=1)
         L.log(f"faces: {path.name}: {shown}", also_print=False)
-        return make_hint(hits), known_names(hits)
+        return make_hint(hits), known_names(hits), len(hits) + len(small)
 
     def hint_for(self, path: Path, key: str = "") -> str:
         return self.inspect(path, key)[0]

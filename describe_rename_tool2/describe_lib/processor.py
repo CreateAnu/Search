@@ -10,10 +10,12 @@ from typing import Optional
 
 from .config import DESCRIBED, ERROR, EXISTING, PROPOSED, RENAMED, REJECTED, SKIPPED
 from .errors import DescribeError, NetworkDown, RcloneError, StopRun
+from .logger import L
 from .describers import fit_text
 from .naming import make_slug, pick_name, slugify_plain
 from .rclone import join_remote
 from .smart import check_internet
+from .polish import parse_words, polish
 from .state import Record, rec_key
 
 
@@ -54,12 +56,15 @@ def describe_entry(run: Run, entry: dict, counter: int) -> str:
             run.step(entry["Path"], "downloading")
             run.rclone.download(join_remote(run.base, entry["Path"]), local)
         faces = getattr(run.args, "face_step", None)
-        hint, names = "", []
+        hint, names, total = "", [], None
         if faces is not None:
             run.step(entry["Path"], "recognising faces")
-            hint, names = faces.inspect(local, f"{run.base}|{rec_key(entry)}")
+            hint, names, total = faces.inspect(local, f"{run.base}|{rec_key(entry)}")
         run.step(entry["Path"], "describing")
         text = run.describer.describe(local, hint)
+        rewrite = run.describer.rewrite if (faces is not None and getattr(run.args, "face_names", "") == "rewrite") else None
+        text = polish(text, names, rewrite, parse_words(getattr(run.args, "avoid_words", "")),
+                      log=lambda m: L.log(f"{entry['Path']}: {m}", also_print=False), total=total)
         return faces.finish(text, names) if faces is not None else text
     finally:
         try:
