@@ -41,7 +41,7 @@ SETTINGS = {
     "retry_errors": Setting(True, "bool"),                   # images that failed last time are tried again
     "ext": Setting(IMAGE_EXTS, "str"),
     # the model
-    "describer": Setting("auto", "str", ("auto", "openai", "ollama", "command", "mock")),
+    "describer": Setting("auto", "str", ("auto", "openai", "llama-server", "local", "ollama", "command", "mock")),
     "model": Setting("", "str"),
     "api_url": Setting("http://localhost:8080/v1", "str"),
     "ollama_url": Setting("http://localhost:11434", "str"),
@@ -118,6 +118,8 @@ def apply_settings(args, from_file: dict, home: Path) -> None:
     for name, s in SETTINGS.items():
         if getattr(args, name, None) is None:
             setattr(args, name, from_file.get(name, s.default))
+    if args.describer in ("llama-server", "local"):      # same thing as "openai": any server with that API
+        args.describer = "openai"
     args.faces = resolve_faces_dir(args.faces, home)
     if not args.transfers:                       # automatic: no point opening more streams than images
         args.transfers = min(args.batch_size, 16)

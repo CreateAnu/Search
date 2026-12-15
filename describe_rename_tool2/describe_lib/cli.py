@@ -56,7 +56,7 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
     g.add_argument("--config", metavar="FILE", help="settings file (default: settings.toml in the current folder, then next to this script)")
     g.add_argument("--target", choices=["description", "name"], default=None,
                    help="what gets written: Drive's Description field (default) or a new file name")
-    g.add_argument("--describer", choices=["auto", "mock", "ollama", "openai", "command"], default=None,
+    g.add_argument("--describer", choices=["auto", "mock", "ollama", "openai", "llama-server", "local", "command"], default=None,
                    help="auto (default) = whichever model server is running; mock = fake text for testing")
     g.add_argument("--model", default=None, help="model name (ollama: picked automatically if you leave it out)")
     g.add_argument("--api-url", default=None, help="llama-server / LM Studio / vLLM address (default http://localhost:8080/v1)")

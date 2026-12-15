@@ -224,7 +224,7 @@ def sniff_mime(data: bytes) -> str:
 class OpenAIDescriber(Describer):
     """Any server that speaks the OpenAI chat API with image input: llama.cpp's
     `llama-server` (started with a vision model + its --mmproj file), LM Studio, vLLM ..."""
-    name = "openai"
+    name = "llama-server"      # "openai" is only the name of the protocol it speaks; nothing is sent to OpenAI
 
     def __init__(self, api_url: str, model: str, prompt: str, timeout: int, max_side: int,
                  api_key: str = "", retries: int = 2, temperature: float = 0.2, thinking: bool = False):
@@ -243,7 +243,7 @@ class OpenAIDescriber(Describer):
 
     @property
     def label(self) -> str:
-        return f"{self.name}:{self.model}"
+        return self.model.split("/")[-1]       # e.g. MiniCPM-V-4.6-gguf:Q4_K_M
 
     def server_models(self) -> list:
         """Model ids the server offers (GET /models); [] if it does not say."""

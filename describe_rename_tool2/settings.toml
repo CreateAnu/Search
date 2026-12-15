@@ -68,5 +68,5 @@ temperature = 0.2
 thinking = false               # false = no "thinking" phase (already the default)
 context_file = "context.md"    # your rules file; the name is the one you saved it under
 [[folders]]
-id = "1eCzbGkTkduLmhMB3bgqj2tbk3XP8fLYW"
-name = "joey"
+id = "1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl"
+name = "Friends"

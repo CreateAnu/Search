@@ -88,7 +88,7 @@ def resolve_describer(args) -> Optional[str]:
     if args.describer == "auto":
         args.describer = detect_describer(args)
         where = args.api_url if args.describer == "openai" else args.ollama_url
-        note = f"model server: {args.describer} at {where}"
+        note = f"model server: {'llama-server' if args.describer == 'openai' else args.describer} at {where}"
     if args.describer == "ollama" and not args.model:
         picked = pick_ollama_model(installed_ollama_models(args.ollama_url))
         if picked:
