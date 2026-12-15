@@ -54,12 +54,13 @@ def describe_entry(run: Run, entry: dict, counter: int) -> str:
             run.step(entry["Path"], "downloading")
             run.rclone.download(join_remote(run.base, entry["Path"]), local)
         faces = getattr(run.args, "face_step", None)
-        hint = ""
+        hint, names = "", []
         if faces is not None:
             run.step(entry["Path"], "recognising faces")
-            hint = faces.hint_for(local, f"{run.base}|{rec_key(entry)}")
+            hint, names = faces.inspect(local, f"{run.base}|{rec_key(entry)}")
         run.step(entry["Path"], "describing")
-        return run.describer.describe(local, hint)
+        text = run.describer.describe(local, hint)
+        return faces.finish(text, names) if faces is not None else text
     finally:
         try:
             local.unlink()

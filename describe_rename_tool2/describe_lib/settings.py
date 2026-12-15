@@ -65,9 +65,10 @@ SETTINGS = {
     "face_model": Setting("buffalo_l", "str", ("buffalo_l", "buffalo_s")),   # buffalo_s is much faster (5-10x on a CPU), a bit less accurate
     "face_threshold": Setting(0.40, "float", lo=0.0, hi=1.0),  # how alike a face must be to a person's samples (--faces-check suggests a value)
     "face_margin": Setting(0.05, "float", lo=0.0, hi=1.0),     # ...and how much better than the second-best person
-    "face_min_size": Setting(48, "int", lo=16),                # ignore faces narrower than this many pixels (too small to match)
+    "face_min_size": Setting(32, "int", lo=16),                # ignore faces narrower than this many pixels (too small to match)
     "face_max_faces": Setting(8, "int", lo=1, hi=50),          # in a crowd, only the biggest faces are looked at
     "face_det_size": Setting(640, "int", lo=160, hi=1280),     # detector resolution: bigger finds smaller faces, slower
+    "face_names": Setting("add", "str", ("add", "prompt")),   # add = if the model leaves a recognised person out, start the description with "Pictured: ..."; prompt = only ask the model
     "face_det_thresh": Setting(0.5, "float", lo=0.1, hi=0.99),   # detector confidence needed to call something a face
 }
 

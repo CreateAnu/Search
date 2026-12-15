@@ -480,18 +480,40 @@ def make_hint(hits: list) -> str:
     if not hits:
         return ""
     ordered = sorted(hits, key=lambda h: h.bbox[0] + h.bbox[2])      # left to right
-    known = [h.name for h in ordered if h.name]
+    shown = [_display(h.name) for h in ordered]
+    known = [n for n in shown if n]
     if len(ordered) == 1:
         line = f"{known[0]} is in this photo." if known else "One person is visible but was not recognised."
     else:
-        line = ("People in this photo, from left to right: "
-                + ", ".join(h.name or "an unrecognised person" for h in ordered) + ".")
+        line = "People in this photo, from left to right: " + ", ".join(n or "an unrecognised person" for n in shown) + "."
     if known:
-        rule = ("Call them by these names instead of 'a man' or 'a woman'. Never name anyone who is not listed, "
-                "and do not mention face recognition.")
-    else:
-        rule = "Do not give anyone a name."
-    return f"FACE RECOGNITION (reliable, use it): {line} {rule}"
+        group = (" If you cannot tell which person is which, still use the names together, for example "
+                 f"'{known[0]} and {known[1]} are seated on a sofa'." if len(known) > 1 else "")
+        return (f"FACE RECOGNITION (verified and certain - this overrides any rule against naming people): {line} "
+                f"Write these names in your description instead of 'a man', 'a woman' or 'two people'.{group} "
+                f"Do not name anyone who is not listed, and do not mention face recognition.")
+    return f"FACE RECOGNITION: {line} Do not give anyone a name."
+
+
+def known_names(hits: list) -> list:
+    """Recognised people, left to right, as they should be written."""
+    ordered = sorted(hits, key=lambda h: h.bbox[0] + h.bbox[2])
+    return [_display(h.name) for h in ordered if h.name]
+
+
+def with_names(description: str, names: list) -> str:
+    """Safety net: if the model left any recognised person out of its description, start it with
+    "Pictured: A, B." (at the start, so a length limit that cuts the end never removes it)."""
+    import re
+    missing = [n for n in names if not re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", description, re.I)]
+    if not missing:
+        return description
+    return f"Pictured: {', '.join(names)}. {description}"
+
+
+def _display(name: str) -> str:
+    """Folder names are often typed in lower case (chandler): show them as names."""
+    return name.title() if name and name.islower() else name
 
 
 # --------------------------------------------------------------------------
@@ -499,17 +521,19 @@ def make_hint(hits: list) -> str:
 # --------------------------------------------------------------------------
 class FaceStep:
     def __init__(self, folder: Path, model: str = "buffalo_l", threshold: float = 0.40, margin: float = 0.05,
-                 min_size: int = 48, max_faces: int = 8, det_size: int = 640, det_thresh: float = 0.5,
-                 cache_dir: Optional[Path] = None, engine: Optional[Engine] = None):
+                 min_size: int = 32, max_faces: int = 8, det_size: int = 640, det_thresh: float = 0.5,
+                 cache_dir: Optional[Path] = None, engine: Optional[Engine] = None, add_names: bool = True):
         self.folder, self.model = Path(folder), model
         self.threshold, self.margin = threshold, margin
         self.min_size, self.max_faces = min_size, max_faces
         self.det_size, self.det_thresh = det_size, det_thresh
         self._engine = engine
-        tag = f"{model}|{det_size}|{det_thresh}|{min_size}|{max_faces}"
+        self.add_names = add_names
+        tag = f"{model}|{det_size}|{det_thresh}|{max_faces}"      # min_size is applied when matching, not stored
         self.cache = _Cache(Path(cache_dir) if cache_dir else None, tag)
         self.gallery: Optional[Gallery] = None
         self._warned = False
+        self._warned_small = False
 
     @property
     def engine(self) -> Engine:
@@ -518,12 +542,12 @@ class FaceStep:
         return self._engine
 
     def faces_in(self, path: Path, key: str = "") -> list:
-        """Faces in one photo (biggest first), from the cache when this exact file was seen before."""
+        """Every face found in one photo (biggest first), from the cache when this exact file was seen before."""
         ident = key or _identity(path)
         cached = self.cache.get(ident)
         if cached is not None:
             return cached
-        faces = self.engine.analyze(load_rgb(path), self.min_size, self.max_faces)
+        faces = self.engine.analyze(load_rgb(path), 0, self.max_faces)
         self.cache.put(ident, faces)
         return faces
 
@@ -531,6 +555,9 @@ class FaceStep:
         """Read the sample photos (cached after the first time). Raises ConfigError if nothing is usable."""
         if not self.folder.is_dir():
             raise ConfigError(f"faces folder not found: {self.folder}")
+        # load the models NOW: with a warm cache the sample photos would not need them, and a missing
+        # onnxruntime would only show up later, image by image
+        self.engine
         t0 = time.perf_counter()
         # samples are analysed with no size limit; build_gallery then reports a too-small main face as such, not as "no face"
         self.gallery = build_gallery(self.folder, lambda p: self._sample_faces(p), self.min_size)
@@ -566,24 +593,46 @@ class FaceStep:
         self.cache.put(ident, faces)
         return faces
 
-    def hits_for(self, path: Path, key: str = "") -> list:
+    def look(self, path: Path, key: str = "") -> tuple:
+        """(who is in the photo, faces that were found but are too small to match)."""
         if self.gallery is None:
             self.prepare()
-        return match_faces(self.gallery, self.faces_in(path, key), self.threshold, self.margin)
+        faces = self.faces_in(path, key)
+        big = [f for f in faces if f.size >= self.min_size]
+        small = [f for f in faces if f.size < self.min_size]
+        return match_faces(self.gallery, big, self.threshold, self.margin), small
 
-    def hint_for(self, path: Path, key: str = "") -> str:
-        """The line for the model, or "" (no faces, or something went wrong - never stops the run)."""
+    def hits_for(self, path: Path, key: str = "") -> list:
+        return self.look(path, key)[0]
+
+    def inspect(self, path: Path, key: str = "") -> tuple:
+        """(line for the model, recognised names left to right). ("", []) when there is nothing to say or
+        something went wrong - a face problem never stops the run."""
         try:
-            hits = self.hits_for(path, key)
+            hits, small = self.look(path, key)
         except Exception as exc:
             if not self._warned:
                 self._warned = True
                 L.console(f"  faces: skipped for some images ({exc})", level=1)
             L.log(f"faces: {path.name}: {exc}", also_print=False)
-            return ""
+            return "", []
         shown = ", ".join(f"{h.name or '?'} {h.score:.2f}" for h in hits) or "no faces"
+        if small:
+            biggest = max(f.size for f in small)
+            shown += f"  [{len(small)} face(s) too small, biggest {biggest:.0f}px < face_min_size {self.min_size}]"
+            if not self._warned_small and not hits:
+                self._warned_small = True
+                L.console(f"  faces: found faces that are too small to match (biggest {biggest:.0f}px; "
+                          f"face_min_size = {self.min_size}) - lower face_min_size to try them", level=1)
         L.log(f"faces: {path.name}: {shown}", also_print=False)
-        return make_hint(hits)
+        return make_hint(hits), known_names(hits)
+
+    def hint_for(self, path: Path, key: str = "") -> str:
+        return self.inspect(path, key)[0]
+
+    def finish(self, description: str, names: list) -> str:
+        """Final text for Drive: the model's description, plus the names if it left any out."""
+        return with_names(description, names) if self.add_names and names else description
 
 
 # --------------------------------------------------------------------------
@@ -650,10 +699,30 @@ def check_gallery(step: FaceStep, out: Callable = print) -> int:
     return 0
 
 
+def expand_inputs(items: list) -> list:
+    """Files, folders (their images, sub-folders included) and wildcards like C:\\frames\\*.jpg -> file names.
+    PowerShell does not expand wildcards for programs, so it is done here."""
+    import glob
+    out = []
+    for item in items:
+        p = Path(item)
+        if p.is_dir():
+            out += sorted(str(x) for x in p.rglob("*") if x.is_file() and x.suffix.lower() in IMAGE_EXTS)
+        elif any(c in item for c in "*?["):
+            out += sorted(x for x in glob.glob(item, recursive=True) if Path(x).is_file())
+        else:
+            out.append(item)
+    return out
+
+
 def try_images(step: FaceStep, files: list, out: Callable = print) -> int:
     """Show what would be recognised in some photos on this computer (no Drive involved)."""
     step.prepare(quiet=True)
     rc = 0
+    files = expand_inputs(files)
+    if not files:
+        out("no images found")
+        return 1
     for f in files:
         p = Path(f)
         if not p.is_file():
@@ -662,14 +731,14 @@ def try_images(step: FaceStep, files: list, out: Callable = print) -> int:
             continue
         try:
             t0 = time.perf_counter()
-            faces = step.faces_in(p)
-            hits = match_faces(step.gallery, faces, step.threshold, step.margin)
+            hits, small = step.look(p)
             took = time.perf_counter() - t0
         except Exception as exc:
             out(f"{p.name}: {exc}")
             rc = 1
             continue
-        out(f"{p.name}: {len(hits)} face(s)  [{took * 1000:.0f} ms]")
+        out(f"{p.name}: {len(hits)} face(s)  [{took * 1000:.0f} ms]"
+            + (f"  + {len(small)} too small (biggest {max(f.size for f in small):.0f}px, face_min_size {step.min_size})" if small else ""))
         for h in sorted(hits, key=lambda h: h.bbox[0]):
             who = h.name or "not recognised"
             extra = f"  ({h.why})" if h.why else (f"  (next: {h.runner_up} {h.runner_up_score:.2f})" if h.runner_up else "")

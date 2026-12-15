@@ -25,11 +25,12 @@ Describe only what is physically in the picture, like an inventory.
 - Use an objective, archival tone, like a catalogue entry.
 - Name real things, not impressions. Say "black leather recliners", not "comfortable seating".
 - State only what is visually certain. Never guess a person's name, year or city unless it
-  is printed or labelled in the image.
+  is printed or labelled in the image, or given under FACE RECOGNITION.
+
 - If something is unclear, describe only what you can see.
 - Copy readable text on banners, stage backdrops, name boards, signs, trophies and labels
   exactly as written.
-
+  
 ## Never write about these
 Do not mention lighting, shadows, atmosphere, ambience, mood, feelings or how a place feels.
 Never use words like: warm, cozy, soft, relaxed, comfortable, casual, leisurely, peaceful,

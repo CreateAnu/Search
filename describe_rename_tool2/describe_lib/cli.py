@@ -104,7 +104,7 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
     g.add_argument("--faces-check", action="store_true",
                    help="test your sample photos and suggest a threshold, then exit (needs no Drive)")
     g.add_argument("--faces-try", nargs="+", metavar="IMAGE",
-                   help="show who would be recognised in these local images, then exit (needs no Drive)")
+                   help="show who would be recognised in these local images, then exit (needs no Drive); folders and wildcards work")
 
     # ------------------------------------------------------------------ rarely needed
     g = p.add_argument_group("rarely needed")

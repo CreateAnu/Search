@@ -1,3 +1,5 @@
 .venv
 \venv
 .env
+face_cache
+faces

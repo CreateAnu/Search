@@ -517,7 +517,7 @@ def face_tools(args) -> int:
                               "or pass --faces DIR")
         step = FaceStep(Path(args.faces), args.face_model, args.face_threshold, args.face_margin, args.face_min_size,
                         args.face_max_faces, args.face_det_size, args.face_det_thresh,
-                        cache_dir=Path(args.workdir) / "face_cache")
+                        cache_dir=Path(args.workdir) / "face_cache", add_names=args.face_names == "add")
         return check_gallery(step) if args.faces_check else try_images(step, args.faces_try)
     except ConfigError as exc:
         L.error(f"ERROR: {exc}")
@@ -547,7 +547,7 @@ def build_face_step(args):
     from .faces import FaceStep
     step = FaceStep(Path(args.faces), args.face_model, args.face_threshold, args.face_margin, args.face_min_size,
                     args.face_max_faces, args.face_det_size, args.face_det_thresh,
-                    cache_dir=Path(args.workdir) / "face_cache")
+                    cache_dir=Path(args.workdir) / "face_cache", add_names=args.face_names == "add")
     step.prepare()
     return step
 

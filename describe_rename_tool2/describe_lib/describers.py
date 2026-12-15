@@ -67,9 +67,10 @@ def compose_prompt(context: str, prompt: str, hint: str = "") -> str:
     message text (not a 'system' message) because not every model's chat template has one.
     The context comes first and is identical for every image, so servers that cache the
     start of the prompt (llama-server does) only pay for a long context once."""
-    # `hint` is a fact about THIS image only (who face recognition found in it), so it goes after the
-    # shared context and right before the task - the long shared start of the prompt stays cacheable
-    task = f"{hint}\n\n{prompt}" if hint else prompt
+    # `hint` is a fact about THIS image only (who face recognition found in it). It goes LAST: small models
+    # weigh the end of the prompt most, so it beats a context rule such as "never guess names", and the long
+    # shared start of the prompt stays identical from image to image
+    task = f"{prompt}\n\n{hint}" if hint else prompt
     if not context:
         return task
     return f"BACKGROUND AND RULES (follow them):\n{context}\n\nTASK:\n{task}"
