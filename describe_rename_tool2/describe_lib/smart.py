@@ -37,6 +37,22 @@ _NETWORK_HINTS = (
 )
 
 
+# What rclone / Google say when the saved login is dead (refresh token expired, revoked or never valid).
+# Only wording that rclone/Google use for a dead login - never a word a photo could be called ("reconnect.jpg").
+_AUTH_HINTS = ("invalid_grant", "token has been expired or revoked", "couldn't fetch token", "failed to get oauth token",
+               "oauth2: cannot fetch token")
+
+
+def is_auth_error(stderr: str) -> bool:
+    s = (stderr or "").lower()
+    return any(h in s for h in _AUTH_HINTS) or (bool(re.search(r"\b401\b", s)) and "unauthorized" in s)
+
+
+def remote_of(target: str) -> str:
+    """'Ddrive,root_folder_id=abc:' or 'Ddrive:Photos' -> 'Ddrive'."""
+    return re.split(r"[:,]", target or "", maxsplit=1)[0]
+
+
 def classify_error(stderr: str, file_path: str) -> tuple:
     """Turn rclone's stderr into (short message, looks_like_network_error).
     From Smart.py, with fixes: '404/403/429' now match whole numbers only, and

@@ -112,6 +112,16 @@ class Logic(unittest.TestCase):
         root = self.enrol(people=("Phoebe",), others=3)        # a second, "not anybody" class makes it workable
         self.step(root)
 
+    def test_missing_onnxruntime_stops_the_run_at_the_start_even_with_a_warm_cache(self):
+        root = self.enrol()
+        self.step(root)                                   # fills the cache using the fake engine
+        from unittest import mock
+        with mock.patch.object(F, "Engine", side_effect=ConfigError("face recognition needs onnxruntime")):
+            fresh = F.FaceStep(root, cache_dir=self.tmp / "cache")      # a real engine would be built lazily
+            with self.assertRaises(ConfigError) as ctx:
+                fresh.prepare(quiet=True)
+        self.assertIn("onnxruntime", str(ctx.exception))
+
     def test_empty_folder_is_a_clear_error(self):
         (self.tmp / "faces").mkdir()
         with self.assertRaises(ConfigError):
@@ -158,7 +168,37 @@ class Logic(unittest.TestCase):
                                         face_like(self.vec["Phoebe"], 0.4, 7, x=20)])
         hint = s.hint_for(q)
         self.assertIn("from left to right: Phoebe, an unrecognised person, Joey.", hint)
-        self.assertIn("Never name anyone who is not listed", hint)
+        self.assertIn("Do not name anyone who is not listed", hint)
+        self.assertIn("overrides any rule against naming people", hint)
+
+    def test_group_hint_allows_naming_without_knowing_who_is_who(self):
+        s = self.step(self.enrol(), threshold=0.4, margin=0.05)
+        q = self.photo(self.tmp / "q", [face_like(self.vec["Joey"], 0.4, 5, x=400), face_like(self.vec["Phoebe"], 0.4, 7, x=20)])
+        hint = s.hint_for(q)
+        self.assertIn("still use the names together", hint)
+        self.assertIn("'Phoebe and Joey are seated on a sofa'", hint)
+
+    def test_names_are_added_only_when_the_model_left_someone_out(self):
+        self.assertEqual(F.with_names("Joey and Chandler sit on a sofa.", ["Joey", "Chandler"]), "Joey and Chandler sit on a sofa.")
+        self.assertEqual(F.with_names("joey sits on a sofa.", ["Joey"]), "joey sits on a sofa.")          # any capitalisation
+        self.assertEqual(F.with_names("Two people sit on a sofa.", ["Joey", "Chandler"]),
+                         "Pictured: Joey, Chandler. Two people sit on a sofa.")
+        self.assertEqual(F.with_names("Joey sits with a woman.", ["Joey", "Monica"]),
+                         "Pictured: Joey, Monica. Joey sits with a woman.")                              # one missing: list everyone
+        self.assertEqual(F.with_names("Joeys shoes are red.", ["Joey"]), "Pictured: Joey. Joeys shoes are red.")   # whole words only
+        self.assertEqual(F.with_names("Two people.", []), "Two people.")
+
+    def test_names_can_be_left_to_the_model_alone(self):
+        s = self.step(self.enrol())
+        s.add_names = False
+        self.assertEqual(s.finish("Two people.", ["Joey"]), "Two people.")
+        s.add_names = True
+        self.assertEqual(s.finish("Two people.", ["Joey"]), "Pictured: Joey. Two people.")
+
+    def test_lower_case_folder_names_are_shown_as_names(self):
+        self.assertEqual(F._display("chandler"), "Chandler")
+        self.assertEqual(F._display("v.b. gandhi"), "V.B. Gandhi")
+        self.assertEqual(F._display("McDonald"), "McDonald")          # already written the way you want it
 
     def test_hint_wording_for_one_face_and_for_none(self):
         s = self.step(self.enrol(), threshold=0.4, margin=0.05)
@@ -192,10 +232,33 @@ class Logic(unittest.TestCase):
 
     def test_changing_a_setting_that_affects_faces_does_not_reuse_stale_results(self):
         root = self.enrol()
-        self.step(root, min_size=48)
+        self.step(root, det_size=640)
         before = self.engine.calls
-        self.step(root, min_size=60)
+        self.step(root, det_size=960)
         self.assertGreater(self.engine.calls, before)
+
+    def test_min_size_is_applied_when_matching_so_changing_it_needs_no_reanalysis(self):
+        root = self.enrol()
+        s = self.step(root, min_size=80)
+        q = self.photo(self.tmp / "q", [face_like(self.vec["Joey"], 0.4, 5, size=70)])
+        self.assertEqual(s.hint_for(q, "k1"), "")                          # 70 px < 80: too small, no hint
+        calls = self.engine.calls
+        s2 = self.step(root, min_size=60)                                  # same cache, lower limit
+        self.assertIn("Joey is in this photo.", s2.hint_for(q, "k1"))
+        self.assertEqual(self.engine.calls, calls)
+
+    def test_too_small_faces_are_reported_not_silently_ignored(self):
+        lines = []
+        from describe_lib.logger import L
+        s = self.step(self.enrol(), min_size=80)
+        q = self.photo(self.tmp / "q", [face_like(self.vec["Joey"], 0.4, 5, size=70)])
+        import unittest.mock as um
+        with um.patch.object(L, "console", lambda msg, level=0: lines.append(msg)), \
+                um.patch.object(L, "log", lambda msg, also_print=True: lines.append(msg)):
+            s.hint_for(q)
+        text = " ".join(map(str, lines))
+        self.assertIn("too small", text)
+        self.assertIn("face_min_size", text)
 
     # ---- the report
     def test_check_reports_recognition_rate_and_a_threshold(self):
@@ -212,6 +275,18 @@ class Logic(unittest.TestCase):
         s = F.FaceStep(self.enrol(samples=2), engine=self.engine, cache_dir=self.tmp / "cache")
         F.check_gallery(s, out=lines.append)
         self.assertTrue(any("only 2 usable sample" in x for x in lines))
+
+    def test_try_accepts_folders_and_wildcards(self):
+        a = self.photo(self.tmp / "frames", [face_like(self.vec["Phoebe"], 0.4, 5)], "a.png")
+        self.photo(self.tmp / "frames" / "sub", [face_like(self.vec["Joey"], 0.4, 6)], "b.png")
+        (self.tmp / "frames" / "notes.txt").write_text("x")
+        self.assertEqual([Path(x).name for x in F.expand_inputs([str(self.tmp / "frames")])], ["a.png", "b.png"])
+        self.assertEqual([Path(x).name for x in F.expand_inputs([str(self.tmp / "frames" / "*.png")])], ["a.png"])
+        self.assertEqual(F.expand_inputs([str(a)]), [str(a)])
+        lines = []
+        s = F.FaceStep(self.enrol(), engine=self.engine, cache_dir=self.tmp / "cache")
+        self.assertEqual(F.try_images(s, [str(self.tmp / "frames")], out=lines.append), 0)
+        self.assertEqual(sum("face(s)" in x for x in lines), 2)
 
     def test_try_shows_names_and_scores(self):
         lines = []
@@ -237,9 +312,12 @@ class ThroughTheRunner(unittest.TestCase):
                 return "A description."
 
         class Step:
-            def hint_for(self, path, key=""):
+            def inspect(self, path, key=""):
                 self.key = key
-                return "FACE RECOGNITION: Joey is in this photo."
+                return "FACE RECOGNITION: Joey is in this photo.", ["Joey"], 1
+
+            def finish(self, text, names):
+                return F.with_names(text, names)
 
         tmp = Path(tempfile.mkdtemp())
         img = tmp / "a.jpg"
@@ -248,7 +326,7 @@ class ThroughTheRunner(unittest.TestCase):
         run = Run(SimpleNamespace(apply=False, remote="gdrive,root_folder_id=X:", face_step=step), None, Describer(), None, {}, tmp)
         run.prefetched = {"a.jpg": img}
         entry = {"Path": "a.jpg", "Name": "a.jpg", "Size": 5, "ModTime": "t"}
-        self.assertEqual(describe_entry(run, entry, 1), "A description.")
+        self.assertEqual(describe_entry(run, entry, 1), "Pictured: Joey. A description.")   # model left him out: added
         self.assertEqual(Describer.seen, ["FACE RECOGNITION: Joey is in this photo."])
         self.assertEqual(step.key, "gdrive,root_folder_id=X:|a.jpg|5|t")
 
@@ -276,10 +354,23 @@ class PromptAndSettings(unittest.TestCase):
     def test_hint_goes_after_the_shared_context_and_before_the_task(self):
         from describe_lib.describers import compose_prompt
         out = compose_prompt("RULES", "Describe it.", "WHO: Joey")
-        self.assertLess(out.index("RULES"), out.index("WHO: Joey"))
-        self.assertLess(out.index("WHO: Joey"), out.index("Describe it."))
+        self.assertLess(out.index("RULES"), out.index("Describe it."))
+        self.assertLess(out.index("Describe it."), out.index("WHO: Joey"))      # last: it outweighs "never name anyone"
+        self.assertTrue(out.endswith("WHO: Joey"))
         self.assertEqual(compose_prompt("", "Describe it.", ""), "Describe it.")     # unchanged without faces
-        self.assertEqual(compose_prompt("", "Describe it.", "WHO: Joey"), "WHO: Joey\n\nDescribe it.")
+        self.assertEqual(compose_prompt("", "Describe it.", "WHO: Joey"), "Describe it.\n\nWHO: Joey")
+
+    def test_local_server_is_not_labelled_openai(self):
+        from describe_lib.cli import parse_args
+        from describe_lib.describers import OpenAIDescriber
+        from describe_lib.settings import apply_settings
+        d = OpenAIDescriber("http://127.0.0.1:1/v1", "openbmb/MiniCPM-V-4.6-gguf:Q4_K_M", "p", 5, 512)
+        self.assertEqual(d.name, "llama-server")
+        self.assertEqual(d.label, "MiniCPM-V-4.6-gguf:Q4_K_M")
+        for word in ("local", "llama-server", "openai"):
+            args = parse_args(["--describer", word])
+            apply_settings(args, {}, Path(tempfile.mkdtemp()))
+            self.assertEqual(args.describer, "openai")        # all three mean the same server type
 
     def test_faces_folder_resolution(self):
         home = Path(tempfile.mkdtemp())
@@ -428,7 +519,9 @@ class EndToEnd(unittest.TestCase):
 
             def do_POST(self):
                 payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                prompts.append(payload["messages"][0]["content"][0]["text"])
+                content = payload["messages"][0]["content"]
+                if isinstance(content, list):                  # the image request (the rewrite step sends plain text)
+                    prompts.append(content[0]["text"])
                 self._send({"choices": [{"message": {"content": "A scene."}}]})
 
         root = Path(tempfile.mkdtemp())
@@ -467,8 +560,10 @@ class EndToEnd(unittest.TestCase):
         alone, pair = sorted(prompts, key=lambda t: "from left to right" in t)
         self.assertIn("Astro is in this photo.", alone)
         self.assertIn("from left to right: Astro, Camera.", pair)
-        self.assertTrue(pair.rstrip().endswith(prompts[0].rstrip().splitlines()[-1]))   # the usual task text still ends the prompt
-        self.assertEqual(len(json.loads(Path(FakeDrive.store).read_text())), 2)         # descriptions written
+        self.assertTrue(pair.rstrip().endswith("do not mention face recognition."))     # the names come last
+        written = json.loads(Path(FakeDrive.store).read_text())
+        self.assertEqual(sorted(written.values()), [            # short line, blank line, full text (short_layout = "top")
+            "Astro and Camera: a scene\n\nPictured: Astro, Camera. A scene.", "Astro: a scene\n\nPictured: Astro. A scene."])
         self.assertTrue(list((root / "work").glob("face_cache/*.npz")))                 # and the results remembered
 
 

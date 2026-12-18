@@ -5,13 +5,13 @@ import os
 import posixpath
 from typing import Optional
 
-from .config import DESCRIBED, ERROR, EXISTING, PROPOSED, REJECTED, RENAMED, SKIPPED
+from .config import DESCRIBED, ERROR, EXISTING, PROPOSED, REJECTED, RENAME_PENDING, RENAMED, SKIPPED
 from .state import Record, StateStore, rec_key
 
 
 def list_images(rclone, args) -> tuple:
     """(everything on the remote, just the images we care about, sorted)."""
-    listing = rclone.list_files(args.remote, args.recursive, metadata=(args.target == "description"))
+    listing = rclone.list_files(args.remote, args.recursive, metadata=(args.target in ("description", "both")))
     exts = {"." + e.strip().lower().lstrip(".") for e in args.ext.split(",") if e.strip()}
     entries = [
         e for e in listing
@@ -74,7 +74,12 @@ def make_plan(entries: list, state: StateStore, args, renamed_paths: set) -> tup
     for entry in entries:
         if only_keys is not None and rec_key(entry) not in only_keys:
             continue
-        if args.target == "description" and not args.overwrite_description \
+        unfinished = state.get(rec_key(entry))
+        if args.target == "both" and unfinished and unfinished.status in (DESCRIBED, PROPOSED) \
+                and RENAME_PENDING in unfinished.reason:
+            todo.append((entry, "rename-only", unfinished))   # description is already on Drive; just the rename is left
+            continue
+        if args.target in ("description", "both") and not args.overwrite_description \
                 and (entry.get("Metadata") or {}).get("description", "").strip():
             skipped_reasons["already has a Drive description"] = skipped_reasons.get("already has a Drive description", 0) + 1
             continue  # never overwrite text a person wrote

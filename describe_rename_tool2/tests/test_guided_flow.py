@@ -133,6 +133,32 @@ class GuidedFlow(unittest.TestCase):
         self.assertIn("notes.txt", left)               # not an image: untouched
         self.assertEqual(len(left), 6)
 
+    def test_both_target_end_to_end_writes_descriptions_and_renames(self):
+        code, _ = self.go("--yes", "--target", "both", tty=False)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.written(), 5)            # every image got its description ...
+        left = sorted(p.name for p in (self.root / FOLDER).iterdir())
+        self.assertFalse([n for n in left if n.startswith("IMG_")])    # ... and a new name
+        self.assertIn("notes.txt", left)
+        self.assertEqual(len(left), 6)
+        code, asked = self.go("--yes", "--target", "both", tty=False)  # run again: nothing left to do
+        self.assertEqual((code, asked), (0, 0))
+
+    def test_folder_event_reaches_the_description_and_the_file_name(self):
+        self.settings.write_text(self.settings.read_text() + 'event = "Australia family trip"\n')
+        code, _ = self.go("--yes", "--target", "both", tty=False)
+        self.assertEqual(code, 0)
+        left = sorted(p.name for p in (self.root / FOLDER).iterdir() if p.suffix == ".jpg")
+        self.assertEqual(len(left), 5)
+        self.assertTrue(all("australia-family-trip" in n for n in left), left)   # ... in every new file name
+        texts = list(json.loads((self.root / ".desc.json").read_text()).values())
+        self.assertTrue(all("Australia family trip" in t for t in texts), texts)  # ... and in every description
+
+    def test_event_from_the_command_line(self):
+        code, _ = self.go("--yes", "--target", "both", "--event", "Disneyland trip", tty=False)
+        self.assertEqual(code, 0)
+        self.assertTrue(all("disneyland-trip" in p.name for p in (self.root / FOLDER).iterdir() if p.suffix == ".jpg"))
+
 
 if __name__ == "__main__":
     unittest.main()

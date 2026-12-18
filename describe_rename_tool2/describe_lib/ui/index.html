@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo describer</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f4f5f7; --card:#fff; --ink:#131a2c; --ink2:#2a3347; --muted:#667085; --line:#e4e7ec; --field:#f7f8fa; --panel:#e9ecf2;
+  --brand:#2447d6; --brand-ink:#fff; --brand-soft:#e8edff; --lav:#e7e0fb; --lav-ink:#241d4a;
+  --ok:#16794c; --okbg:#e6f6ee; --warn:#9a4a12; --warnbg:#fdeee1; --dot:#e8742a; --bad:#c0261d; --badbg:#fdeceb; --chip:#eef1f6;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10131a; --card:#181d27; --ink:#eceff6; --ink2:#cdd3e1; --muted:#9aa4b8; --line:#2a3141; --field:#1e2430; --panel:#222937;
+        --brand:#6f8dff; --brand-ink:#0c1226; --brand-soft:#232c4d; --lav:#37325e; --lav-ink:#ece8ff;
+        --ok:#5ed39a; --okbg:#12301f; --warn:#f2b44d; --warnbg:#33260c; --dot:#f2994a; --bad:#ff8a80; --badbg:#3a1613; --chip:#252c39;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 24px}
+
+/* ---- top bar */
+.top{background:var(--card);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-height:56px;padding-top:8px;padding-bottom:8px}
+.brand{font-size:16px;font-weight:700;letter-spacing:-.01em;margin-right:14px}
+#tabs{display:flex;gap:4px}
+#tabs button{background:none;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:500;color:var(--ink2);cursor:pointer}
+#tabs button:hover{background:var(--chip)}
+#tabs button.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.grow{flex:1}
+.pill-chip{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:600;background:var(--chip);color:var(--muted)}
+.pill-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill-chip.ok{background:var(--okbg);color:var(--ok)} .pill-chip.warn{background:var(--warnbg);color:var(--warn)} .pill-chip.warn::before{background:var(--dot)}
+.pill-chip.bad{background:var(--badbg);color:var(--bad)}
+button.pill-chip{cursor:pointer}
+
+/* ---- page */
+main.wrap{padding-top:30px;padding-bottom:64px}
+.crumb{font-size:12px;font-weight:600;color:var(--muted)}
+h1.title{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.025em;margin:6px 0 4px}
+.sub{display:flex;flex-wrap:wrap;gap:2px 16px;margin:0 0 18px;font-size:13px;color:var(--muted)}
+.sub b{font-weight:600;color:var(--ink2)}
+
+/* ---- buttons, fields */
+.btn{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
+.btn:hover:not(:disabled){background:var(--field);border-color:color-mix(in srgb,var(--line) 70%,var(--ink2))}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--brand) 88%,#000);border-color:transparent}
+.btn.danger{color:var(--bad)} .btn:disabled{opacity:.5;cursor:not-allowed}
+button.link{background:none;border:0;padding:6px 2px;font:inherit;font-size:13px;font-weight:600;color:var(--brand);cursor:pointer}
+button.link.danger{color:var(--bad)} button.link:hover{text-decoration:underline} button.link.danger:hover{text-decoration:none;opacity:.8}
+input[type=text],input[type=number],select,textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit;font-size:14px}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 20%,transparent)}
+input:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
+textarea.mono{min-height:360px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+
+/* ---- review */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:14px;align-items:center}
+.rcard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.rbody{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;padding:18px}
+.shot{position:relative;height:340px;border-radius:10px;overflow:hidden;background:var(--panel);display:flex;align-items:center;justify-content:center}
+.shot img{width:100%;height:100%;object-fit:contain;display:block;transition:opacity .15s,filter .15s}
+.shot.off img{opacity:.28;filter:grayscale(1)}
+.shot .tag{position:absolute;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(17,24,39,.68);color:#fff;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shot .tl{top:10px;left:10px} .shot .bl{bottom:10px;left:10px}
+.shot .left-out{top:50%;left:50%;transform:translate(-50%,-50%);font-size:13px;padding:5px 14px}
+.nopreview{padding:20px;text-align:center;font-size:13px;color:var(--muted)}
+.details{display:flex;flex-direction:column;min-width:0}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}
+.dhead h2{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center}
+.badge{margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:11.5px;font-weight:600}
+.incl{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.incl input{width:16px;height:16px;margin:0;accent-color:var(--brand)}
+.help{margin-top:6px;min-height:18px;font-size:12px;color:var(--muted);word-break:break-all}
+.help strong{font-weight:600;color:var(--ink2)}
+.dl{margin:12px 0 6px;font-size:13px;font-weight:600}
+textarea.area{flex:1;min-height:170px;resize:none;line-height:1.55}
+.dmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px;margin-top:4px;font-size:12px;color:var(--muted)}
+.dmeta .warn{color:var(--bad);font-weight:600}
+.rfoot{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:12px 18px;border-top:1px solid var(--line)}
+.rfoot .mid{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.rfoot .mid button.link{font-size:12.5px;color:var(--bad)}
+.side{position:relative;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.nav{display:grid;place-items:center;width:54px;height:54px;border:0;border-radius:50%;background:var(--lav);color:var(--lav-ink);cursor:pointer;transition:background .15s,opacity .15s}
+.nav:hover:not(:disabled){background:color-mix(in srgb,var(--lav) 78%,var(--brand))}
+.nav:disabled{opacity:.4;cursor:not-allowed}
+.nav.prev{position:absolute;top:calc(50% + 42px);width:36px;height:36px;background:var(--card);border:1px solid var(--line)}
+.nav.prev svg{transform:scaleX(-1)}
+
+/* ---- cards and forms (start, setup, people, files) */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:18px}
+.card h2{font-size:16px;font-weight:700;margin:0 0 4px} .card p.hint{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+label.f{display:block;margin:12px 0 0;font-size:13px;font-weight:500;color:var(--muted)}
+label.f>input,label.f>select{margin-top:4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer} .opt input{margin-top:4px;accent-color:var(--brand)}
+.opt small{display:block;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.msg{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:13.5px}
+.msg.ok{background:var(--okbg);color:var(--ok)} .msg.bad{background:var(--badbg);color:var(--bad)} .msg.warn{background:var(--warnbg);color:var(--warn)}
+.bar-track{height:8px;background:var(--chip);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+.bar-track>div{height:100%;background:var(--brand);transition:width .3s}
+.muted{color:var(--muted)} .small{font-size:13px}
+.items{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:440px;background:var(--card);margin-bottom:18px}
+.item{display:grid;grid-template-columns:24px 1fr;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start}
+.item:last-child{border-bottom:0} .item .ic{text-align:center}
+.item .st-renamed,.item .st-described{color:var(--ok)} .item .st-error{color:var(--bad)} .item .st-proposed{color:var(--muted)}
+.item .orig{color:var(--muted);font-size:12.5px;word-break:break-all} .item .new{font-weight:600;word-break:break-all}
+.folderCard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.folderCard .top2{display:flex;justify-content:space-between;align-items:center}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.thumbs div{position:relative;width:54px;height:54px}
+.thumbs img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.thumbs button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--bad);color:#fff;font-size:12px;line-height:20px;padding:0;cursor:pointer;display:none}
+.thumbs div:hover button{display:block}
+.crops{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.crops div{position:relative;width:84px;height:84px}
+.crops img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--field)}
+.crops button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--bad);color:#fff;font-size:12px;line-height:20px;padding:0;cursor:pointer;display:none}
+.crops div:hover button,.crops div:focus-within button{display:block}
+.found{margin-bottom:14px}
+.found .namerow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.found .namerow input{flex:1 1 180px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{background:var(--chip);border-radius:999px;padding:3px 11px;font-size:13px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 18px;margin-top:10px;font-size:12px;color:var(--muted)}
+.foot details{flex:1 1 320px;min-width:0} .foot summary{cursor:pointer;width:fit-content;list-style:none}
+.foot summary::-webkit-details-marker{display:none}
+.foot summary::before{content:"\203A";display:inline-block;width:12px;transition:transform .15s}
+.foot details[open] summary::before{transform:rotate(90deg)}
+.status{flex:0 1 auto;text-align:right} .status .bad{color:var(--bad)} .status .sep{margin:0 6px}
+pre.log{max-height:260px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;white-space:pre-wrap;color:var(--ink2)}
+a{color:var(--brand)}
+
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  h1.title{font-size:28px}
+  .stage{grid-template-columns:1fr;gap:10px}
+  .rbody{grid-template-columns:1fr;gap:16px;padding:14px}
+  .shot{height:260px}
+  .side{order:2;gap:12px;padding-bottom:4px}
+  .nav.prev{position:static;order:-1}
+  .row{grid-template-columns:1fr}
+  .rfoot .mid{margin-left:0;width:100%;order:3}
+  .rfoot .btn{flex:1 1 auto}
+  .status{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+  <strong class="brand">Photo describer</strong>
+  <nav id="tabs" aria-label="Sections"></nav>
+  <span class="grow"></span>
+  <span id="drive"></span>
+  <button class="btn" id="quit" title="Stop the program that runs this page">Quit</button>
+</div></header>
+<main class="wrap" id="main"></main>
+
+<script>
+"use strict";
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+async function api(path, opts = {}) {
+  const res = await fetch("/api/" + path, {
+    ...opts, headers: {"X-Token": TOKEN, "Content-Type": "application/json", ...(opts.headers || {})},
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+const post = (path, body) => api(path, {method: "POST", body: JSON.stringify(body || {})});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const baseName = p => String(p || "").split("/").pop();
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+const ICON_NEXT = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.55.83l10-6.5a1 1 0 0 0 0-1.66l-10-6.5A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>';
+const icon = svg => { const s = h("span", {style: "display:grid;place-items:center"}); s.innerHTML = svg; return s; };
+
+// ------------------------------------------------------------------ state
+const fresh = () => ({running: false, started: false, phase: "describe", folder: null, plan: null, progress: null, items: [], index: {},
+  ask: null, rejected: new Set(), draft: {}, i: 0, written: 0, summaries: [], errors: [], logs: [], exit: null, authExpired: false,
+  kind: null, x: null});   // kind "extract" = a Find people scan; x = its folder / done events
+const S = {tab: "run", cfg: null, check: null, form: null, run: fresh(), cursor: 0, runId: 0, polling: false, logOpen: false, rv: null, rvShown: null,
+           startForm: {mode: "review", redo: false, folders: null}, faces: null, files: null, msgs: {}, login: null,
+           find: {data: null, limit: 0, reset: false, names: {}, launched: false, kind: "ok"},
+           reconnect: {running: false, lines: [], code: null, started: false}};
+
+const TARGETS = [
+  ["both", "Write the description AND rename the file", "The file name becomes who is in it + the event, e.g. leena-prashant-cutting-cake-founders-day.jpg. The full text goes into Drive's Description box."],
+  ["description", "Only write the description", "File names stay as they are."],
+  ["name", "Only rename the files", "Nothing is written into the Description box."],
+];
+const STYLES = [
+  ["slim", "Short: names + a few-word key point + event"], ["full", "Longer key point"], ["names", "Only names + event (fastest)"],
+];
+
+// ------------------------------------------------------------------ events from the running tool
+function applyEvent(ev) {
+  const r = S.run;
+  r.started = true;
+  switch (ev.kind) {
+    case "folder": r.folder = ev; r.items = []; r.index = {}; r.plan = null; r.phase = "describe"; break;
+    case "plan": r.plan = ev; r.items = []; r.index = {}; r.phase = "describe"; break;
+    case "progress": r.progress = ev; break;
+    case "item": {
+      if (ev.phase === "write") r.phase = "write";
+      const i = r.index[ev.key];
+      if (i === undefined) { r.index[ev.key] = r.items.length; r.items.push(ev); } else r.items[i] = {...r.items[i], ...ev};
+      break;
+    }
+    case "ask":
+      r.ask = ev; r.rejected = new Set(); r.i = 0; r.phase = "review";
+      r.draft = Object.fromEntries(ev.items.map(it => [it.key, {short: it.short || "", description: it.description || ""}]));
+      break;
+    case "written": r.written += Object.entries(ev.counts || {}).filter(([k]) => k !== "error").reduce((a, [, n]) => a + n, 0); break;
+    case "summary": r.summaries.push(ev); break;
+    case "error": r.errors.push(ev.message); break;
+    case "auth_expired": r.authExpired = true; S.login = {ok: false, expired: true, text: "Google login expired - reconnect it"}; renderChips(); break;
+    case "log": r.logs.push(ev.line); if (r.logs.length > 600) r.logs.shift(); break;
+    case "x_start": r.kind = "extract"; r.x = {folders: ev.folders, folder: null, done: null}; break;
+    case "x_folder": r.kind = "extract"; r.x = r.x || {}; r.x.folder = ev; break;
+    case "x_done": r.kind = "extract"; r.x = r.x || {}; r.x.done = ev; break;
+    case "exit": r.exit = ev.code; r.running = false; if (r.kind === "extract") S.find.launched = false; break;
+  }
+}
+async function poll() {
+  if (S.polling) return;
+  S.polling = true;
+  try {
+    for (;;) {
+      const r = await api(`events?since=${S.cursor}&run=${S.runId}`);
+      if (r.run !== S.runId) { S.runId = r.run; S.run = fresh(); S.run.kind = S.find.launched ? "extract" : null; S.cursor = 0; }
+      const was = S.run.running;
+      r.events.forEach(applyEvent);
+      S.cursor = r.next;
+      S.run.running = r.running;
+      if (S.run.kind === "extract" && r.events.some(e => e.kind === "x_done" || e.kind === "exit")) await loadFind();   // the people it found
+      // Redraw only when something changed: a redraw while the review is open would wipe what is being typed.
+      if ((S.tab === "run" || S.tab === "find") && (r.events.length || was !== r.running)) renderTab();
+      if (!r.running && !S.run.ask) break;
+      await sleep(600);
+    }
+  } catch (e) { S.run.errors.push(String(e.message || e)); }
+  finally { S.polling = false; renderTab(); }
+}
+
+// ------------------------------------------------------------------ top bar, tabs, status line
+function renderChips() {
+  const c = S.check, box = $("#drive");
+  box.replaceChildren();
+  if (c) {
+    const expired = S.login && S.login.expired;
+    const ok = !expired && c.rclone.drive_ok;
+    const el = h(ok ? "span" : "button", {class: "pill-chip " + (ok ? "ok" : expired ? "bad" : "warn"), title: ok ? "" : "Open Setup to connect Google Drive",
+      onclick: ok ? null : () => go("setup")}, expired ? "Drive login expired" : ok ? "Drive connected" : "Drive not connected");
+    box.append(el);
+  } else box.append(h("span", {class: "pill-chip"}, "Checking …"));
+  const st = $("#status");
+  if (st) st.replaceChildren(...statusNodes());
+}
+function statusNodes() {
+  const c = S.check;
+  if (!c) return ["Checking …"];
+  const f = c.faces, n = f.people || 0;
+  const parts = [[c.rclone.ok ? "rclone ready" : "rclone missing", c.rclone.ok],
+    [c.model.ok ? "AI model ready" : "AI model not running", c.model.ok],
+    [f.ok ? "Faces: " + plural(n, "person", "people") : "Faces: not set up", f.ok]];
+  const out = [];
+  parts.forEach(([text, ok], i) => { if (i) out.push(h("span", {class: "sep"}, "·")); out.push(h("span", {class: ok ? "" : "bad", title: i === 2 ? "Python in use: " + (c.python || "?") : ""}, text)); });
+  return out;
+}
+const TABS = [["run", "Run"], ["setup", "Setup"], ["find", "Find people"], ["people", "People"], ["files", "Files"]];
+function renderTabs() {
+  const nav = $("#tabs"); nav.replaceChildren();
+  for (const [id, label] of TABS) nav.append(h("button", {class: id === S.tab ? "on" : "", "aria-current": id === S.tab ? "page" : null, onclick: () => go(id)}, label));
+}
+async function go(tab) {
+  S.tab = tab; renderTabs();
+  if (tab === "setup") S.form = null;
+  if (tab === "people") await loadFaces();
+  if (tab === "find") await loadFind();
+  if (tab === "files") await loadFiles();
+  renderTab();
+}
+function renderTab() {
+  const main = $("#main");
+  const label = S.tab === "run" && S.run.ask ? "Review" : TABS.find(t => t[0] === S.tab)[1];
+  document.title = "Photo describer · " + label;
+  if (S.tab === "run") renderRun(main);
+  else if (S.tab === "setup") renderSetup(main);
+  else if (S.tab === "find") renderFind(main);
+  else if (S.tab === "people") renderPeople(main);
+  else renderFiles(main);
+}
+const put = (el, ...kids) => el.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
+function note(kind, text) { return text ? h("div", {class: "msg " + kind}, text) : null; }
+function head(crumb, title, sub) {
+  return [crumb ? h("div", {class: "crumb"}, crumb) : null, h("h1", {class: "title"}, title),
+          sub && sub.length ? h("p", {class: "sub"}, sub) : h("p", {class: "sub"})];
+}
+
+// ------------------------------------------------------------------ RUN
+const ICON = {proposed: "○", renamed: "✓", described: "✓", error: "✗", skipped: "–", rejected: "–"};
+const folderLabel = r => r.folder ? r.folder.label.replace(/\s+/g, " ") : "";
+function batchSub(r) {
+  const plan = r.plan, ev = r.folder && r.folder.event;
+  return [ev ? h("b", {}, ev) : null,
+    plan ? h("span", {}, plan.todo + " in this batch" + (plan.later ? ` · ${plan.later} more after that` : "") + (plan.first && plan.skipped ? ` · ${plan.skipped} already done` : "")) : null];
+}
+function renderRun(main) {
+  const r = S.run, a = document.activeElement;
+  // Never rebuild the review while someone is typing in it.
+  if (r.ask && r.ask === S.rvShown && main.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+  const frag = [];
+  if (r.authExpired || (S.login && S.login.expired && !r.running)) frag.push(reconnectCard());
+  if (r.kind === "extract" && r.started) frag.push(extractNotice(r), ...(r.running ? [] : startForm()));
+  else if (r.ask) frag.push(...reviewPage(r));
+  else if (r.started && r.running) frag.push(...progressPage(r));
+  else if (r.started) frag.push(...donePage(r), ...startForm());
+  else frag.push(...head(null, "Start a run", [h("span", {}, "Pick the Drive folders to work on and how careful to be.")]), ...startForm());
+  frag.push(footRow(r));
+  put(main, frag);
+}
+function footRow(r) {
+  const log = r.logs.length ? h("details", {open: S.logOpen, ontoggle: e => { S.logOpen = e.target.open; }},
+    h("summary", {}, "Show details (log)"), h("pre", {class: "log"}, r.logs.join("\n"))) : h("span");
+  return h("div", {class: "foot"}, log, h("div", {class: "status", id: "status"}, statusNodes()));
+}
+
+function startForm() {
+  const cfg = S.cfg, folders = (cfg && cfg.folders) || [];
+  if (!S.startForm.folders) S.startForm.folders = new Set(folders.map(f => f.id));
+  const sf = S.startForm;
+  return [h("div", {class: "card"},
+    h("h2", {}, "What do you want to do?"),
+    h("p", {class: "hint"}, folders.length ? "Pick the Drive folders to work on." : "No folder yet - add one on the Setup tab first."),
+    folders.map(f => h("label", {class: "opt"},
+      h("input", {type: "checkbox", checked: sf.folders.has(f.id), onchange: e => e.target.checked ? sf.folders.add(f.id) : sf.folders.delete(f.id)}),
+      h("span", {}, f.name || f.id, f.event ? h("small", {}, "Event: " + f.event) : null))),
+    h("h2", {style: "margin-top:18px"}, "How careful?"),
+    [["review", "Show me each batch first, then I approve (recommended)", "You see every photo, can edit its name and description, and can leave any out."],
+     ["auto", "Just do everything, no questions", "Writes straight away, batch after batch."],
+     ["preview", "Practice run - show what it would do, change nothing", ""]].map(([v, t, s]) =>
+      h("label", {class: "opt"}, h("input", {type: "radio", name: "mode", checked: sf.mode === v, onchange: () => sf.mode = v}),
+        h("span", {}, t, s ? h("small", {}, s) : null))),
+    h("label", {class: "opt"}, h("input", {type: "checkbox", checked: sf.redo, onchange: e => sf.redo = e.target.checked}),
+      h("span", {}, "Redo photos that were already done", h("small", {}, "Use this once after changing the event or style."))),
+    h("div", {class: "actions"},
+      h("button", {class: "btn primary", disabled: !folders.length || !sf.folders.size, onclick: startRun}, "Start"),
+      S.check && !S.check.model.ok ? h("span", {class: "muted small"}, "The AI model is not running yet - start it first.") : null),
+    note("bad", S.msgs.run))];
+}
+async function startRun() {
+  S.msgs.run = "";
+  const sf = S.startForm;
+  try {
+    S.run = fresh(); S.cursor = 0;
+    await post("run", {mode: sf.mode, redo: sf.redo, folders: [...sf.folders]});
+    S.run.started = true; S.run.running = true;
+    poll();
+  } catch (e) { S.msgs.run = e.message; S.run.started = false; }
+  renderTab();
+}
+
+function progressPage(r) {
+  const p = r.progress, pct = p && p.total ? Math.round(100 * p.done / p.total) : 0;
+  const practice = r.folder && r.folder.mode === "preview";
+  const title = practice ? "Practice run" : r.phase === "write" ? "Writing to Drive" : "Describing photos";
+  const multi = r.folder && r.folder.total > 1 ? ` (${r.folder.index}/${r.folder.total})` : "";
+  return [...head(folderLabel(r) + multi, title, batchSub(r)),
+    h("div", {class: "card"},
+      h("div", {class: "bar-track"}, h("div", {style: `width:${pct}%`})),
+      h("div", {class: "small muted"}, p ? `${p.done}/${p.total}  ${p.msg || ""}` : "getting ready …"),
+      r.written ? h("div", {class: "small", style: "margin-top:8px;color:var(--ok)"}, `✓ ${r.written} written so far`) : null,
+      h("div", {class: "actions"}, h("button", {class: "btn danger", onclick: () => post("stop")}, "Stop"))),
+    r.items.length ? itemsList(r) : null,
+    r.errors.length ? h("div", {class: "msg bad"}, r.errors.slice(-5).map(e => h("div", {}, e))) : null];
+}
+function donePage(r) {
+  const last = r.summaries[r.summaries.length - 1];
+  const bad = last && (last.errors || last.stopped);
+  const ev = r.folder && r.folder.event;
+  const out = [...head(folderLabel(r), last ? (bad ? "Finished with problems" : "Finished") : "Stopped", ev ? [h("b", {}, ev)] : [])];
+  for (const sm of r.summaries) out.push(h("div", {class: "card"}, h("h2", {}, (sm.errors || sm.stopped ? "! " : "✓ ") + sm.result),
+    sm.stopped ? h("p", {class: "hint"}, sm.stopped) : null,
+    sm.left ? h("p", {class: "hint"}, `${sm.left} more photo(s) still to do - press Start again to continue.`) : null,
+    sm.skipped ? h("p", {class: "hint"}, "Skipped: " + (typeof sm.skipped === "string" ? sm.skipped : Object.entries(sm.skipped).map(([k, v]) => `${v} (${k})`).join(", "))) : null,
+    h("p", {class: "hint small"}, "Full list: " + sm.manifest)));
+  if (r.items.length) out.push(itemsList(r));
+  if (r.errors.length) out.push(h("div", {class: "msg bad"}, r.errors.slice(-5).map(e => h("div", {}, e))));
+  if (r.exit != null && r.exit !== 0 && !r.summaries.length && !r.errors.length)
+    out.push(h("div", {class: "msg bad"}, "It stopped early (code " + r.exit + "). Open the log below to see why."));
+  return out;
+}
+function itemsList(r) {
+  const box = h("div", {class: "items"});
+  for (const it of r.items) {
+    box.append(h("div", {class: "item"},
+      h("span", {class: "ic st-" + it.status, title: it.status}, ICON[it.status] || "?"),
+      h("div", {title: it.description || ""},
+        h("div", {class: "orig"}, it.original),
+        h("div", {class: "new"}, it.new_name ? "→ " + it.new_name : (["error", "skipped", "rejected"].includes(it.status) ? (it.reason || it.status) : (it.short || it.description || it.reason || ""))),
+        it.new_name && it.short ? h("div", {class: "small muted"}, it.short) : null,
+        it.status === "error" || it.status === "skipped" ? h("div", {class: "small muted"}, it.reason) : null)));
+  }
+  return box;
+}
+
+// ---- the review: one photo at a time, with its title and description editable
+function reviewPage(r) {
+  const ask = r.ask;
+  S.rvShown = ask;
+  const host = h("div", {class: "rcard"}), side = h("div", {class: "side"});
+  S.rv = {host, side};
+  drawReview(r);
+  const plan = r.plan, ev = r.folder && r.folder.event;
+  const sub = [ev ? h("b", {}, ev) : null, h("span", {}, ask.items.length + " in this batch" + (plan && plan.later ? ` · ${plan.later} more after that` : ""))];
+  const multi = r.folder && r.folder.total > 1 ? ` (${r.folder.index}/${r.folder.total})` : "";
+  return [...head(folderLabel(r) + multi, "Review", sub), h("div", {class: "stage"}, host, side)];
+}
+let nameTimer = null, nameSeq = 0;
+function drawReview(r, focus) {
+  const {host, side} = S.rv, ask = r.ask, items = ask.items, N = items.length;
+  const it = items[r.i], d = r.draft[it.key], off = r.rejected.has(it.key);
+  const needsText = ask.target !== "name";                         // the description is written to Drive
+  const ui = {};
+  const edited = () => d.short !== it.short || d.description !== it.description;
+  const stats = () => {
+    let inc = 0, changed = 0, bad = 0, firstBad = -1;
+    items.forEach((x, i) => {
+      if (r.rejected.has(x.key)) return;
+      const dd = r.draft[x.key]; inc++;
+      if (dd.short !== x.short || dd.description !== x.description) changed++;
+      if (needsText && !dd.description.trim()) { bad++; if (firstBad < 0) firstBad = i; }
+    });
+    return {inc, changed, bad, firstBad, out: N - inc};
+  };
+  const noPreview = () => h("div", {class: "nopreview"}, "No preview available for this photo");
+
+  // left: the photo
+  const shot = h("div", {class: "shot" + (off ? " off" : "")},
+    it.thumb ? h("img", {src: `/api/preview?id=${encodeURIComponent(it.thumb)}&t=${encodeURIComponent(TOKEN)}`, alt: "Preview of " + baseName(it.original),
+      onerror: e => e.target.replaceWith(noPreview())}) : noPreview(),
+    h("span", {class: "tag tl"}, `${r.i + 1} of ${N}`),
+    h("span", {class: "tag bl", title: it.original}, baseName(it.original)),
+    off ? h("span", {class: "tag left-out"}, "Left out") : null);
+
+  // right: details
+  ui.badge = h("span", {class: "badge", hidden: !edited()}, "Edited");
+  const title = h("input", {type: "text", class: "fld", id: "rv-title", value: d.short, disabled: off, maxlength: 200, autocomplete: "off",
+    "aria-label": ask.target === "description" ? "Short line" : "File name words",
+    placeholder: needsText && ask.target !== "both" ? "Short line (optional)" : "Built from the description if left empty",
+    oninput: e => { d.short = e.target.value; touch(); }});
+  ui.file = ask.target === "description" ? null : h("div", {class: "help", "aria-live": "polite"});
+  const area = h("textarea", {class: "fld area", id: "rv-desc", value: d.description, disabled: off, maxlength: ask.max_chars, "aria-label": "Description",
+    oninput: e => { d.description = e.target.value; touch(); }});
+  ui.count = h("span", {});
+  ui.warn = h("span", {class: "warn", hidden: true}, "Add a description, or leave this photo out.");
+  ui.reset = h("button", {class: "link", hidden: true, onclick: () => { d.short = it.short; d.description = it.description; drawReview(r, "rv-title"); }}, "Undo my edits");
+  const incl = h("input", {type: "checkbox", id: "rv-incl", checked: !off, onchange: e => {
+    e.target.checked ? r.rejected.delete(it.key) : r.rejected.add(it.key); drawReview(r, "rv-incl"); }});
+  const details = h("div", {class: "details"},
+    h("div", {class: "dhead"}, h("h2", {}, "Photo details", ui.badge), h("label", {class: "incl"}, incl, "Include photo")),
+    title, ui.file,
+    h("label", {class: "dl", for: "rv-desc"}, "Description"),
+    area,
+    h("div", {class: "dmeta"}, h("span", {}, ui.warn, ui.reset), ui.count),
+    ask.target === "name" ? h("div", {class: "help"}, "Descriptions are not written to Drive in this mode; the text only builds the file name when the box above is empty.") : null);
+
+  // bottom: actions
+  ui.sum = h("div", {class: "mid"});
+  ui.write = h("button", {class: "btn primary", onclick: () => send(r, "y")});
+  ui.all = h("button", {class: "btn", title: "Write this batch with your edits, and every batch after it without asking again", onclick: () => send(r, "a")}, "Write all without review");
+  const foot = h("div", {class: "rfoot"}, h("button", {class: "link danger", onclick: () => stopHere(r, stats().changed)}, "Stop here"), ui.sum, ui.all, ui.write);
+
+  function touch() {
+    ui.badge.hidden = ui.reset.hidden = !edited();
+    ui.count.textContent = `${d.description.length} / ${ask.max_chars}`;
+    ui.warn.hidden = !(needsText && !off && !d.description.trim());
+    syncFooter();
+    syncName();
+  }
+  function syncFooter() {
+    const s = stats();
+    ui.write.textContent = "Write " + plural(s.inc, "photo");
+    ui.write.disabled = ui.all.disabled = s.inc < 1 || s.bad > 0;
+    const bits = [];
+    if (s.changed) bits.push(`${s.changed} edited`);
+    if (s.out) bits.push(`${s.out} left out`);
+    ui.sum.replaceChildren(s.bad ? h("button", {class: "link", onclick: () => { r.i = s.firstBad; drawReview(r, "rv-desc"); }}, `Photo ${s.firstBad + 1} needs a description`) : bits.join(" · "));
+  }
+  function syncName() {
+    if (!ui.file) return;
+    if (off) { ui.file.replaceChildren("This photo will not be changed."); return; }
+    const show = name => ui.file.replaceChildren(...(name ? ["File name: ", h("strong", {}, name)] : ["No file name yet - add a title or a description."]));
+    if (!edited()) { show(it.new_name); return; }
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(async () => {
+      const seq = ++nameSeq;
+      try {
+        const res = await post("name_preview", {original: it.original, short: d.short, description: d.description});
+        if (seq === nameSeq && ui.file.isConnected) show(res.name);
+      } catch (e) {}
+    }, 280);
+  }
+
+  host.replaceChildren(h("div", {class: "rbody"}, shot, details), foot);
+  side.replaceChildren(
+    h("button", {class: "nav", "aria-label": "Next photo", title: "Next photo", disabled: r.i >= N - 1, onclick: () => step(r, 1)}, icon(ICON_NEXT)),
+    h("button", {class: "nav prev", "aria-label": "Previous photo", title: "Previous photo", hidden: r.i < 1, onclick: () => step(r, -1)}, icon(ICON_NEXT)));
+  ui.count.textContent = `${d.description.length} / ${ask.max_chars}`;
+  ui.warn.hidden = !(needsText && !off && !d.description.trim());
+  ui.reset.hidden = !edited();
+  syncFooter(); syncName();
+  if (focus) { const el = host.querySelector("#" + focus); if (el) el.focus(); }
+}
+function step(r, by) {
+  const n = Math.max(0, Math.min(r.ask.items.length - 1, r.i + by));
+  if (n !== r.i) { r.i = n; drawReview(r); }
+}
+async function send(r, answer) {
+  const items = r.ask.items, reject = [...r.rejected], edits = {};
+  for (const it of items) {
+    const d = r.draft[it.key];
+    if (!r.rejected.has(it.key) && (d.short !== it.short || d.description !== it.description)) edits[it.key] = {short: d.short, description: d.description};
+  }
+  r.ask = null; r.phase = "write"; renderTab();
+  try { await post("answer", {answer, reject, edits}); } catch (e) { r.errors.push(e.message); }
+  poll();
+}
+async function stopHere(r, changed) {
+  if (changed && !confirm(`Stop here? Your edits to ${plural(changed, "photo")} will be lost. Nothing is written, and these photos come up again next time.`)) return;
+  r.ask = null; renderTab();
+  try { await post("answer", {answer: "n"}); } catch (e) {}
+  poll();
+}
+document.addEventListener("keydown", e => {            // arrow keys move between photos, but never while typing
+  const r = S.run;
+  if (S.tab !== "run" || !r.ask || !S.rv || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "checkbox") return;
+  if (e.key === "ArrowRight") { step(r, 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { step(r, -1); e.preventDefault(); }
+});
+
+// ------------------------------------------------------------------ SETUP
+function buildForm() {
+  const cfg = S.cfg, d = cfg.defaults, s = cfg.settings;
+  const val = k => (k in s ? s[k] : d[k]);
+  S.form = {
+    settings: {target: val("target"), batch_size: val("batch_size"), short_style: val("short_style"), recursive: val("recursive"),
+               api_url: val("api_url"), model: s.model || "", temperature: val("temperature"), drive_remote: s.drive_remote || ""},
+    folders: cfg.folders.map(f => ({id: f.id || "", name: f.name || "", event: f.event || "", note: f.note || "",
+                                    extra_context: f.extra_context || "", remote: f.remote || "", recursive: !!f.recursive})),
+  };
+}
+function field(label, obj, key, opts = {}) {
+  const input = h("input", {type: opts.type || "text", value: obj[key] ?? "", placeholder: opts.placeholder || "", step: opts.step, min: opts.min, max: opts.max, list: opts.list,
+    oninput: e => obj[key] = opts.type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value});
+  return h("label", {class: "f"}, label, input, opts.help ? h("div", {class: "small muted"}, opts.help) : null);
+}
+function renderSetup(main) {
+  if (!S.cfg) { main.replaceChildren(h("p", {}, "Loading …")); return; }
+  if (!S.form) buildForm();
+  const f = S.form, c = S.check;
+  const folderCards = f.folders.map((fo, i) => h("div", {class: "folderCard"},
+    h("div", {class: "top2"}, h("strong", {}, fo.name || `Folder ${i + 1}`),
+      h("button", {class: "btn danger", onclick: () => { f.folders.splice(i, 1); renderTab(); }}, "Remove")),
+    h("div", {class: "row"}, field("Drive folder link or ID", fo, "id", {placeholder: "https://drive.google.com/drive/folders/…"}), field("Name (just for you)", fo, "name")),
+    field("Event - where or what occasion these photos are", fo, "event", {placeholder: "Board meeting, Founders day in Pune, Australia family trip",
+      help: "Keep it short. It goes into the file name and the description; the AI never makes things up around it."}),
+    h("div", {class: "row"}, field("Extra facts about these photos (optional)", fo, "note", {placeholder: "Taken in Pune, October 2024"}),
+      field("Extra facts file (optional)", fo, "extra_context", {placeholder: "context-extra.md", help: "A text file next to settings.toml - edit it on the Files tab."}))));
+  put(main,
+    ...head(null, "Setup", [h("span", {}, "Folders, what happens to each photo, and the connections.")]),
+    h("div", {class: "card"}, h("h2", {}, "Your Google Drive folders"),
+      h("p", {class: "hint"}, "Open a folder in Google Drive, copy its link from the address bar and paste it here."),
+      folderCards, h("button", {class: "btn", onclick: () => { f.folders.push({id: "", name: "", event: "", note: "", extra_context: "", remote: "", recursive: false}); renderTab(); }}, "+ Add a folder")),
+    h("div", {class: "card"}, h("h2", {}, "What should happen to each photo?"),
+      TARGETS.map(([v, t, sub]) => h("label", {class: "opt"}, h("input", {type: "radio", name: "target", checked: f.settings.target === v, onchange: () => f.settings.target = v}), h("span", {}, t, h("small", {}, sub)))),
+      h("div", {class: "row"},
+        h("label", {class: "f"}, "How much goes into the name / short line",
+          h("select", {onchange: e => f.settings.short_style = e.target.value}, STYLES.map(([v, t]) => h("option", {value: v, selected: f.settings.short_style === v}, t)))),
+        field("Photos per batch", f.settings, "batch_size", {type: "number", min: 1, max: 100, help: "You approve one batch at a time."})),
+      h("label", {class: "opt"}, h("input", {type: "checkbox", checked: !!f.settings.recursive, onchange: e => f.settings.recursive = e.target.checked}), h("span", {}, "Also look inside sub-folders"))),
+    h("div", {class: "card"}, h("h2", {}, "Connections"),
+      h("div", {class: "row"},
+        h("label", {class: "f"}, "Google Drive (from rclone)",
+          h("select", {onchange: e => f.settings.drive_remote = e.target.value},
+            h("option", {value: ""}, "automatic"), ((c && c.rclone.remotes) || []).map(r => h("option", {value: r, selected: f.settings.drive_remote === r}, r)))),
+        field("AI model address", f.settings, "api_url", {help: "Where llama-server is listening."})),
+      h("div", {class: "row"},
+        field("AI model name (leave empty to use the one that is loaded)", f.settings, "model", {list: "models"}),
+        field("Creativity (0 = most literal, recommended 0.2)", f.settings, "temperature", {type: "number", step: 0.1, min: 0, max: 2})),
+      h("datalist", {id: "models"}, ((c && c.model.models) || []).map(m => h("option", {value: m}))),
+      h("div", {class: "actions"}, h("button", {class: "btn", onclick: () => refreshCheck()}, "Test connections"),
+        h("button", {class: "btn", onclick: startReconnect, disabled: S.reconnect.running}, "Reconnect Google Drive"),
+        h("span", {class: "muted small"}, c ? [c.rclone.text, c.model.text, S.login ? S.login.text : ""].filter(Boolean).join(" · ") : "")),
+      S.reconnect.started ? reconnectCard("Sign in with Google in the window that opens, then press Allow.") : null),
+    h("div", {class: "actions"}, h("button", {class: "btn primary", onclick: saveSetup}, "Save"), h("span", {class: "muted small"}, "Saved to " + S.cfg.config_path)),
+    note(S.msgs.setupKind || "ok", S.msgs.setup));
+}
+async function saveSetup() {
+  try {
+    await post("save", S.form);
+    S.msgs.setup = "Saved ✓  (the previous version was kept as settings.toml.bak)"; S.msgs.setupKind = "ok";
+    S.cfg = await api("state"); S.form = null; S.startForm.folders = null;
+    refreshCheck(true);
+  } catch (e) { S.msgs.setup = e.message; S.msgs.setupKind = "bad"; }
+  renderTab();
+}
+async function refreshCheck(silent) {
+  try { S.check = await api("check"); } catch (e) { S.check = null; }
+  renderChips(); if (!silent || S.tab === "setup") renderTab();
+  testLogin();
+}
+async function testLogin() {
+  if (S.run.running) return;
+  try { S.login = await api("login_test"); } catch (e) { S.login = null; }
+  renderChips(); if (S.tab === "run" || S.tab === "setup") renderTab();
+}
+// ---- reconnecting Google (rclone opens the sign-in page itself)
+const URL_RE = /(https?:\/\/[^\s]+)/;
+function reconnectCard(why) {
+  const rc = S.reconnect;
+  return h("div", {class: "card", style: "border-color:var(--bad)"},
+    h("h2", {}, why ? "Reconnect Google Drive" : "Google Drive login expired"),
+    h("p", {class: "hint"}, why || "Google stopped accepting the saved login. Nothing was lost: press the button, sign in with Google in the window that opens and press Allow. Then run again."),
+    h("div", {class: "actions"},
+      h("button", {class: "btn primary", disabled: rc.running, onclick: startReconnect}, rc.running ? "Waiting for Google …" : "Reconnect Google Drive"),
+      rc.started && !rc.running && rc.code === 0 ? h("span", {class: "small", style: "color:var(--ok)"}, "✓ Reconnected") : null),
+    rc.lines.length ? h("pre", {class: "log"}, rc.lines.map(l => { const m = l.match(URL_RE);
+      return m ? h("div", {}, l.slice(0, m.index), h("a", {href: m[1], target: "_blank", rel: "noopener"}, m[1]), l.slice(m.index + m[1].length)) : h("div", {}, l); })) : null,
+    rc.started && !rc.running && rc.code !== 0 && rc.code !== null ? note("bad", "It did not finish. You can also run this once in a terminal:  rclone config reconnect " + ((S.login && S.login.remote) || "YourRemote") + ":") : null);
+}
+async function startReconnect() {
+  const rc = S.reconnect;
+  try { await post("reconnect"); } catch (e) { rc.lines = [e.message]; rc.code = 1; rc.started = true; renderTab(); return; }
+  Object.assign(rc, {running: true, started: true, lines: [], code: null}); renderTab();
+  while (rc.running) {
+    await sleep(1000);
+    try { Object.assign(rc, await api("reconnect_status")); } catch (e) { rc.running = false; }
+    renderTab();
+  }
+  await refreshCheck(true);
+  if (rc.code === 0 && S.login && S.login.ok) S.run.authExpired = false;
+  renderTab();
+}
+
+// ------------------------------------------------------------------ PEOPLE
+async function loadFaces() { try { S.faces = await api("faces"); } catch (e) { S.msgs.people = e.message; } }
+const img = (p, f) => `/api/faces/img?person=${encodeURIComponent(p)}&file=${encodeURIComponent(f)}&t=${encodeURIComponent(TOKEN)}`;
+function renderPeople(main) {
+  const fa = S.faces;
+  if (!fa) { main.replaceChildren(h("p", {}, "Loading …")); return; }
+  const nameBox = h("input", {type: "text", placeholder: "Name, e.g. Leena"});
+  const cards = fa.people.map(p => {
+    const pick = h("input", {type: "file", accept: "image/*", multiple: true, class: "hidden", hidden: true, onchange: async e => {
+      for (const file of e.target.files) {
+        S.msgs.people = `Uploading ${file.name} …`; renderTab();
+        try { await api(`faces/upload?person=${encodeURIComponent(p.name)}&file=${encodeURIComponent(file.name)}`, {method: "POST", body: file, headers: {"Content-Type": "application/octet-stream"}}); }
+        catch (err) { S.msgs.people = err.message; renderTab(); return; }
+      }
+      S.msgs.people = ""; await loadFaces(); refreshCheck(true); renderTab();
+    }});
+    return h("div", {class: "card", style: "margin:0"}, h("h2", {}, p.name), h("div", {class: "small muted"}, `${p.count} photo${p.count === 1 ? "" : "s"}` + (p.count < 8 ? " - 8 to 20 varied shots work best" : "")),
+      h("div", {class: "thumbs"}, p.files.map(f => h("div", {}, h("img", {src: img(p.name, f), loading: "lazy", alt: ""}),
+        h("button", {title: "Remove this photo", onclick: async () => { await post("faces/delete", {person: p.name, file: f}); await loadFaces(); renderTab(); }}, "×")))),
+      h("div", {class: "actions"}, h("button", {class: "btn", onclick: () => pick.click()}, "+ Add photos"), pick,
+        h("button", {class: "btn danger", onclick: async () => { if (confirm(`Remove ${p.name} and all their photos?`)) { await post("faces/delete", {person: p.name}); await loadFaces(); refreshCheck(true); renderTab(); } }}, "Remove person")));
+  });
+  put(main,
+    ...head(null, "People", [h("span", {}, "Faces it should recognise by name.")]),
+    h("div", {class: "card"}, h("h2", {}, "People it should recognise"),
+      h("p", {class: "hint"}, "Add each person, then upload 8-20 clear photos of them (different angles and lighting). The AI will then use their name instead of \"a man\" or \"a woman\". Photos stay on this computer in: " + fa.dir),
+      h("div", {class: "actions"}, nameBox, h("button", {class: "btn primary", onclick: async () => {
+        try { await post("faces/person", {name: nameBox.value}); S.msgs.people = ""; await loadFaces(); } catch (e) { S.msgs.people = e.message; }
+        renderTab(); }}, "Add person")),
+      note("bad", S.msgs.people), S.check && !S.check.faces.ok ? note("warn", "Face recognition is not installed for the Python this page runs on (" + (S.check.python || "?") + "). Install it into that Python, or start the page from your virtual environment.") : null),
+    h("div", {class: "people"}, cards));
+}
+
+// ------------------------------------------------------------------ FIND PEOPLE
+async function loadFind() { try { S.find.data = await api("extract/people"); } catch (e) { S.msgs.find = e.message; S.find.kind = "bad"; } }
+const xImg = id => `/api/extract/img?id=${encodeURIComponent(id)}&t=${encodeURIComponent(TOKEN)}`;
+const scanning = () => S.run.running && (S.run.kind === "extract" || S.find.launched);
+function extractNotice(r) {
+  return h("div", {class: "card"}, h("h2", {}, r.running ? "Finding people …" : "People scan finished"),
+    h("p", {class: "hint"}, r.running ? "Its progress is on the Find people tab." : "The people it found are on the Find people tab."),
+    h("div", {class: "actions"}, h("button", {class: "btn primary", onclick: () => go("find")}, "Open Find people")));
+}
+async function startFind() {
+  S.msgs.find = ""; S.find.kind = "bad";
+  const sf = S.startForm, f = S.find;
+  try {
+    S.run = fresh(); S.run.kind = "extract"; S.cursor = 0; f.launched = true;
+    await post("run", {mode: "extract", folders: [...sf.folders], limit: Number(f.limit) || 0, reset: f.reset});
+    S.run.started = true; S.run.running = true; f.reset = false;
+    poll();
+  } catch (e) { S.msgs.find = e.message; S.run = fresh(); f.launched = false; }
+  renderTab();
+}
+async function changePerson(action, body, okText) {
+  S.msgs.find = ""; S.find.kind = "bad";
+  try {
+    const r = await post("extract/" + action, body);
+    if (okText) { S.msgs.find = okText(r); S.find.kind = "ok"; }
+    await loadFind();
+    if (action === "name") { S.faces = null; refreshCheck(true); }
+  } catch (e) { S.msgs.find = e.message; await loadFind(); }
+  renderTab();
+}
+function scanCard(folders, busy) {
+  const sf = S.startForm, f = S.find, r = S.run, x = r.kind === "extract" ? r.x : null, p = r.progress;
+  if (!sf.folders) sf.folders = new Set(folders.map(fo => fo.id));
+  const pct = p && p.total ? Math.round(100 * p.done / p.total) : 0;
+  const fo = x && x.folder, done = x && x.done;
+  const body = [h("h2", {}, "Scan the photos"),
+    h("p", {class: "hint"}, "It looks at every photo once, finds the faces and groups them into people. You then name each person below - no sample photos to collect. Photos that were already scanned are skipped, so you can stop and carry on any time.")];
+  if (busy) {
+    body.push(h("div", {class: "bar-track"}, h("div", {style: `width:${pct}%`})),
+      h("div", {class: "small muted"}, p ? `${p.done}/${p.total}  ${p.msg || ""}` : "getting ready (the face models load first) …"),
+      fo ? h("div", {class: "small muted"}, `${fo.total > 1 ? `Folder ${fo.index}/${fo.total}: ` : ""}${fo.label} - ${plural(fo.found, "photo")}, ${fo.new} new`) : null,
+      h("div", {class: "actions"}, h("button", {class: "btn danger", onclick: () => post("stop")}, "Stop")));
+  } else {
+    body.push(folders.map(fo2 => h("label", {class: "opt"},
+        h("input", {type: "checkbox", checked: sf.folders.has(fo2.id), onchange: e => e.target.checked ? sf.folders.add(fo2.id) : sf.folders.delete(fo2.id)}),
+        h("span", {}, fo2.name || fo2.id))),
+      h("label", {class: "f"}, "How many photos?", h("select", {onchange: e => { f.limit = Number(e.target.value); }},
+        [[0, "All the new ones (best result)"], [50, "A quick look: about 50, spread over the folder"], [200, "About 200, spread over the folder"]]
+          .map(([v, t]) => h("option", {value: v, selected: Number(f.limit) === v}, t)))),
+      h("label", {class: "opt"}, h("input", {type: "checkbox", checked: f.reset, onchange: e => { f.reset = e.target.checked; }}),
+        h("span", {}, "Start again from nothing", h("small", {}, "Forgets everything found so far (names you already saved in faces/ stay)."))),
+      h("div", {class: "actions"},
+        h("button", {class: "btn primary", disabled: !folders.length || !sf.folders.size, onclick: startFind}, "Scan"),
+        !folders.length ? h("span", {class: "muted small"}, "No folder yet - add one on the Setup tab first.") : null));
+  }
+  if (!busy && done) {
+    body.push(note(done.stopped ? "warn" : "ok", `${done.stopped ? "Stopped: " + done.stopped + ". " : ""}Scanned ${plural(done.scanned, "photo")}, found ${plural(done.faces, "face")}; ${plural(done.people, "person", "people")} waiting for a name.`
+      + (done.left ? ` ${done.left} more photo(s) are not scanned yet - press Scan again to carry on.` : "")
+      + (done.unreadable || done.failed ? ` ${done.unreadable} unreadable, ${done.failed} not downloaded.` : "")));
+  }
+  if (r.kind === "extract" && r.errors.length) body.push(h("div", {class: "msg bad"}, r.errors.slice(-5).map(e => h("div", {}, e))));
+  return h("div", {class: "card"}, body);
+}
+function personCard(p, busy) {
+  const f = S.find;
+  const input = h("input", {type: "text", placeholder: "Name, e.g. Leena", value: f.names[p.id] || "", disabled: busy,
+    oninput: e => { f.names[p.id] = e.target.value; save.disabled = busy || !e.target.value.trim(); }});
+  const save = h("button", {class: "btn primary", disabled: busy || !(f.names[p.id] || "").trim(), onclick: async () => {
+    const name = (f.names[p.id] || "").trim(); delete f.names[p.id];
+    await changePerson("name", {person: p.id, name}, r => `Saved ${plural(r.copied, "photo")} as ${r.name} ✓ - descriptions will use the name from the next run on.`); }}, "Save name");
+  return h("div", {class: "card found"},
+    h("h2", {}, p.label), h("div", {class: "small muted"}, `in ${plural(p.photos, "photo")} · ${plural(p.faces.length, "picture")} kept - remove any that are not this person (×)`),
+    h("div", {class: "crops"}, p.faces.map(id => h("div", {}, h("img", {src: xImg(id), loading: "lazy", alt: ""}),
+      h("button", {title: "Not this person", "aria-label": "Remove this picture", disabled: busy, onclick: () => changePerson("drop", {face: id})}, "×")))),
+    h("div", {class: "namerow"}, input, save,
+      h("button", {class: "btn", disabled: busy, title: "A statue, a poster ...: hide it, and hide look-alikes later",
+        onclick: () => changePerson("ignore", {person: p.id})}, "Not a person")));
+}
+function renderFind(main) {
+  const d = S.find.data, folders = (S.cfg && S.cfg.folders) || [], busy = scanning(), r = S.run;
+  const frag = [...head(null, "Find people", [h("span", {}, "Let it find who is in your photos, then give each person a name.")])];
+  if (r.authExpired || (S.login && S.login.expired && !r.running)) frag.push(reconnectCard());
+  if (S.check && !S.check.faces.ok) frag.push(note("warn", "Face finding is not installed for the Python this page runs on (" + (S.check.python || "?") + "). Install:  pip install onnxruntime numpy pillow"));
+  frag.push(scanCard(folders, busy));
+  if (!d) frag.push(h("p", {}, "Loading …"));
+  else {
+    const found = d.people || [];
+    if (busy && found.length) frag.push(note("warn", "Naming opens when the scan stops."));
+    if (found.length) frag.push(...found.map(p => personCard(p, busy)));
+    else if (!busy) frag.push(h("div", {class: "card"}, h("h2", {}, "Nobody is waiting for a name"),
+      h("p", {class: "hint"}, d.stats ? `${plural(d.stats.photos, "photo")} scanned, ${plural(d.stats.faces, "face")} found. A person appears here once they are in at least ${d.min_photos} photos.`
+        : "Press Scan above to start.")));
+    if (d.named && d.named.length) frag.push(h("div", {class: "card"}, h("h2", {}, "Already named"),
+      h("div", {class: "chips"}, d.named.map(n => h("span", {}, `${n.name} · ${n.photos}`)))));
+    if (found.length) frag.push(h("p", {class: "small muted"}, "The same pictures are also in: " + d.folder));
+  }
+  frag.push(note(S.find.kind, S.msgs.find), footRow(r));
+  put(main, frag);
+}
+
+// ------------------------------------------------------------------ FILES
+async function loadFiles() {
+  try { S.files = S.files || {list: (await api("files")).files, name: null, text: ""}; S.files.list = (await api("files")).files;
+    if (!S.files.name) await openFile(S.files.list[0]); } catch (e) { S.msgs.files = e.message; }
+}
+async function openFile(name) { const r = await api("file?name=" + encodeURIComponent(name)); S.files.name = r.name; S.files.text = r.text; S.msgs.files = ""; }
+function renderFiles(main) {
+  const fl = S.files;
+  if (!fl) { main.replaceChildren(note("bad", S.msgs.files) || h("p", {}, "Loading …")); return; }
+  const area = h("textarea", {class: "mono", spellcheck: "false", "aria-label": "File contents", oninput: e => fl.text = e.target.value}); area.value = fl.text;
+  put(main, ...head(null, "Files", [h("span", {}, "The text files behind the settings.")]),
+    h("div", {class: "card"}, h("h2", {}, "Your text files"),
+    h("p", {class: "hint"}, "settings.toml holds every option; the .md files are the background facts you give the AI. Advanced - the Setup tab covers the common things."),
+    h("label", {class: "f"}, "File", h("select", {onchange: async e => { await openFile(e.target.value); renderTab(); }}, fl.list.map(n => h("option", {value: n, selected: n === fl.name}, n)))),
+    area,
+    h("div", {class: "actions"}, h("button", {class: "btn primary", onclick: async () => {
+      try { await post("file", {name: fl.name, text: fl.text}); S.msgs.files = "Saved ✓"; S.msgsKind = "ok"; S.cfg = await api("state"); S.form = null; refreshCheck(true); }
+      catch (e) { S.msgs.files = e.message; S.msgsKind = "bad"; } renderTab(); }}, "Save")),
+    note(S.msgsKind || "ok", S.msgs.files)));
+}
+
+// ------------------------------------------------------------------ start
+$("#quit").addEventListener("click", async () => {
+  if (S.run.running && !confirm("A run is going. Stop it and quit?")) return;
+  if (!S.run.running && !confirm("Quit the program that runs this page?")) return;
+  try { await post("quit"); } catch (e) {}
+  document.body.replaceChildren(h("main", {class: "wrap"}, h("div", {class: "card"}, h("h2", {}, "You can close this tab now."), h("p", {class: "hint"}, "To open it again, double-click Start-Interface.bat."))));
+});
+(async function init() {
+  renderTabs(); renderChips();
+  try { S.cfg = await api("state"); } catch (e) { $("#main").replaceChildren(note("bad", "This page was opened without its secret link. Close it and start the program again.")); return; }
+  if (!S.cfg.exists || !S.cfg.folders.length) S.tab = "setup";
+  const wanted = location.hash.slice(1);
+  if (TABS.some(t => t[0] === wanted)) S.tab = wanted;
+  renderTabs(); if (S.tab === "people") await loadFaces(); if (S.tab === "find") await loadFind(); if (S.tab === "files") await loadFiles(); renderTab();
+  refreshCheck(true);
+  poll();
+})();
+</script>
+</body>
+</html>

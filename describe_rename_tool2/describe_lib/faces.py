@@ -353,9 +353,14 @@ class _Cache:
         np = _np()
         try:
             with np.load(f) as z:
-                return [Face(tuple(float(v) for v in b), float(s), e) for b, s, e in zip(z["boxes"], z["scores"], z["embs"])]
+                found = [Face(tuple(float(v) for v in b), float(s), e) for b, s, e in zip(z["boxes"], z["scores"], z["embs"])]
         except Exception:
             return None      # damaged or half-written: just analyse again
+        try:
+            os.utime(f)      # used just now: the cleaner (cleaner.py) removes entries nobody used for a long time
+        except OSError:
+            pass
+        return found
 
     def put(self, ident: str, faces: list) -> None:
         f = self._file(ident)
@@ -573,7 +578,7 @@ class FaceStep:
         if not quiet:
             total = sum(len(m) for m in g.people.values())
             L.console(f"  faces: {len(people)} people · {total} sample photos · {self.model} · "
-                      f"{time.perf_counter() - t0:.1f}s", level=1)
+                      f"{time.perf_counter() - t0:.1f}s", level=2)
             thin = [f"{n} ({len(m)})" for n, m in people.items() if len(m) < 3]
             if thin:
                 L.console(f"  faces: only 1-2 samples for {', '.join(thin)} - add more for reliable matches "

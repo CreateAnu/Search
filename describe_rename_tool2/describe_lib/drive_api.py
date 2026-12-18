@@ -79,7 +79,8 @@ class DriveApi:
                     time.sleep(2 * attempt)
                     continue
                 if exc.code == 401:
-                    raise DriveApiError(f"Drive login rejected - run: rclone config reconnect {self.remote_name}:")
+                    raise DriveApiError(f"Google Drive login expired or was revoked - reconnect it: rclone config reconnect "
+                                        f"{self.remote_name}:   (or press 'Reconnect Google Drive' in the page)", auth=True)
                 if exc.code == 403:
                     raise DriveApiError(f"no permission to edit this file: {detail}")
                 if exc.code == 404:

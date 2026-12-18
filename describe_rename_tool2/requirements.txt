@@ -1,5 +1,4 @@
 loguru
-alive-progress
 tomli; python_version < "3.11"   # reads folders.toml (built in from Python 3.11)
 pillow                           # optional: downscales images before sending them to Ollama (required for faces)
 onnxruntime                      # optional: only for face recognition (faces/ folder); onnxruntime-gpu / -directml also work

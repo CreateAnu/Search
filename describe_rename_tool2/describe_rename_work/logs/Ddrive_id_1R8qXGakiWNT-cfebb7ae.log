@@ -1,0 +1,85 @@
+[14:52:27]  
+[14:52:27]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:52:27]    SESSION START  ·  Ddrive,root_folder_id=1R8qXGakiWNTvmY7LNWVHLitwzDgQkTjL:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=5  ·  transfers=5  ·  model-workers=1
+[14:52:27]    DRY RUN - nothing on the remote will be changed
+[14:52:27]    2026-12-18  09:22:27 UTC
+[14:52:27]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:52:27]  
+[14:52:28]  rclone: rclone v1.76.0
+[14:52:28]  
+[14:52:28]  ── SCAN ────────────────────────────────────────────────────
+[14:52:29]  found 47 image(s) (49 files total)
+[14:52:29]  plan: 5 to process now, 35 skipped, 7 left for later runs
+[14:52:29]  
+[14:52:29]  ── DOWNLOAD ────────────────────────────────────────────────
+[14:52:29]  downloading 5 image(s) in one rclone call, 5 at a time
+[14:52:36]  downloaded 5/5
+[14:52:36]  
+[14:52:36]  ── PROCESS ─────────────────────────────────────────────────
+[14:52:36]  [1/5] DSC_0941.tiff  (54.2 MB)
+[14:52:37]  faces: DSC_0941.tiff: Aneesha 0.91
+[14:53:16]  DSC_0941.tiff: polish: replaced 'a man/woman/person' by the recognised name(s)
+[14:53:16]  DSC_0941.tiff: polish: removed talk about lighting/mood
+[14:53:21]  DSC_0941.tiff: event: it left the event out - added it as a plain sentence instead
+[14:53:23]        PROPOSED (46.7s): aneesha-holds-leopard-cub-animals.tiff
+[14:53:23]        short: "Aneesha: holds a leopard cub, animals"
+[14:53:23]        "Aneesha holds a small, spotted leopard cub in her arms; she wears a dark grey t-shirt with the words "USV 64" printed on it. Aneesha is smiling gently at the camera, and the cub is nestled in her arms, looking up at her. Taken: animals."
+[14:53:23]  [2/5] JFL_1243.jpg  (1.6 MB)
+[14:53:24]  faces: JFL_1243.jpg: no faces
+[14:53:52]  JFL_1243.jpg: event: it left the event out - added it as a plain sentence instead
+[14:53:54]        PROPOSED (30.6s): embrace-dog-animals.jpg
+[14:53:54]        short: "Embrace dog, animals"
+[14:53:54]        "A woman in a dark pinstripe shirt embraces a large, dark-colored dog, her head resting on the dog's back. The woman's eyes are closed and her mouth is open in a smile. She is holding the dog with both arms, and the dog is lying on its back. The background is a bright, white, and slightly out-of-focus space with a grid pattern. Taken: animals."
+[14:53:54]  [3/5] JFL_1271.jpg  (1.5 MB)
+[14:53:54]  faces: JFL_1271.jpg: leena 0.74
+[14:54:15]  JFL_1271.jpg: polish: replaced 'a man/woman/person' by the recognised name(s)
+[14:54:22]  JFL_1271.jpg: event: it left the event out; it changed the length too much - added it as a plain sentence instead
+[14:54:24]        PROPOSED (30.3s): leena-dog-sitting-animals.jpg
+[14:54:24]        short: "Leena: dog are sitting, animals"
+[14:54:24]        "Leena with dark, curly hair sits on a yellow couch, smiling at the camera, with a beagle dog sitting in front of her. Leena wears a black shirt and the dog has a red collar. Leena is leaning forward slightly, and the dog is looking directly at the camera with its mouth open. The background is a plain wall. Taken: animals."
+[14:54:24]  [4/5] JFL_1274.jpg  (1.8 MB)
+[14:54:25]  faces: JFL_1274.jpg: leena 0.85
+[14:54:47]  JFL_1274.jpg: polish: replaced 'a man/woman/person' by the recognised name(s)
+[14:54:55]  JFL_1274.jpg: event: it left the event out - added it as a plain sentence instead
+[14:54:57]  JFL_1274.jpg: short description: 'is sitting' is not in the description - used the first sentence instead
+[14:54:57]        PROPOSED (33.6s): leena-sits-on-wicker-animals.jpg
+[14:54:57]        short: "Leena: sits on a wicker, animals"
+[14:54:57]        "Leena in a blue t-shirt and grey pants sits on a wicker sofa, holding a white and brown beagle with a red collar. She is smiling and looking at the camera. Behind her is a large, framed painting of a person in a yellow garment. To the right is a small table with a red box, a white telephone, and a stack of books. Taken: animals."
+[14:54:57]  [5/5] JFL_1307.jpg  (1.9 MB)
+[14:54:58]  faces: JFL_1307.jpg: leena 0.72
+[14:55:20]  JFL_1307.jpg: polish: dealt with background text or a misused visible-text sentence
+[14:55:20]  JFL_1307.jpg: polish: replaced 'a man/woman/person' by the recognised name(s)
+[14:55:20]  JFL_1307.jpg: polish: replaced 'they/them' by the name
+[14:55:25]  JFL_1307.jpg: event: it left the event out - added it as a plain sentence instead
+[14:55:26]        PROPOSED (28.9s): leena-kissing-dog-animals.jpg
+[14:55:26]        short: "Leena: kissing dog, animals"
+[14:55:26]        "Leena in a purple t-shirt and black pants is sitting on the floor, holding a dog that is standing beside her. Leena is kissing the dog's head. There are two blue dumbbells on the floor in front of Leena. Taken: animals."
+[14:55:26]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.1 MB kept
+[14:55:26]  
+[14:55:26]  ── SUMMARY ─────────────────────────────────────────────
+[14:55:26]    ✓  Done      5
+[14:55:26]    ✗  Errors    0
+[14:55:26]    ⏱  Elapsed   177.7s
+[14:55:26]    this run: 5 proposed
+[14:55:26]    skipped:  35 (already has a Drive description)
+[14:55:26]    remaining: 7 more image(s) still to process
+[14:55:26]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1R8qXGakiWNT-cfebb7ae\manifest.csv
+[14:55:26]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1R8qXGakiWNT-cfebb7ae\manifest.json
+[14:55:26]  ────────────────────────────────────────────────────────
+[14:55:26]  
+[15:05:32]  
+[15:05:32]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:05:32]    SESSION START  ·  Ddrive,root_folder_id=1R8qXGakiWNTvmY7LNWVHLitwzDgQkTjL:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=3  ·  transfers=3  ·  model-workers=1
+[15:05:32]    DRY RUN - nothing on the remote will be changed
+[15:05:32]    2026-12-18  09:35:32 UTC
+[15:05:32]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:05:32]  
+[15:05:33]  rclone: rclone v1.76.0
+[15:05:33]  previous progress archived to state.20261218-150533.bak.jsonl
+[15:05:33]  
+[15:05:33]  ── SCAN ────────────────────────────────────────────────────
+[15:05:34]  found 47 image(s) (49 files total)
+[15:05:34]  plan: 3 to process now, 0 skipped, 44 left for later runs
+[15:05:34]  
+[15:05:34]  ── DOWNLOAD ────────────────────────────────────────────────
+[15:05:34]  downloading 3 image(s) in one rclone call, 3 at a time

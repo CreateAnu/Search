@@ -3,3 +3,6 @@
 .env
 face_cache
 faces
+extract
+people_found
+face_cache

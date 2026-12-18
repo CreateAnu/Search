@@ -9,7 +9,7 @@ from typing import Optional
 
 from .errors import RcloneError
 from .logger import L
-from .smart import classify_error
+from .smart import classify_error, is_auth_error, remote_of
 
 
 def join_remote(base: str, rel: str) -> str:
@@ -39,6 +39,10 @@ class Rclone:
             stderr = (proc.stderr or "").strip()
             L.log(f"rclone {args[0]} stderr: {stderr[-600:]}", also_print=False)  # raw detail, file only
             target = next((a for a in args[1:] if not a.startswith("-")), "")
+            if is_auth_error(stderr):
+                remote = remote_of(target) or "<remote>"
+                raise RcloneError(f"Google Drive login expired or was revoked - reconnect it: rclone config reconnect {remote}:"
+                                  f"   (or press 'Reconnect Google Drive' in the page)", auth=True)
             friendly, network = classify_error(stderr, target)
             raise RcloneError(f"rclone {args[0]} failed (exit {proc.returncode}): {friendly}", network)
         return proc

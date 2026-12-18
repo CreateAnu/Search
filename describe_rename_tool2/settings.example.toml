@@ -18,11 +18,20 @@
 #   recursive = true                        # optional: include sub-folders
 #   extra_context = "diwali-2024.md"        # optional: LAYER 2 - a file with facts about this folder
 #   note = "Taken in Pune, October 2024"    # optional: LAYER 2 - or just a line of text
+#   event = "Australia family trip"         # optional: WHERE / WHAT OCCASION these photos are. Unlike the notes above
+#                                           # (background the model must not repeat), this is worked into the description
+#                                           # and is the last part of the file name: "Leena and Prashant: cutting cake, Founders day in Pune".
+#                                           # The picture model never sees it (so it cannot invent things around it): it describes
+#                                           # only what is visible, then a text-only edit fits the event in - and the edit is
+#                                           # thrown away (a plain "Taken: <event>." is added) if it adds anything new.
+#                                           # Keep it short, e.g. "Environment day" or "Founders day celebration in Pune".
 #   remote = "other-drive"                  # optional: a different rclone remote for this folder
 
 # ------------------------------------------------------------------ how the run goes
 # batch_size = 10              # images per round (1-100). Each round: preview -> you approve -> written
-# target = "description"       # "description" = Drive's Description field | "name" = rename the file
+# target = "description"       # "description" = Drive's Description field | "name" = rename the file |
+#                              # "both" = write the full description AND rename the file to who is in it + the event
+#                              #          (e.g. joey-and-chandler-foosball-game.jpg - see "the short description" below)
 # retry_errors = true          # try again the images that failed last time
 # recursive = false            # include sub-folders in every folder (a folder can also say recursive = true)
 # overwrite_description = false   # false = never replace text a person already wrote
@@ -42,6 +51,18 @@
 # avoid_words = "lighting, shadow, shadows, atmosphere, ambience, ambiance, mood, vibe"
 #                              # sentences or clauses containing these are cut out of every description, and so are
 #                              # tails like ", suggesting a casual environment". "" = keep everything.
+# soften_words = "cozy, cosy, inviting, welcoming, intimate, homey, homely, nostalgic, serene, peaceful"
+#                              # these words are cut out of a sentence and the rest stays ("a cozy living room" ->
+#                              # "a living room"). A sentence like "The setting seems cozy." or "The scene is casual
+#                              # and domestic." (setting/scene/room/atmosphere + seems/appears/looks/feels/is + one of
+#                              # these words, or a casual/warm/calm/... word) is removed completely. Add your own
+#                              # (e.g. social, formal, festive) - but note they are removed everywhere. "" = none.
+# skip_places = "setting, environment, space, location, living room, room, indoor, indoors"
+#                              # you give the place in context.md, so the description should not repeat it: the model
+#                              # is told not to describe the room, and sentences/clauses like "The setting appears to
+#                              # be a living room." or "..., in a room with wooden furniture" are removed. The
+#                              # background (a sign, a poster) stays. Remove a word to keep that place ("room" is
+#                              # listed, "kitchen" and "bedroom" are not), or set "" to describe places again.
 # thinking = false             # false = a reasoning model answers directly (faster, no leaked "thoughts").
 #                              # For llama-server you can also start it with:  --reasoning-budget 0
 # max_side = 1024              # shrink images to this size before sending (needs Pillow)
@@ -68,6 +89,43 @@
 #                              #   "a woman" for the name (then "Pictured: Phoebe." only if that fails); "add" = only the
 #                              #   "Pictured: ..." line; "prompt" = just ask in the prompt, never fix
 
+# ------------------------------------------------------------------ finding the people (no sample photos needed)
+# python describe_rename.py --extract     (or the "Find people" tab of the page) scans the folder(s), groups the faces
+# into people, ranks them (Person 1 = in the most photos) and saves the best crops of each. You give them names on
+# the page; their crops are then copied into faces/<Name>/, and descriptions say the name from then on.
+# Photos already scanned are never scanned again, so you can stop and carry on any time.
+# extract_batch = 20           # photos downloaded and scanned per round
+# extract_threshold = 0.42     # how alike two faces must be to count as the same person (0-1); lower = fewer, bigger groups
+# extract_min_photos = 3       # a person seen in fewer photos than this is kept but not offered yet (extras, passers-by)
+# extract_keep_min = 8         # crops kept per person: at least this many (if the person has that many) ...
+# extract_keep_max = 20        # ... and at most this many - sharp, big and varied, not twenty copies of one burst
+# extract_min_face_px = 40     # faces narrower than this are ignored: too small to be a good sample
+
+# ------------------------------------------------------------------ the short description
+# Every image gets TWO descriptions: the full one and a short one - who is in it and what is going on, e.g.
+#     Chandler and Joey: birthday party
+# The names come from face recognition (exact); the few words about the event/activity come from one extra, fast
+# text-only question to the model (it also looks at the file name, which sometimes names the event).
+# With target = "both" the short line becomes the FILE NAME (cut to max_words / max_chars below) and the Drive
+# description holds the full text only. With target = "description" the short line goes into the description.
+# short_description = true     # false = only the full description, as before
+# short_max_words = 12         # the short line never has more words than this (names + event together)
+# short_style = "slim"       # "slim"  = who + a 4-word KEY POINT of the picture (asked from the model) + the folder's event:
+#                              #           "Leena and Prashant: cutting cake, Founders day in Pune"
+#                              # "full"  = the same with a longer key point (as many words as short_max_words leaves room for)
+#                              # "names" = only who + event, no model call: "Leena and Prashant: Founders day in Pune"
+# short_layout = "top"         # what is written to Drive's Description field:
+#                              #   "top"    short line, blank line, full description
+#                              #   "bottom" full description, blank line, short line
+#                              #   "short"  only the short line      "full" = only the full description
+#                              # The manifest (manifest.csv) always has both, in the columns short and description.
+
+# ------------------------------------------------------------------ housekeeping after every batch
+# clean_after_batch = true     # delete the batch's downloaded images, half-written files and stale face-cache entries
+# face_cache_days = 30         # face-cache entries nobody used for this many days are deleted (0 = never)
+# face_cache_max_mb = 500      # ...and the oldest go first when the cache is bigger than this (0 = no limit)
+#                              # (your sample faces, settings, progress files and logs are never touched)
+
 # ------------------------------------------------------------------ your own words (context)
 # Layer 1 - rules that ALWAYS apply: your style, your glossary. Sent before every image.
 # If you leave this out but a file called context.md sits next to this one, it is used.
@@ -80,6 +138,6 @@
 # rclone_flags = ""            # extra flags for every rclone call, e.g. "--drive-shared-with-me"
 # ext = "jpg,jpeg,png,webp,gif,bmp,tif,tiff"
 # transfers = 0                # parallel downloads; 0 = automatic
-# desc_max_chars = 500         # longest description written
-# max_words = 8                # new file names (target = "name"): most words
+# desc_max_chars = 500         # longest text written to the Drive description (short line + full description together)
+# max_words = 8                # new file names (target = "name" or "both"): most words
 # max_chars = 80               #   ... and most characters

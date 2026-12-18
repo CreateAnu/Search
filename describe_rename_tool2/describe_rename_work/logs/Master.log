@@ -1,12 +1,6 @@
-[17:48:27]  2026-12-14 12:18:27 UTC  Ddrive,root_folder_id=1gapQ0Lcse8PjmDy4TMqRzVoAJk8UGUik:  guided  written=4 errors=0 left=43 elapsed=155s  STOPPED
-[11:08:56]  2026-12-15 05:38:56 UTC  Ddrive,root_folder_id=1eCzbGkTkduLmhMB3bgqj2tbk3XP8fLYW:  guided  written=0 errors=0 left=56 elapsed=169s  STOPPED
-[11:42:29]  2026-12-15 06:12:29 UTC  Ddrive,root_folder_id=1eCzbGkTkduLmhMB3bgqj2tbk3XP8fLYW:  guided  written=0 errors=0 left=56 elapsed=65s  STOPPED
-[11:51:52]  2026-12-15 06:21:52 UTC  Ddrive,root_folder_id=1eCzbGkTkduLmhMB3bgqj2tbk3XP8fLYW:  guided  written=0 errors=0 left=56 elapsed=148s  STOPPED
-[12:17:07]  2026-12-15 06:47:07 UTC  Ddrive,root_folder_id=1eCzbGkTkduLmhMB3bgqj2tbk3XP8fLYW:  guided  written=66 errors=0 left=0 elapsed=970s
-[12:49:57]  2026-12-15 07:19:57 UTC  Ddrive,root_folder_id=1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl:  guided  written=39 errors=0 left=0 elapsed=672s
-[15:21:01]  2026-12-15 09:51:01 UTC  Ddrive,root_folder_id=1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl:  dry-run  processed=1 errors=0 remaining=0 elapsed=38s
-[15:27:54]  2026-12-15 09:57:54 UTC  Ddrive,root_folder_id=1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl:  guided  written=1 errors=0 left=0 elapsed=30s
-[15:40:55]  2026-12-15 10:10:55 UTC  Ddrive,root_folder_id=1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl:  guided  written=10 errors=0 left=20 elapsed=331s  STOPPED
-[16:27:37]  2026-12-15 10:57:37 UTC  Ddrive,root_folder_id=1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl:  guided  written=0 errors=0 left=30 elapsed=206s  STOPPED
-[16:32:37]  2026-12-15 11:02:37 UTC  Ddrive,root_folder_id=1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl:  guided  written=0 errors=0 left=30 elapsed=170s  STOPPED
-[16:54:36]  2026-12-15 11:24:36 UTC  Ddrive,root_folder_id=1fhWCnL-lz4w3yuG8q12bV1VG1mDh_KRl:  guided  written=40 errors=0 left=0 elapsed=662s
+[14:55:26]  2026-12-18 09:25:26 UTC  Ddrive,root_folder_id=1R8qXGakiWNTvmY7LNWVHLitwzDgQkTjL:  dry-run  processed=5 errors=0 remaining=7 elapsed=178s
+[15:02:01]  2026-12-18 09:32:01 UTC  Ddrive,root_folder_id=1YwmxHf9BRev7b4U_I5rkHV-ZwY95KwCO:  dry-run  processed=5 errors=0 remaining=19 elapsed=319s
+[15:05:01]  2026-12-18 09:35:01 UTC  Ddrive,root_folder_id=1mHaoy4L6I6Ii4Fu9ezdutOexGnZRhtW9:  dry-run  processed=0 errors=0 remaining=0 elapsed=0s
+[15:05:15]  2026-12-18 09:35:15 UTC  Ddrive,root_folder_id=1mHaoy4L6I6Ii4Fu9ezdutOexGnZRhtW9:  dry-run  processed=0 errors=0 remaining=0 elapsed=0s
+[15:34:54]  2026-12-18 10:04:54 UTC  Ddrive,root_folder_id=1YwmxHf9BRev7b4U_I5rkHV-ZwY95KwCO:  guided  written=0 errors=0 left=4 elapsed=1483s  STOPPED
+[15:54:44]  2026-12-18 10:24:44 UTC  Ddrive,root_folder_id=1l_spGxkpcvEFsJYd-d1DjZGKC-HU0ld0:  guided  written=0 errors=0 left=7 elapsed=885s  STOPPED

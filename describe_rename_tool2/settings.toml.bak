@@ -1,0 +1,71 @@
+# settings.toml - written by the browser page (describe_rename.py --ui).
+# You can still edit it by hand; see settings.example.toml for every option.
+
+batch_size = 8
+model = "Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M"
+api_url = "http://127.0.0.1:9931/v1"
+temperature = 0.2
+drive_remote = "Ddrive"
+faces = "faces"
+face_min_size = 32
+face_names = "rewrite"
+avoid_words = "lighting, shadow, shadows, atmosphere, ambience, ambiance, mood, vibe"
+soften_words = "cozy, cosy, inviting, welcoming, intimate, homey, homely, nostalgic, serene, peaceful"
+context_file = "context.md"
+short_description = true
+short_max_words = 12
+short_style = "slim"
+short_layout = "top"
+clean_after_batch = true
+face_cache_days = 30
+target = "both"
+recursive = true
+
+[[folders]]
+id = "1l_spGxkpcvEFsJYd-d1DjZGKC-HU0ld0"
+name = "Leena(Childhood)"
+event = "Small"
+note = "Schooltime"
+
+[[folders]]
+id = "1WDhrLwrS7E0pkts9zk5cNmFLrA_nfrdB"
+name = "Mix"
+
+[[folders]]
+id = "1mPQtPKJSUaEKONprKQzx5-AMdr9QsMUq"
+name = "College-USA"
+event = "collegetime"
+
+[[folders]]
+id = "1gDITFAG0wEKlzrSjRI025MzRcJz6xmIc"
+name = "birthdays"
+event = "Birthdays"
+
+[[folders]]
+id = "1Yrj_solOQnaZBGgd03BWgReSH3a4qNbL"
+name = "Forum"
+event = "forum"
+
+[[folders]]
+id = "1Er0ZTFEiwO8zKwYhkHEtqjQ6nsalFZ5U"
+name = "Parents"
+
+[[folders]]
+id = "1nMuZ54RiuEgrCBgYf5Tdc4ktEgcPcbv_"
+name = "School-college(India)"
+event = "Teen-Sch-clg(India)"
+
+[[folders]]
+id = "1nc116oErSqpxopoAl4KfDikiAO3GMrx8"
+name = "Trip - bhutan"
+event = "bhutan trip"
+
+[[folders]]
+id = "1e9IEAIDrrKQ-sfxKsupjCvIcXLDzKy0c"
+name = "TripwithAVG"
+event = "Avg Family trip"
+
+[[folders]]
+id = "1o4EbGnpMvp3XzSFawgnZFvhMUDJm5u3m"
+name = "Foreign"
+event = "Foreign trip"

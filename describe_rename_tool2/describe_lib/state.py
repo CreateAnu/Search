@@ -22,6 +22,7 @@ class Record:
     status: str
     mime: str = ""
     description: str = ""
+    short: str = ""
     new_name: str = ""
     new_path: str = ""
     mode: str = ""
@@ -31,7 +32,7 @@ class Record:
 
 
 CSV_FIELDS = [
-    "status", "original_path", "new_path", "description", "reason",
+    "status", "original_path", "new_path", "short", "description", "reason",
     "mode", "describer", "size", "modtime", "mime", "ts",
 ]
 

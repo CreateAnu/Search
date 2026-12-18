@@ -39,6 +39,25 @@ def main():
         print("rclone v1.66.0-fake"); return
     if cmd == "listremotes":
         print("gdrive:         drive\nlocal:          alias"); return
+    AUTH_ERR = ('Failed to create file system for "gdrive:": couldn\'t fetch token - maybe it has expired? - refresh with '
+                '"rclone config reconnect gdrive:": oauth2: cannot fetch token: 400 Bad Request\nResponse: {"error": "invalid_grant"}')
+    if cmd == "config" and rest[:1] == ["reconnect"]:
+        print("If your browser doesn't open automatically go to the following link: http://127.0.0.1:53682/auth?state=abc")
+        (ROOT / ".auth_fail").unlink(missing_ok=True)
+        return
+    if cmd not in ("version", "listremotes", "config"):
+        if (ROOT / ".auth_fail").exists():
+            print(AUTH_ERR, file=sys.stderr); sys.exit(1)
+        after = os.environ.get("FAKE_AUTH_AFTER_MOVES")
+        if after and cmd == "moveto":
+            counter = ROOT / ".moves"
+            n = int(counter.read_text() or 0) if counter.exists() else 0
+            counter.write_text(str(n + 1))
+            if n >= int(after):
+                (ROOT / ".auth_fail").write_text("x")
+                print(AUTH_ERR, file=sys.stderr); sys.exit(1)
+    if cmd == "about":
+        print("Total: 15 GiB"); return
     if cmd == "config":
         print(json.dumps({"gdrive": {"type": "drive", "token": json.dumps({"access_token": "tok"})}})); return
     if cmd == "lsd":

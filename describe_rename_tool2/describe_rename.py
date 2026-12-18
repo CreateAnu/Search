@@ -3,7 +3,7 @@
 describe_rename.py - describe images on Google Drive (through rclone) and write the
 description into each file's Drive "Description" field (or rename the file).
 
-QUICK START
+QUICK START (no typing: double-click Start-Interface.bat, or run  python describe_rename.py --ui  - a page opens in your browser)
   1. Copy settings.example.toml to settings.toml and list your folders in it
      (or just run the script and paste a folder link when it asks).
   2. python describe_rename.py
@@ -69,7 +69,6 @@ from __future__ import annotations
 import sys
 
 try:  # fail early with a clear message instead of a traceback from deep inside
-    import alive_progress  # noqa: F401
     import loguru  # noqa: F401
 except ImportError as exc:
     sys.exit(f"missing package '{exc.name}' - run: pip install -r requirements.txt")

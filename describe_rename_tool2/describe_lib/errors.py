@@ -3,13 +3,24 @@ from __future__ import annotations
 
 
 class RcloneError(RuntimeError):
-    def __init__(self, message: str, network: bool = False):
+    def __init__(self, message: str, network: bool = False, auth: bool = False):
         super().__init__(message)
         self.network = network  # looks like a connectivity problem (see classify_error)
+        self.auth = auth        # Google refused the login (expired / revoked): every further call would fail too
 
 
 class DescribeError(RuntimeError):
     pass
+
+
+class AuthExpired(Exception):
+    """Raised when Google no longer accepts the saved login. The image in progress is NOT recorded as an error,
+    so the next run (after `rclone config reconnect`) simply retries it. `rec`, when given, is a record that must
+    be kept (the description was already written, only the rename is left)."""
+
+    def __init__(self, message: str, rec=None):
+        super().__init__(message)
+        self.rec = rec
 
 
 class StopRun(Exception):

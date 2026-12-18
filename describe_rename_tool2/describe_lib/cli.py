@@ -7,6 +7,7 @@ default (see settings.py). Options default to None here = "not given on the comm
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from .config import MAX_LIMIT
@@ -43,6 +44,12 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
                    help="a Google Drive folder ID or link instead of settings.toml's list (repeat for several)")
     g.add_argument("--note", action="append", metavar="TEXT",
                    help='a quick fact about these photos for the model, e.g. --note "Jaipur wedding, Feb 2024"')
+    g.add_argument("--short-style", choices=("slim", "full", "names"), default=None,
+                   help="short line / file name: slim = names + a 4-word key point of the picture + event (default), "
+                        "full = a longer key point, names = names + event only (no extra model call)")
+    g.add_argument("--event", default="", metavar="TEXT",
+                   help='where / what occasion these photos are, said in the description and the file name, '
+                        'e.g. --event "Australia family trip" (in settings.toml: event = ... under [[folders]])')
     mode = g.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="only preview what would be written; change nothing")
     mode.add_argument("--yes", action="store_true", help="don't ask: preview and apply every batch until the folder is done")
@@ -54,8 +61,9 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
     # ------------------------------------------------------------------ advanced
     g = p.add_argument_group("advanced - each of these can be set once in settings.toml instead")
     g.add_argument("--config", metavar="FILE", help="settings file (default: settings.toml in the current folder, then next to this script)")
-    g.add_argument("--target", choices=["description", "name"], default=None,
-                   help="what gets written: Drive's Description field (default) or a new file name")
+    g.add_argument("--target", choices=["description", "name", "both"], default=None,
+                   help="what gets written: Drive's Description field (default), a new file name, or both "
+                        "(description = the full text, file name = who is in it + the event)")
     g.add_argument("--describer", choices=["auto", "mock", "ollama", "openai", "llama-server", "local", "command"], default=None,
                    help="auto (default) = whichever model server is running; mock = fake text for testing")
     g.add_argument("--model", default=None, help="model name (ollama: picked automatically if you leave it out)")
@@ -81,6 +89,13 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
     g.add_argument("--model-workers", type=bounded("--model-workers", 1, 16), default=None, metavar="K",
                    help="descriptions running at once (default 1)")
     g.add_argument("--desc-max-chars", type=int, default=None, metavar="N", help="longest description to write (default 500)")
+    g.add_argument("--short-description", action=B, default=None,
+                   help="also write a short line (names + event) next to the full description (default: on)")
+    g.add_argument("--short-max-words", type=int, default=None, metavar="N", help="most words in the short line (default 12)")
+    g.add_argument("--short-layout", default=None, choices=["top", "bottom", "short", "full"],
+                   help="what goes into the Drive description: short line first (top), last (bottom), only it (short) or only the full text (full)")
+    g.add_argument("--clean-after-batch", action=B, default=None,
+                   help="delete downloaded images, leftovers and stale face-cache entries after every batch (default: on)")
     g.add_argument("--max-words", type=int, default=None, metavar="N", help="max words in a new name (default 8)")
     g.add_argument("--max-chars", type=int, default=None, metavar="N", help="max characters in a new name, before extension (default 80)")
     g.add_argument("--timeout", type=int, default=None, help="seconds to wait for the model (default 300)")
@@ -101,10 +116,25 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
                    help="how alike a face must be to a person's samples, 0-1 (default 0.40)")
     g.add_argument("--face-model", choices=("buffalo_l", "buffalo_s"), default=None,
                    help="buffalo_l = accurate (default), buffalo_s = much faster (5-10x on a CPU)")
+    g.add_argument("--ui", action="store_true",
+                   help="open the point-and-click page in your browser (no typing needed); everything else is set on the page")
+    g.add_argument("--ui-port", type=int, default=0, metavar="PORT", help=argparse.SUPPRESS)   # 0 = any free port
+    g.add_argument("--ui-no-browser", action="store_true", help=argparse.SUPPRESS)
+    g.add_argument("--ui-events", action="store_true", help=argparse.SUPPRESS)   # used by the page: machine-readable progress on stdout
     g.add_argument("--faces-check", action="store_true",
                    help="test your sample photos and suggest a threshold, then exit (needs no Drive)")
     g.add_argument("--faces-try", nargs="+", metavar="IMAGE",
                    help="show who would be recognised in these local images, then exit (needs no Drive); folders and wildcards work")
+
+    # ------------------------------------------------------------------ find people
+    g = p.add_argument_group("find people (no sample photos needed)")
+    g.add_argument("--extract", action="store_true",
+                   help="find the people in the Drive folder(s): scans the photos, groups the faces, ranks the people "
+                        "(Person 1 = most photos) and saves the best crops; name them on the page (--ui > Find people)")
+    g.add_argument("--extract-limit", type=bounded("--extract-limit", 0, 1_000_000), default=None, metavar="N",
+                   help="with --extract: scan only N photos spread over the folder (a quick look); 0 = all (default)")
+    g.add_argument("--extract-reset", action="store_true",
+                   help="with --extract: forget everything found so far and start again (your faces/ folder is not touched)")
 
     # ------------------------------------------------------------------ rarely needed
     g = p.add_argument_group("rarely needed")
@@ -114,7 +144,8 @@ def build_parser(usage_doc: str = "") -> argparse.ArgumentParser:
                    help="with --apply: only act on images that already have a reviewed proposal")
     g.add_argument("--confirm", action="store_true", help="with --apply: ask before every single write")
     g.add_argument("--reset-state", action="store_true", help="archive each folder's saved progress and start fresh")
-    g.add_argument("--drive-api-url", default="https://www.googleapis.com/drive/v3", help=argparse.SUPPRESS)
+    g.add_argument("--drive-api-url", default=os.environ.get("DESCRIBE_DRIVE_API_URL", "https://www.googleapis.com/drive/v3"),
+                   help=argparse.SUPPRESS)   # the env var is for tests
     return p
 
 
@@ -125,6 +156,12 @@ def parse_args(argv=None, usage_doc: str = ""):
         p.error("give either an rclone path or --folder-id, not both")
     if args.apply and (args.dry_run or args.yes):
         p.error("--apply cannot be combined with --dry-run or --yes")
+    if args.extract_limit is not None and not args.extract:
+        p.error("--extract-limit only makes sense together with --extract")
+    if args.extract_reset and not args.extract:
+        p.error("--extract-reset only makes sense together with --extract")
+    if args.extract and (args.yes or args.dry_run or args.apply):
+        p.error("--extract only finds people; it cannot be combined with --yes, --dry-run or --apply")
     if args.only_proposed and not args.apply:
         p.error("--only-proposed only makes sense together with --apply")
     if args.confirm and not args.apply:

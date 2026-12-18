@@ -11,19 +11,21 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from alive_progress import alive_bar
 
+from .cleaner import clean_after_batch
 from .config import DESCRIBED, ERROR, PROPOSED, REJECTED, RENAMED, SKIPPED
 from .describers import build_describer
 from .detect import resolve_describer
 from .drive_api import DriveApi
-from .errors import ConfigError, DescribeError, NetworkDown, NoFolders, RcloneError, StopRun
+from .errors import AuthExpired, ConfigError, DescribeError, NetworkDown, NoFolders, RcloneError, StopRun
 from .folders import (DEFAULT_CONFIG, Target, build_context, extract_folder_id, find_config,
                       resolve_targets, save_folder)
-from .logger import L
+from . import uiproto
+from .logger import L, Progress
 from .planner import known_names, list_images, make_plan
 from .processor import Run, describe_entry, process_entry
 from .rclone import Rclone
+from .review import apply_edits, find_preview, parse_edits
 from .smart import fmt_size, split_command
 from .state import StateStore, rec_key, run_dir_for
 
@@ -87,24 +89,29 @@ def context_info(parts: list, text: str) -> str:
 
 
 # (text for the log file, text for the screen) per mode
+LOGIN_STOP = "Google Drive login expired - stopped. Reconnect it (rclone config reconnect), then run again; nothing was lost"
+
 MODE_TEXT = {
-    "preview": ("DRY RUN - nothing on the remote will be changed", "DRY RUN (nothing is changed)"),
-    "guided": ("REVIEW - you approve every batch before anything is written", "REVIEW: you approve each batch before anything is written"),
-    "auto": ("AUTO - every batch is applied without asking", "AUTO: every batch is applied without asking"),
+    "preview": ("DRY RUN - nothing on the remote will be changed", "dry run, nothing is changed"),
+    "guided": ("REVIEW - you approve every batch before anything is written", ""),    # the prompt says it; no need to repeat
+    "auto": ("AUTO - every batch is applied without asking", "auto-apply, no questions"),
 }
 
 
 def print_banner(args, describer, position: tuple, mode: str) -> None:
     n, total = position
-    what = "Drive descriptions WILL be written" if args.target == "description" else "files on the remote WILL be renamed"
+    what = {"description": "Drive descriptions WILL be written", "name": "files on the remote WILL be renamed",
+            "both": "Drive descriptions WILL be written and files on the remote WILL be renamed"}[args.target]
     full_text, short_text = MODE_TEXT.get(mode, (f"APPLY - {what}", f"APPLY: {what}"))
     if mode in ("guided", "auto"):
         full_text += f" ({what})" if mode == "auto" else ""
     head = f"{n}/{total}  {args.label}" if total > 1 else args.label
+    uiproto.emit("folder", index=n, total=total, label=args.label, target=args.target, model=describer.label,
+                 event=getattr(args, "event_text", ""), mode=mode)
     L.dual(
         L.box(f"  SESSION START  ·  {args.remote}  ·  target={args.target}  ·  describer={describer.label}  ·  "
               f"batch={args.batch_size}  ·  transfers={args.transfers}  ·  model-workers={args.model_workers}", [full_text]),
-        ["", L.rule(head), f"  {short_text}  ·  {args.target}  ·  {describer.label}  ·  batch {args.batch_size}"]
+        ["", L.rule(head), "  " + "  ·  ".join(x for x in (short_text, args.target, describer.label, f"{args.batch_size} per batch") if x)]
         + ([f"  {args.context_info}"] if getattr(args, "context_info", "") else []),
     )
 
@@ -133,15 +140,20 @@ def download_phase(run: Run, batch: list, batch_dir: Path, bar) -> None:
 # --------------------------------------------------------------------------
 # process phase: describe (worker threads) -> name -> rename (this thread, in order)
 # --------------------------------------------------------------------------
-def result_line(n: int, total: int, rec) -> str:
-    """One console line per image: icon, counter, path, then what happened to it."""
+def _shorten(text: str, n: int) -> str:
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def result_line(n: int, total: int, rec) -> list:
+    """Two console lines per image: the file as it was, then what it becomes (new name / short line / the reason)."""
     if rec.status in (PROPOSED, RENAMED) and rec.new_name:
         tail = f"→ {rec.new_name}"
     elif rec.status in (PROPOSED, DESCRIBED) and rec.description:
-        tail = f'"{rec.description}"'
+        tail = rec.short or f'"{rec.description}"'
     else:
         tail = rec.reason
-    return f"{ICONS.get(rec.status, '?')} {n}/{total}  {rec.original_path}  {tail}".rstrip()
+    head = f"{ICONS.get(rec.status, '?')} {n}/{total}  {_shorten(rec.original_path, 60)}"
+    return [head, f"        {tail}"] if tail else [head]
 
 
 def process_phase(run: Run, batch: list, pool: ThreadPoolExecutor, out: Outcome, bar) -> None:
@@ -164,6 +176,8 @@ def process_phase(run: Run, batch: list, pool: ThreadPoolExecutor, out: Outcome,
         out.processed += 1
         out.counts[rec.status] = out.counts.get(rec.status, 0) + 1
         full = [f"      {rec.status.upper()} ({time.perf_counter() - t0:.1f}s): {rec.new_path or rec.reason}"]
+        if rec.short and rec.status in (PROPOSED, RENAMED, DESCRIBED):
+            full.append(f'      short: "{rec.short}"')
         if rec.description and rec.status in (PROPOSED, RENAMED, DESCRIBED):
             full.append(f'      "{rec.description}"')
         # problems are shown even with -q; everything else needs the normal level. After you have
@@ -172,6 +186,9 @@ def process_phase(run: Run, batch: list, pool: ThreadPoolExecutor, out: Outcome,
             L.dual(full, result_line(n, total, rec), level=0 if rec.status == ERROR else 1)
         else:
             L.file(full)
+        uiproto.emit("item", key=rec_key(rec), phase="write" if run.apply else "preview", n=n, total=total,
+                     status=rec.status, original=rec.original_path, new_name=rec.new_name, short=rec.short,
+                     description=rec.description, reason=rec.reason)
         if rec.status == PROPOSED:
             out.proposals.append(rec)
         bar()
@@ -183,13 +200,13 @@ def run_batch(run: Run, batch: list, run_dir: Path) -> Outcome:
     batch_dir = run_dir / "batch"
     shutil.rmtree(batch_dir, ignore_errors=True)  # leftovers from an interrupted run
     pool = ThreadPoolExecutor(max_workers=run.args.model_workers)
-    mode = "apply" if run.apply else "preview"
     try:
         if batch:
             # ONE bar for the folder: its second line says "downloading ..." and then what is
             # being described. enrich_print=False keeps our lines as written (no "on N:" prefix).
-            with alive_bar(len(batch), title=mode.upper(), dual_line=True, enrich_print=False,
-                           disable=L.verbosity == 0) as bar:
+            with Progress(len(batch)) as bar:
+                if run.apply:
+                    bar.text("writing to Drive ...")
                 download_phase(run, batch, batch_dir, bar)
                 process_phase(run, batch, pool, out, bar)
     except StopRun:
@@ -198,12 +215,32 @@ def run_batch(run: Run, batch: list, run_dir: Path) -> Outcome:
         out.stopped = "internet unreachable - stopped. The image in progress was not recorded, so the next run retries it"
         out.halt = True
         L.file(f"      {exc}")
+    except AuthExpired as exc:
+        if exc.rec is not None:
+            run.state.put(exc.rec)
+            out.counts[exc.rec.status] = out.counts.get(exc.rec.status, 0) + 1
+        out.stopped, out.halt = LOGIN_STOP, True
+        L.file(f"      {exc}")
+        L.console(["", f"  ! {exc}"], level=0)
+        uiproto.emit("auth_expired", message=str(exc))
+    except RcloneError as exc:
+        if not exc.auth:
+            raise
+        out.stopped, out.halt = LOGIN_STOP, True       # e.g. the download call found the login dead
+        L.file(f"      {exc}")
+        L.console(["", f"  ! {exc}"], level=0)
+        uiproto.emit("auth_expired", message=str(exc))
     except KeyboardInterrupt:
         out.stopped, out.halt = "interrupted - progress so far is saved", True
     finally:
         pool.shutdown(wait=False, cancel_futures=True)  # drop descriptions nobody will use
         shutil.rmtree(batch_dir, ignore_errors=True)
         run.state.export(run_dir / "manifest.json", run_dir / "manifest.csv")
+        if getattr(run.args, "clean_after_batch", False):
+            note = clean_after_batch(run, run_dir, batch_dir, Path(run.args.workdir),
+                                     getattr(run.args, "face_cache_days", 30), getattr(run.args, "face_cache_max_mb", 500))
+            L.log(f"  {note}", also_print=False)
+            L.console(f"  {note}", level=2)
     return out
 
 
@@ -230,6 +267,8 @@ def print_summary(args, out: Outcome, run_dir: Path, skipped_reasons: dict, wait
     # console: result first (always shown), details only if there are any
     result = f"{shown or ('nothing to do' if not out.processed else '')}  ·  {errors} error{'s' if errors != 1 else ''}  ·  {elapsed:.1f}s".lstrip(" ·")
     L.file(full)
+    uiproto.emit("summary", result=result, errors=errors, left=remaining, stopped=out.stopped, written=dict(out.counts),
+                 skipped=skipped, manifest=str(run_dir / "manifest.csv"), elapsed=round(elapsed, 1))
     if L.verbosity >= 2:
         L.console(full)
     else:
@@ -308,11 +347,13 @@ def open_folder(args, describer, position: tuple, mode: str):
         listing, entries = list_images(rclone, args)
     except RcloneError as exc:
         L.error(f"ERROR: {args.label}: {exc}")
-        return FolderResult(2, FAILED)
+        if exc.auth:
+            uiproto.emit("auth_expired", message=str(exc))
+        return FolderResult(4 if exc.auth else 2, FAILED, halt=exc.auth)   # the same login serves every folder
     L.file(f"found {len(entries)} image(s) ({len(listing)} files total)")
 
     drive = None
-    if args.target == "description" and mode != "preview":   # fail now, not after the first model call
+    if args.target in ("description", "both") and mode != "preview":   # fail now, not after the first model call
         if entries and not entries[0].get("ID"):
             L.error("ERROR: this remote does not list file IDs (not Google Drive?) - use target = \"name\"")
             return FolderResult(2, FAILED)
@@ -335,13 +376,19 @@ def do_round(ctx: FolderCtx, describer, *, apply: bool, limit: int, retry_errors
     a.only_keys, a.redo_proposals, a.show_rows = only_keys, redo_proposals, show_rows
     batch, skipped, waiting = make_plan(ctx.entries, ctx.state, a, ctx.renamed_paths)
     n_skipped, later = sum(skipped.values()), waiting - len(batch)
+    first = not getattr(ctx, "plan_shown", False)
+    if show_rows:
+        ctx.plan_shown = True
     L.dual(
         f"plan: {len(batch)} to process now, {n_skipped} skipped, {later} left for later runs",
-        ("  " + "  ·  ".join([f"{len(ctx.entries)} image{'s' if len(ctx.entries) != 1 else ''} found", f"{len(batch)} to do now"]
-                             + ([f"{n_skipped} skipped"] if n_skipped else []) + ([f"{later} later"] if later else [])))
+        (["  " + "  ·  ".join([f"{len(ctx.entries)} image{'s' if len(ctx.entries) != 1 else ''} found", f"{len(batch)} to do now"]
+                              + ([f"{n_skipped} skipped"] if n_skipped else []) + ([f"{later} later"] if later else []))]
+         if first else ["", "  " + "  ·  ".join([f"next {len(batch)}"] + ([f"{later} after that"] if later else []))])
         if show_rows else [],
     )
     rnd = Round(skipped=skipped, waiting=waiting, planned=len(batch))
+    if show_rows:
+        uiproto.emit("plan", found=len(ctx.entries), todo=len(batch), skipped=n_skipped, later=later, first=first)
     try:
         ensure_describer_ready(describer, batch)
     except DescribeError as exc:
@@ -352,6 +399,7 @@ def do_round(ctx: FolderCtx, describer, *, apply: bool, limit: int, retry_errors
     t0 = time.perf_counter()
     run = Run(a, ctx.rclone, describer, ctx.state, ctx.taken, ctx.tmpdir)
     run.drive = ctx.drive
+    run.review_dir = ctx.run_dir / "review"
     rnd.out = run_batch(run, batch, ctx.run_dir)
     rnd.elapsed = time.perf_counter() - t0
     return rnd
@@ -360,6 +408,8 @@ def do_round(ctx: FolderCtx, describer, *, apply: bool, limit: int, retry_errors
 def code_for(out: Outcome) -> int:
     if out.stopped.startswith("internet"):
         return 3
+    if out.stopped == LOGIN_STOP:
+        return 4
     return 1 if out.counts.get(ERROR) else 0
 
 
@@ -379,8 +429,10 @@ def single_round(ctx: FolderCtx, describer, apply: bool) -> FolderResult:
 # --------------------------------------------------------------------------
 def ask_batch(count: int, target: str) -> str:
     """'y' / 'n' / 'a'. Only an explicit answer counts: Enter asks again, end-of-input means no."""
-    what = f"description{'s' if count != 1 else ''} to Drive" if target == "description" else f"rename{'s' if count != 1 else ''} on Drive"
-    question = f"  Apply {count} {what}?   [y] yes   [n] stop here   [a] yes to all the rest  > "
+    plural = "s" if count != 1 else ""
+    what = {"description": f"description{plural}", "name": f"rename{plural}",
+            "both": f"description{plural} + rename{plural}"}[target]
+    question = f"\n  Write {count} {what}?   [y] yes   [n] stop   [a] yes to all the rest  > "
     while True:
         try:
             ans = input(question).strip().lower()
@@ -394,11 +446,56 @@ def ask_batch(count: int, target: str) -> str:
             return "a"
 
 
+def ask_in_browser(ctx: FolderCtx, proposals: list, target: str) -> tuple:
+    """The page shows the batch one photo at a time: a preview, the short title (it becomes the file name) and the
+    description, each editable, and a tick box to leave a photo out. It sends back y / n / a plus
+
+      * reject - the keys of the photos that were left out (marked as declined, so they are not offered again)
+      * edits  - {key: {short, description}} for the photos whose text was changed
+
+    Edits are written into the saved proposals here, before anything is written to Drive, so the write step uses
+    exactly the text that was approved. Returns (answer, the proposals to write)."""
+    review_dir = ctx.run_dir / "review"
+    cap = ctx.args.desc_max_chars
+    items = []
+    for r in proposals:
+        key = rec_key(r)
+        thumb = find_preview(review_dir, key)
+        items.append({"key": key, "original": r.original_path, "new_name": r.new_name, "short": r.short,
+                      "description": r.description, "thumb_path": str(thumb) if thumb else ""})
+    uiproto.emit("ask", count=len(proposals), target=target, max_chars=cap, items=items)
+    msg = uiproto.read_message()
+    answer = msg.get("answer") if msg.get("answer") in ("y", "n", "a") else "n"     # a closed page means stop
+    if answer == "n":
+        return "n", proposals
+    reject = {str(k) for k in msg.get("reject", [])} if isinstance(msg.get("reject"), list) else set()
+    kept = []
+    for r in proposals:
+        if rec_key(r) in reject:
+            r.status, r.reason = REJECTED, "left out in the review"
+            ctx.state.put(r)
+            uiproto.emit("item", key=rec_key(r), phase="write", status=REJECTED, original=r.original_path, new_name="",
+                         short=r.short, description=r.description, reason=r.reason)
+        else:
+            kept.append(r)
+    edited = apply_edits(ctx.state, ctx.taken, kept, parse_edits(msg.get("edits")), cap)
+    if edited:
+        L.log(f"  {edited} photo(s) edited in the browser before writing", also_print=False)
+    return answer, kept
+
+
 def fmt_elapsed(seconds: float) -> str:
     return f"{seconds:.0f}s" if seconds < 120 else f"{seconds / 60:.1f} min"
 
 
 def guided_folder(ctx: FolderCtx, describer, auto: bool) -> FolderResult:
+    try:
+        return _guided_folder(ctx, describer, auto)
+    finally:
+        shutil.rmtree(ctx.run_dir / "review", ignore_errors=True)     # the review pictures are only needed while asking
+
+
+def _guided_folder(ctx: FolderCtx, describer, auto: bool) -> FolderResult:
     a = ctx.args
     t_start = time.perf_counter()
     applied: dict = {}              # status -> count, for what was really written
@@ -410,6 +507,8 @@ def guided_folder(ctx: FolderCtx, describer, auto: bool) -> FolderResult:
 
     while True:
         # 1. describe a batch and show it (nothing is written yet)
+        shutil.rmtree(ctx.run_dir / "review", ignore_errors=True)
+        ctx.args.review_previews = uiproto.enabled and not approve_all     # pictures are only needed when the page will ask
         pre = do_round(ctx, describer, apply=False, limit=a.batch_size, retry_errors=retry, redo_proposals=True)
         retry = False
         skipped = pre.skipped or skipped
@@ -421,14 +520,20 @@ def guided_folder(ctx: FolderCtx, describer, auto: bool) -> FolderResult:
         if proposals:
             # 2. ask
             if not approve_all:
-                answer = ask_batch(len(proposals), a.target)
+                if uiproto.enabled:
+                    answer, proposals = ask_in_browser(ctx, proposals, a.target)
+                else:
+                    answer = ask_batch(len(proposals), a.target)
                 if answer == "n":
                     unapplied, stopped = len(proposals), "stopped - the proposals stay saved; run again to continue"
                     break
                 approve_all = answer == "a"
+                if not proposals:                      # every row was unticked: nothing to write, on to the next batch
+                    if pre.waiting <= pre.planned:
+                        break
+                    continue
             # 3. write exactly those images - no more model calls, nothing you have not seen
             keys = {rec_key(r) for r in proposals}
-            L.console("  writing ...", level=1)
             wr = do_round(ctx, describer, apply=True, limit=len(proposals), retry_errors=False,
                           only_proposed=True, only_keys=keys, show_rows=False)
             for status, n in wr.out.counts.items():
@@ -436,6 +541,10 @@ def guided_folder(ctx: FolderCtx, describer, auto: bool) -> FolderResult:
                     errors += n
                 else:
                     applied[status] = applied.get(status, 0) + n
+            wrote = "  ·  ".join(f"{n} {st}" for st, n in sorted(wr.out.counts.items()) if st != ERROR)
+            if wrote:
+                L.console(f"  ✓ written: {wrote}", level=1)
+            uiproto.emit("written", counts=dict(wr.out.counts))
             if wr.out.halt:
                 halt, stopped = True, wr.out.stopped
                 break
@@ -445,7 +554,7 @@ def guided_folder(ctx: FolderCtx, describer, auto: bool) -> FolderResult:
     # what is left, for the summary
     left = make_plan(ctx.entries, ctx.state, _quiet_plan_args(a), ctx.renamed_paths)[2]
     result = guided_summary(a, ctx, applied, errors, skipped, left, unapplied, stopped, time.perf_counter() - t_start)
-    code = 3 if stopped.startswith("internet") else (1 if errors else 0)
+    code = 3 if stopped.startswith("internet") else 4 if stopped == LOGIN_STOP else (1 if errors else 0)
     return FolderResult(code, result, proposals=unapplied, halt=halt)
 
 
@@ -464,7 +573,9 @@ def guided_summary(args, ctx: FolderCtx, applied: dict, errors: int, skipped: di
     L.file(["", L.rule("SUMMARY", 56), f"  {result}", *([f"  ! {stopped}"] if stopped else []),
             *([f"  skipped: {skipped_txt}"] if skipped_txt else []), f"  still to do: {left}",
             f"  manifest: {ctx.run_dir / 'manifest.csv'}", "─" * 56, ""])
-    L.console(f"  {result}", level=0)
+    uiproto.emit("summary", result=result, errors=errors, left=left, stopped=stopped, written=applied,
+                 skipped=skipped_txt, manifest=str(ctx.run_dir / "manifest.csv"), elapsed=round(elapsed, 1))
+    L.console(["", f"  {'✓' if not errors and not stopped else '!'} {result}"], level=0)
     if stopped:
         L.console(f"  ! {stopped}", level=0)
     details = ([f"skipped: {skipped_txt}"] if skipped_txt else []) \
@@ -536,6 +647,8 @@ def choose_mode(args) -> str:
         return "preview"
     if args.yes:
         return "auto"
+    if getattr(args, "ui_events", False):          # the browser page answers the questions
+        return "guided"
     # nobody to answer questions (cron, a pipe)? then never write without an explicit --yes
     return "guided" if interactive() else "preview"
 
@@ -554,8 +667,15 @@ def build_face_step(args):
 
 def run(args) -> int:
     L.set_verbosity(0 if args.quiet else 2 if args.verbose else 1)
+    if getattr(args, "ui", False):
+        from .webui import serve
+        return serve(args)
+    uiproto.enabled = bool(getattr(args, "ui_events", False))
     if args.faces_check or args.faces_try:
         return face_tools(args)
+    if getattr(args, "extract", False):                  # find the people in the Drive folder(s); describes nothing
+        from .extract import run_extract
+        return run_extract(args)
     try:
         try:
             targets = resolve_targets(args, SCRIPT_DIR)
@@ -582,11 +702,15 @@ def run(args) -> int:
     results = []   # (target, FolderResult)
     for n, target in enumerate(targets, 1):
         describer.context, context_parts = contexts[n - 1]
+        describer.event = target.event
         folder_args = copy.copy(args)
         folder_args.remote = target.remote if target.remote.endswith(":") else target.remote.rstrip("/\\")
         folder_args.recursive = target.recursive
         folder_args.label = display_name(target)
+        folder_args.event_text = target.event
         folder_args.context_info = context_info(context_parts, describer.context)
+        if target.event:
+            folder_args.context_info = (folder_args.context_info + "  |  " if folder_args.context_info else "") + f"event: {target.event}"
         ctx = open_folder(folder_args, describer, (n, len(targets)), mode)
         if isinstance(ctx, FolderResult):
             result = ctx

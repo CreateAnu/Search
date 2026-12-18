@@ -1,0 +1,230 @@
+[14:51:15]  
+[14:51:15]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:51:15]    SESSION START  ·  Ddrive,root_folder_id=1YwmxHf9BRev7b4U_I5rkHV-ZwY95KwCO:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=5  ·  transfers=5  ·  model-workers=1
+[14:51:15]    DRY RUN - nothing on the remote will be changed
+[14:51:15]    2026-12-18  09:21:15 UTC
+[14:51:15]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:51:15]  
+[14:51:15]  rclone: rclone v1.76.0
+[14:51:15]  
+[14:51:15]  ── SCAN ────────────────────────────────────────────────────
+[14:51:19]  rclone lsjson stderr: atedTime%2CmimeType%2Cparents%2CwebViewLink%2CshortcutDetails%2CexportLinks%2CresourceKey%2CcopyRequiresWriterPermission%2Cdescription%2CfolderColorRgb%2ChasAugmentedPermissions%2Cowners%2CpermissionIds%2Cpermissions%2Cproperties%2Cstarred%2CviewedByMe%2CviewedByMeTime%2CwritersCanShare%29%2CnextPageToken%2CincompleteSearch&includeItemsFromAllDrives=true&pageSize=1000&prettyPrint=false&q=trashed%3Dfalse+and+%28%271YwmxHf9BRev7b4U_I5rkHV-ZwY95KwCO%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{FYNaA}:"
+[14:51:19]  ERROR: Wedding  (1YwmxH…KwCO): rclone lsjson failed (exit 7): permission denied - check remote credentials/scope [nt=false&q=trashed%3Dfalse+and+%28%271YwmxHf9BRev7b4U_I5rkHV-ZwY95KwCO%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{FYNaA}:"]
+[14:56:38]  
+[14:56:38]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:56:38]    SESSION START  ·  Ddrive,root_folder_id=1YwmxHf9BRev7b4U_I5rkHV-ZwY95KwCO:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=5  ·  transfers=5  ·  model-workers=1
+[14:56:38]    DRY RUN - nothing on the remote will be changed
+[14:56:38]    2026-12-18  09:26:38 UTC
+[14:56:38]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[14:56:38]  
+[14:56:41]  rclone: rclone v1.76.0
+[14:56:41]  
+[14:56:41]  ── SCAN ────────────────────────────────────────────────────
+[14:56:42]  found 24 image(s) (24 files total)
+[14:56:42]  plan: 5 to process now, 0 skipped, 19 left for later runs
+[14:56:42]  
+[14:56:42]  ── DOWNLOAD ────────────────────────────────────────────────
+[14:56:42]  downloading 5 image(s) in one rclone call, 5 at a time
+[14:56:45]  downloaded 5/5
+[14:56:45]  
+[14:56:45]  ── PROCESS ─────────────────────────────────────────────────
+[14:56:45]  [1/5] JFL_0927.jpg  (972.1 KB)
+[14:56:47]  faces: JFL_0927.jpg: ? 0.27, Aneesha 0.76, leena 0.72, ? 0.20, ? 0.25
+[14:58:28]  JFL_0927.jpg: polish: model had left the names out - rewritten with them
+[14:58:28]  JFL_0927.jpg: polish: removed talk about lighting/mood
+[14:58:31]        PROPOSED (105.7s): leena-and-aneesha-standing.jpg
+[14:58:31]        short: "Leena and Aneesha: standing"
+[14:58:31]        "Leena is seated in a wicker chair, wearing a blue and turquoise outfit. Aneesha is seated in a wicker chair, wearing a red and orange outfit. The woman in the center is standing, wearing a white top and light blue pants. The woman to the right of the center is standing, wearing a blue t-shirt with the word "BROWN" on it. Leena is seated, wearing a blue and turquoise outfit. The woman in the center is standing, wearing a white top and light blue pants."
+[14:58:31]  [2/5] JFL_0937.jpg  (1.7 MB)
+[14:58:33]  faces: JFL_0937.jpg: ? 0.23, Aneesha 0.68, ? 0.25, ? 0.04, leena 0.71, ? 0.17
+[14:59:07]  JFL_0937.jpg: polish: model had left the names out - rewritten with them
+[14:59:07]  JFL_0937.jpg: polish: removed talk about lighting/mood
+[14:59:08]        PROPOSED (36.9s): leena-and-aneesha-six-women-seated.jpg
+[14:59:08]        short: "Leena and Aneesha: six women are seated"
+[14:59:08]        "Six women are seated on a wooden sofa, with their bodies and limbs spread out in a relaxed manner. The women are dressed in various traditional and casual attire, including sarees, a t-shirt, and jeans. The sofa is positioned against a white wall, and there is a wooden door to the right of the frame. The women are holding various items, including a black phone, a box, and a small object. Leena, Aneesha."
+[14:59:08]  [3/5] JFL_0939.jpg  (1.8 MB)
+[14:59:09]  faces: JFL_0939.jpg: ? 0.21, Aneesha 0.72, leena 0.76, ? 0.20, ? 0.26
+[14:59:39]  JFL_0939.jpg: polish: removed talk about lighting/mood
+[14:59:41]        PROPOSED (32.8s): leena-and-aneesha-and-seated.jpg
+[14:59:41]        short: "Leena and Aneesha: and are seated"
+[14:59:41]        "Leena and Aneesha are seated on a sofa, with the woman on the left in an orange and red outfit, the woman in the middle in a white top and light blue pants, and the woman on the right in a blue and white patterned dress. The woman on the right is wearing glasses. The photo is taken from a high angle, showing the people from above. There are two people on the left, one in a blue shirt with "BROWN" on it, and the other in a red shirt."
+[14:59:41]  [4/5] JFL_0945.jpg  (1.8 MB)
+[14:59:42]  faces: JFL_0945.jpg: ? 0.22, ? 0.22, leena 0.76, Aneesha 0.75, ? 0.08, ? 0.26
+[15:00:47]  JFL_0945.jpg: polish: removed talk about lighting/mood
+[15:00:51]        PROPOSED (70.5s): leena-and-aneesha-five-women-seated.jpg
+[15:00:51]        short: "Leena and Aneesha: five women are seated"
+[15:00:51]        "Five women are seated on chairs, with their bodies and faces oriented upwards. From left to right, the individuals are an unrecognised person, an unrecognised person, an unrecognised person, Leena, and Aneesha. The woman on the far right is wearing a red saree, and the woman in the center is wearing a white top. The woman on the far left is wearing an orange and red outfit. The woman in the center is wearing a white top and light blue pants."
+[15:00:51]  [5/5] JFL_0953.jpg  (1.7 MB)
+[15:00:53]  faces: JFL_0953.jpg: ? 0.24, ? 0.28, Aneesha 0.69, leena 0.73, ? 0.02, ? 0.18
+[15:01:58]  JFL_0953.jpg: polish: removed talk about lighting/mood
+[15:02:01]        PROPOSED (69.6s): leena-and-aneesha-five-women-seated-2.jpg
+[15:02:01]        short: "Leena and Aneesha: five women are seated"
+[15:02:01]        "Five women are seated on a wooden chair and a table, with their bodies upside down. From left to right, an unrecognised person, an unrecognised person, an unrecognised person, Leena, and Aneesha are seated. The woman on the far right wears a yellow and green sari and pink sandals, and the woman in the center wears a purple t-shirt with a graphic print. The woman on the far left wears a blue saree and holds a black rectangular object."
+[15:02:01]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.2 MB kept
+[15:02:01]  
+[15:02:01]  ── SUMMARY ─────────────────────────────────────────────
+[15:02:01]    ✓  Done      5
+[15:02:01]    ✗  Errors    0
+[15:02:01]    ⏱  Elapsed   318.7s
+[15:02:01]    this run: 5 proposed
+[15:02:01]    remaining: 19 more image(s) still to process
+[15:02:01]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1YwmxHf9BRev-30c9a1f3\manifest.csv
+[15:02:01]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1YwmxHf9BRev-30c9a1f3\manifest.json
+[15:02:01]  ────────────────────────────────────────────────────────
+[15:02:01]  
+[15:10:10]  
+[15:10:10]  ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:10:10]    SESSION START  ·  Ddrive,root_folder_id=1YwmxHf9BRev7b4U_I5rkHV-ZwY95KwCO:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=20  ·  transfers=16  ·  model-workers=1
+[15:10:10]    REVIEW - you approve every batch before anything is written
+[15:10:10]    2026-12-18  09:40:10 UTC
+[15:10:10]  ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:10:10]  
+[15:10:10]  rclone: rclone v1.76.0
+[15:10:10]  
+[15:10:10]  ── SCAN ────────────────────────────────────────────────────
+[15:10:11]  found 24 image(s) (24 files total)
+[15:10:12]  plan: 20 to process now, 0 skipped, 4 left for later runs
+[15:10:12]  
+[15:10:12]  ── DOWNLOAD ────────────────────────────────────────────────
+[15:10:12]  downloading 20 image(s) in one rclone call, 16 at a time
+[15:10:19]  downloaded 20/20
+[15:10:19]  
+[15:10:19]  ── PROCESS ─────────────────────────────────────────────────
+[15:10:19]  [1/20] JFL_0927.jpg  (972.1 KB)
+[15:10:19]  faces: JFL_0927.jpg: ? 0.27, Aneesha 0.76, leena 0.72, ? 0.20, ? 0.25
+[15:11:35]  JFL_0927.jpg: polish: removed talk about lighting/mood
+[15:11:38]        PROPOSED (79.2s): leena-and-aneesha-standing-and-seated.jpg
+[15:11:38]        short: "Leena and Aneesha: standing and seated"
+[15:11:38]        "Five women are seated and standing. The woman on the far left is seated in a wicker chair, wearing a blue and turquoise outfit. The woman on the far right is seated in a wicker chair, wearing a red and orange outfit. In the center, a woman in a white top and light blue pants stands with her hands clasped. To her right, a woman in a blue t-shirt with "BROWN" written on it stands with her hands on her hips. Behind them, a woman in a black and white patterned top stands with her hands on her hips."
+[15:11:38]  [2/20] JFL_0937.jpg  (1.7 MB)
+[15:11:38]  faces: JFL_0937.jpg: ? 0.23, Aneesha 0.68, ? 0.25, ? 0.04, leena 0.71, ? 0.17
+[15:12:11]  JFL_0937.jpg: polish: name rewrite not usable - keeping the original text
+[15:12:12]        PROPOSED (34.4s): leena-and-aneesha.jpg
+[15:12:12]        short: "Leena and Aneesha"
+[15:12:12]        "Pictured: Leena, Aneesha. Six women are seated on a wooden chair, with their bodies and limbs spread out in a relaxed manner. The women are wearing various traditional and casual clothing, including sarees, t-shirts, and jeans. The chair is positioned on a white floor, and a wooden door is visible to the right. The women are holding a black tablet, a pink box, and a yellow box. The chair has a wooden frame with a red base."
+[15:12:12]  [3/20] JFL_0939.jpg  (1.8 MB)
+[15:12:13]  faces: JFL_0939.jpg: ? 0.21, Aneesha 0.72, leena 0.76, ? 0.20, ? 0.26
+[15:12:42]  JFL_0939.jpg: polish: dealt with background text or a misused visible-text sentence
+[15:12:42]  JFL_0939.jpg: polish: removed talk about lighting/mood
+[15:12:43]        PROPOSED (30.5s): leena-and-aneesha-facing-camera.jpg
+[15:12:43]        short: "Leena and Aneesha: facing the camera"
+[15:12:43]        "Five women are seated in a row on chairs, facing the camera. From left to right, an unrecognised person, an unrecognised person, Leena, Aneesha, and an unrecognised person. The women are wearing traditional Indian attire, with the woman on the far right wearing a blue and white patterned top, and the woman on the far left wearing an orange and red outfit."
+[15:12:43]  [4/20] JFL_0945.jpg  (1.8 MB)
+[15:12:43]  faces: JFL_0945.jpg: ? 0.22, ? 0.22, leena 0.76, Aneesha 0.75, ? 0.08, ? 0.26
+[15:13:07]  JFL_0945.jpg: polish: dealt with background text or a misused visible-text sentence
+[15:13:15]  JFL_0945.jpg: polish: name rewrite not usable - keeping the original text
+[15:13:15]  JFL_0945.jpg: polish: removed talk about lighting/mood
+[15:13:16]        PROPOSED (33.5s): leena-and-aneesha-women-looking-up.jpg
+[15:13:16]        short: "Leena and Aneesha: women looking up"
+[15:13:16]        "Pictured: Leena, Aneesha. Five women are seated in a row on chairs, each wearing different traditional and casual clothing. From left to right, the first three are in a chair, the fourth is in a chair, and the fifth is in a chair. The women are all looking up at the camera."
+[15:13:16]  [5/20] JFL_0953.jpg  (1.7 MB)
+[15:13:17]  faces: JFL_0953.jpg: ? 0.24, ? 0.28, Aneesha 0.69, leena 0.73, ? 0.02, ? 0.18
+[15:14:46]  JFL_0953.jpg: polish: removed talk about lighting/mood
+[15:14:51]        PROPOSED (94.2s): leena-and-aneesha-five-women-seated-2.jpg
+[15:14:51]        short: "Leena and Aneesha: five women are seated"
+[15:14:51]        "Five women are seated on a wooden chair and a sofa, with their bodies and faces upside down. From left to right, there is an unrecognised person, an unrecognised person, an unrecognised person, Leena, and Aneesha. The woman on the far right is wearing a yellow and green sari and pink sandals, while the woman in the center is wearing a purple t-shirt with a graphic print. The woman on the far left is wearing a blue saree and holding a black object."
+[15:14:51]  [6/20] JFL_0959.jpg  (2.1 MB)
+[15:14:54]  faces: JFL_0959.jpg: ? 0.22, ? 0.06, Aneesha 0.66, ? 0.21, ? 0.23, leena 0.68
+[15:15:25]        PROPOSED (34.2s): leena-and-aneesha-six-women-posing-outdoors.jpg
+[15:15:25]        short: "Leena and Aneesha: six women posing outdoors"
+[15:15:25]        "Six women are standing outdoors on a dirt path, with a silver car parked nearby. From left to right, they are an unrecognised person, an unrecognised person, an unrecognised person, Leena, Aneesha, and an unrecognised person. They are all wearing traditional Indian attire, including sarees and salwar kameez, and are posing for the camera. The background shows a mix of green trees and a dirt path."
+[15:15:25]  [7/20] JFL_1577 (2).jpg  (10.8 MB)
+[15:15:28]  faces: JFL_1577 (2).jpg: leena 0.43, ? 0.11, ? 0.30, ? 0.18, ? 0.12, ? 0.18
+[15:16:03]  JFL_1577 (2).jpg: polish: model had left the names out - rewritten with them
+[15:16:03]  JFL_1577 (2).jpg: polish: removed talk about lighting/mood
+[15:16:04]        PROPOSED (39.0s): leena-offering-cloth.jpg
+[15:16:04]        short: "Leena: offering cloth"
+[15:16:04]        "Leena is leaning forward, offering a white cloth to a woman in a green and gold saree. In the background, a young girl in a pink dress looks on, and a man in a red turban is partially visible on the left."
+[15:16:04]  [8/20] JFL_1580.jpg  (9.9 MB)
+[15:16:06]  faces: JFL_1580.jpg: ? 0.15, leena 0.75, Aneesha 0.64, Prashant 0.88, vilas 0.99
+[15:16:52]  JFL_1580.jpg: polish: name rewrite not usable - keeping the original text
+[15:16:52]  JFL_1580.jpg: polish: removed talk about lighting/mood
+[15:16:53]        PROPOSED (49.3s): leena-prashant-vilas-and-aneesha-gathered-people.jpg
+[15:16:53]        short: "Leena, Prashant, Vilas and Aneesha: gathered people"
+[15:16:53]        "Pictured: Leena, Prashant, Vilas, Aneesha. Five people are gathered, with the central figure seated on a wooden chair. The man in the front is wearing a white kurta and a red turban, and he is holding a small white object. To his left stands a woman in a red and gold sari, and to his right is a woman in a pink and red lehenga. Behind them are two men, both wearing red turbans, and a man in a white outfit stands behind the seated man."
+[15:16:53]  [9/20] JFL_1581.jpg  (10.6 MB)
+[15:16:56]  faces: JFL_1581.jpg: ? 0.14, leena 0.74, Aneesha 0.65, Prashant 0.89, vilas 0.98
+[15:17:49]  JFL_1581.jpg: polish: model had left the names out - rewritten with them
+[15:17:49]  JFL_1581.jpg: polish: removed talk about lighting/mood
+[15:17:50]        PROPOSED (56.9s): leena-prashant-vilas-and-aneesha-celebration.jpg
+[15:17:50]        short: "Leena, Prashant, Vilas and Aneesha: celebration"
+[15:17:50]        "Five people are gathered for a celebration, with the central figure seated on a wooden chair. The man in the center is dressed in a white kurta and a red turban, and he is holding a small white object in his hands. To his left, Leena is standing with her hands clasped. Behind her, Prashant is standing, wearing a white kurta and a red turban. To his right, Vilas is standing in a white kurta and a red turban. On the far right, Aneesha is standing in a pink and red lehenga with her hands clasped."
+[15:17:50]  [10/20] JFL_1587.jpg  (11.2 MB)
+[15:17:54]  faces: JFL_1587.jpg: ? 0.10, ? 0.21, Aneesha 0.64, vilas 0.91, Prashant 0.90, ? 0.10, leena 0.75
+[15:18:41]  JFL_1587.jpg: polish: name rewrite not usable - keeping the original text
+[15:18:41]  JFL_1587.jpg: polish: removed talk about lighting/mood
+[15:18:42]        PROPOSED (52.0s): vilas-leena-prashant-and-aneesha-wedding-celebration.jpg
+[15:18:42]        short: "Vilas, Leena, Prashant and Aneesha: wedding celebration"
+[15:18:42]        "Pictured: Vilas, Leena, Prashant, Aneesha. A group of seven people are seated and standing together in a festive arrangement, with the central couple in traditional wedding attire. The man is seated in the front center, wearing a red turban and a white dhoti, while the woman beside him is in a matching red and gold outfit with a veil. To the left, a woman in a blue and pink floral dress sits with her hands clasped."
+[15:18:42]  [11/20] JFL_1590.jpg  (11.6 MB)
+[15:18:45]  faces: JFL_1590.jpg: ? 0.04, ? 0.16, ? 0.12, ? 0.13, ? 0.13, ? 0.12
+[15:19:16]  JFL_1590.jpg: polish: removed talk about lighting/mood
+[15:19:17]        PROPOSED (35.3s): posing-for-photograph.jpg
+[15:19:17]        short: "Posing for a photograph"
+[15:19:17]        "Six people are standing in a line, posing for a photograph. From left to right, there is a man in a light-colored kurta and a red turban, a man in a white kurta and a red turban, a man in a white kurta and a red turban, a man in a white kurta and a red turban, a man in a white kurta and a red turban, and a woman in a red and gold sari and a red turban. The woman is holding a small grey handbag."
+[15:19:17]  [12/20] JFL_1598.jpg  (10.3 MB)
+[15:19:20]  faces: JFL_1598.jpg: ? 0.20, ? 0.12, Aneesha 0.61, ? 0.08, Prashant 0.92, ? 0.13, ? 0.13, leena 0.60
+[15:19:53]  JFL_1598.jpg: polish: model had left the names out - rewritten with them
+[15:19:55]  JFL_1598.jpg: short description: 'photo shoot' is not in the description - used the first sentence instead
+[15:19:55]        PROPOSED (37.1s): prashant-leena-and-aneesha-standing-in-front.jpg
+[15:19:55]        short: "Prashant, Leena and Aneesha: standing in front"
+[15:19:55]        "A group of people are seated and standing in front of a white backdrop with two dolphins and a large floral arrangement. In the front row, Prashant and Leena are seated together. In the back row, Aneesha is seated. The people are all wearing formal or semi-formal clothing. The backdrop is white with a red carpet on the floor."
+[15:19:55]  [13/20] JFL_1599.jpg  (9.8 MB)
+[15:19:57]  faces: JFL_1599.jpg: vilas 0.91, ? 0.12, Prashant 0.92, Aneesha 0.63, leena 0.64, ? 0.07
+[15:20:25]        PROPOSED (30.9s): vilas-prashant-leena-and-aneesha-posing-for-photo.jpg
+[15:20:25]        short: "Vilas, Prashant, Leena and Aneesha: posing for photo"
+[15:20:25]        "Vilas, Prashant, an unrecognised person, an unrecognised person, Leena, and Aneesha are standing together in a line for a photo. They are all posing for the camera in front of a white backdrop decorated with two dolphins and floral arrangements. The group is standing on a red carpet, and there are chairs with black metal frames to the right."
+[15:20:25]  [14/20] JFL_1600.jpg  (11.0 MB)
+[15:20:28]  faces: JFL_1600.jpg: vilas 0.83, ? 0.35, ? 0.16, ? 0.20
+[15:20:56]  JFL_1600.jpg: polish: dealt with background text or a misused visible-text sentence
+[15:21:04]  JFL_1600.jpg: polish: model had left the names out - rewritten with them
+[15:21:04]  JFL_1600.jpg: polish: removed talk about lighting/mood
+[15:21:05]        PROPOSED (39.4s): vilas-dancing-holding-hands.jpg
+[15:21:05]        short: "Vilas: dancing holding hands"
+[15:21:05]        "Vilas dances closely together setting, holding hands and looking at each other. In the background, a woman in a blue outfit sits on a chair holding a green folder, and another woman in a purple dress is partially visible to the right."
+[15:21:05]  [15/20] JFL_1601.jpg  (10.2 MB)
+[15:21:07]  faces: JFL_1601.jpg: Prashant 0.86, leena 0.68, ? 0.07
+[15:21:30]  JFL_1601.jpg: polish: removed talk about lighting/mood
+[15:21:32]        PROPOSED (27.1s): leena-and-prashant-holding-hands-and-smiling.jpg
+[15:21:32]        short: "Leena and Prashant: holding hands and smiling"
+[15:21:32]        "Leena and Prashant are seated on a sofa, holding hands and smiling at the camera. In the background, a woman in a red saree stands with her back to the camera."
+[15:21:32]  [16/20] JFL_1617.jpg  (11.1 MB)
+[15:21:35]  faces: JFL_1617.jpg: Aneesha 0.63, ? 0.09, ? 0.23, ? 0.07, ? 0.13, ? 0.21, ? 0.20, Prashant 0.84
+[15:22:11]  JFL_1617.jpg: polish: model had left the names out - rewritten with them
+[15:22:11]  JFL_1617.jpg: polish: removed talk about lighting/mood
+[15:22:12]        PROPOSED (40.2s): prashant-and-aneesha-group-sitting-and-standing.jpg
+[15:22:12]        short: "Prashant and Aneesha: group sitting and standing"
+[15:22:12]        "A group of people are seated and standing, with the front row on the floor and the back row on a sofa. The people are dressed in a variety of clothes, including Prashant in a red shirt holding a child, Aneesha in a blue sari, and another person in a light blue shirt. There is a framed picture on the wall."
+[15:22:12]  [17/20] JFL_1620.jpg  (9.5 MB)
+[15:22:14]  faces: JFL_1620.jpg: ? 0.15, Aneesha 0.41, leena 0.54, ? 0.28
+[15:22:44]  JFL_1620.jpg: polish: name rewrite not usable - keeping the original text
+[15:22:45]        PROPOSED (32.7s): leena-and-aneesha-performing.jpg
+[15:22:45]        short: "Leena and Aneesha: performing"
+[15:22:45]        "Pictured: Leena, Aneesha. Four women are performing on a stage, dressed in traditional Indian attire. They are smiling and making expressive hand gestures. The stage is decorated with blue and white drapes and a pink fan-shaped backdrop. A red banner with the word "SURVIVA" is visible on the back wall."
+[15:22:45]  [18/20] JFL_1622.jpg  (10.3 MB)
+[15:22:48]  faces: JFL_1622.jpg: ? 0.29, ? 0.16, ? 0.19, Prashant 0.70, ? 0.09, ? 0.13, ? 0.36, Aneesha 0.48
+[15:23:22]  JFL_1622.jpg: polish: model had left the names out - rewritten with them
+[15:23:24]        PROPOSED (39.0s): aneesha-and-prashant-celebration.jpg
+[15:23:24]        short: "Aneesha and Prashant: celebration"
+[15:23:24]        "A group of people are gathered on a stage for a celebration, with Aneesha and Prashant standing on the stage in traditional Indian attire. A woman in a green and red saree is standing in the center, smiling and holding hands with another woman in a blue and pink outfit. The stage is decorated with a red carpet, confetti, and a banner that reads "Ch. SUPRIYA". The people are dressed in traditional Indian attire, and the setting is a festive event."
+[15:23:24]  [19/20] JFL_1625.jpg  (10.3 MB)
+[15:23:26]  faces: JFL_1625.jpg: ? 0.11, Aneesha 0.52, ? 0.27, ? 0.22, ? 0.13, leena 0.46
+[15:24:00]  JFL_1625.jpg: polish: name rewrite not usable - keeping the original text
+[15:24:01]        PROPOSED (37.4s): leena-and-aneesha-celebrating.jpg
+[15:24:01]        short: "Leena and Aneesha: celebrating"
+[15:24:01]        "Pictured: Leena, Aneesha. Six people are standing on a stage, celebrating with their arms raised and smiling. They are dressed in traditional Indian attire, with a woman in a colorful, sequined lehenga and a man in a red and green shawl. Confetti is falling from above. A red banner is visible behind them."
+[15:24:01]  [20/20] JFL_1629.jpg  (8.0 MB)
+[15:24:03]  faces: JFL_1629.jpg: Prashant 0.88, vilas 0.89, leena 0.77, Aneesha 0.74
+[15:24:29]  JFL_1629.jpg: polish: replaced 'a man/woman/person' by the recognised name(s)
+[15:24:31]        PROPOSED (29.5s): vilas-leena-aneesha-and-prashant-seated-in-row.jpg
+[15:24:31]        short: "Vilas, Leena, Aneesha and Prashant: seated in a row"
+[15:24:31]        "Vilas, Leena, Aneesha and Prashant are seated in a row, smiling at the camera. From left to right, a man in a brown kurta with gold embroidery, a woman in a vibrant orange and pink saree with henna on her hands, a woman in a light green and cream patterned dress, and a man in a light-colored kurta with a subtle pattern. The background is a plain white backdrop."
+[15:24:31]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.4 MB kept
+[15:34:54]  
+[15:34:54]  ── SUMMARY ─────────────────────────────────────────────
+[15:34:54]    nothing written  ·  0 errors  ·  24.7 min
+[15:34:54]    ! stopped - the proposals stay saved; run again to continue
+[15:34:54]    still to do: 4
+[15:34:54]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1YwmxHf9BRev-30c9a1f3\manifest.csv
+[15:34:54]  ────────────────────────────────────────────────────────
+[15:34:54]  

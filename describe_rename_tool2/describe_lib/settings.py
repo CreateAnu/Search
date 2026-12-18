@@ -15,6 +15,8 @@ from typing import Optional
 
 from .config import IMAGE_EXTS, MAX_LIMIT
 from .errors import ConfigError
+from .brief import LAYOUTS, STYLES
+from .polish import DEFAULT_PLACES, DEFAULT_SOFTEN
 
 
 @dataclass(frozen=True)
@@ -34,7 +36,7 @@ SETTINGS = {
     "rclone": Setting("rclone", "str"),
     "rclone_flags": Setting("", "str"),
     # what to do
-    "target": Setting("description", "str", ("description", "name")),
+    "target": Setting("description", "str", ("description", "name", "both")),   # both = write the description AND rename the file (the short line becomes the name)
     "batch_size": Setting(10, "int", lo=1, hi=MAX_LIMIT),    # images per round
     "recursive": Setting(False, "bool"),
     "overwrite_description": Setting(False, "bool"),
@@ -51,6 +53,8 @@ SETTINGS = {
     "temperature": Setting(0.2, "float", lo=0.0, hi=2.0),   # low = steadier, more literal descriptions
     "thinking": Setting(False, "bool"),
     "avoid_words": Setting("lighting, shadow, shadows, atmosphere, ambience, ambiance, mood, vibe", "str"),   # sentences/clauses with these words are cut out of descriptions; "" = keep everything                    # let a reasoning model think first (slower, rarely better here)
+    "soften_words": Setting(DEFAULT_SOFTEN, "str"),         # cut out of a sentence, the rest stays; also makes "The setting seems cozy." disappear
+    "skip_places": Setting(DEFAULT_PLACES, "str"),          # the place is known from your context file: clauses/sentences about these places are not kept
     "prompt_file": Setting("", "path"),
     "context_file": Setting("", "path"),                     # "" = context.md next to settings.toml, if there
     "timeout": Setting(300, "int", lo=5),
@@ -58,7 +62,16 @@ SETTINGS = {
     "model_workers": Setting(1, "int", lo=1, hi=16),
     # speed and text limits
     "transfers": Setting(0, "int", lo=0, hi=MAX_LIMIT),      # 0 = automatic (the batch size, at most 16)
-    "desc_max_chars": Setting(500, "int", lo=20),
+    "desc_max_chars": Setting(500, "int", lo=20),             # everything written to the Drive description (short line + full text)
+    # the second, short description: who + what is going on
+    "short_description": Setting(True, "bool"),              # also write a short line (names + event) next to the full description
+    "short_max_words": Setting(12, "int", lo=4, hi=40),      # the most words that line may have
+    "short_style": Setting("slim", "str", STYLES),            # slim: names + a 4-word key point + event | full: longer key point | names: names + event only
+    "short_layout": Setting("top", "str", LAYOUTS),          # top: short line first, then the full text | bottom | short: only the short line | full: only the full text
+    # housekeeping after every batch (cleaner.py)
+    "clean_after_batch": Setting(True, "bool"),              # delete the batch's downloaded images, leftovers and stale cache entries
+    "face_cache_days": Setting(30, "int", lo=0),             # face cache entries unused for this many days are deleted (0 = never)
+    "face_cache_max_mb": Setting(500, "int", lo=0),          # ...and the oldest go when the cache is bigger than this (0 = no limit)
     "max_words": Setting(8, "int", lo=1),
     "max_chars": Setting(80, "int", lo=10),
     # who is in the photo (face recognition; see faces.py)
@@ -71,6 +84,13 @@ SETTINGS = {
     "face_det_size": Setting(640, "int", lo=160, hi=1280),     # detector resolution: bigger finds smaller faces, slower
     "face_names": Setting("rewrite", "str", ("rewrite", "add", "prompt")),   # if the model leaves a recognised person out: rewrite = ask it to fix the text (then "Pictured: ..." as a last resort); add = only "Pictured: ..."; prompt = nothing
     "face_det_thresh": Setting(0.5, "float", lo=0.1, hi=0.99),   # detector confidence needed to call something a face
+    # finding the people in a Drive folder (extract.py: --extract, or the "Find people" tab)
+    "extract_batch": Setting(20, "int", lo=1, hi=MAX_LIMIT),            # photos downloaded and scanned per round
+    "extract_threshold": Setting(0.42, "float", lo=0.0, hi=1.0),        # how alike two faces must be to be one person
+    "extract_min_photos": Setting(3, "int", lo=1),                       # people in fewer photos than this are not offered yet
+    "extract_keep_min": Setting(8, "int", lo=1),                         # at least this many crops are kept per person (if there are that many)
+    "extract_keep_max": Setting(20, "int", lo=1),                        # ...and at most this many
+    "extract_min_face_px": Setting(40, "int", lo=16),                    # faces narrower than this are ignored (too small to be a good sample)
 }
 
 

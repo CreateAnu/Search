@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from .config import DEFAULT_PROMPT
+from .polish import parse_words
 from .errors import ConfigError, DescribeError
 from .logger import L
 from .smart import split_command
@@ -73,12 +74,20 @@ def compose_prompt(context: str, prompt: str, hint: str = "") -> str:
     task = f"{prompt}\n\n{hint}" if hint else prompt
     if not context:
         return task
-    return f"BACKGROUND AND RULES (follow them):\n{context}\n\nTASK:\n{task}"
+    return (f"BACKGROUND AND RULES (follow the rules):\n{context}\n\n"
+            "The background is knowledge for YOU, it is not part of the picture. Never copy it into the description, "
+            "never say that any of it is written or visible in the image, and never state a relationship, habit or "
+            "fact from it (who is a couple, who likes what) unless the picture itself shows it. "
+            "Mention written words only when a sign or caption in the image clearly shows them, and quote them "
+            "exactly.\n\n"
+            f"TASK:\n{task}")
 
 
 class Describer:
     name = "base"
     context = ""   # set per folder by the runner; see --context-file
+    event = ""     # set per folder by the runner: where / what occasion (settings.toml: event = ...). The picture model
+                   # never sees it; brief.weave_event() puts it into the finished text afterwards
 
     @property
     def label(self) -> str:  # shown in the log banner
@@ -350,6 +359,10 @@ def build_describer(args) -> Describer:
         prompt = Path(args.prompt_file).read_text(encoding="utf-8").strip()
     elif args.prompt:
         prompt = args.prompt
+    if parse_words(getattr(args, "skip_places", "")):
+        prompt += ("\n\nDo not describe the room, the place or the setting (the place is already known)"
+                   ". Describe only the people, what they do, what they wear and hold, and "
+                   "readable text or notable objects.")
     if args.describer == "openai":
         return OpenAIDescriber(args.api_url, args.model, prompt, args.timeout, args.max_side,
                                args.api_key or os.environ.get("DESCRIBE_API_KEY", ""),

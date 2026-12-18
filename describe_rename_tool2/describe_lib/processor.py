@@ -9,13 +9,16 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from .config import DESCRIBED, ERROR, EXISTING, PROPOSED, RENAMED, REJECTED, SKIPPED
-from .errors import DescribeError, NetworkDown, RcloneError, StopRun
+from .config import RENAME_PENDING
+from .errors import AuthExpired, DescribeError, NetworkDown, RcloneError, StopRun
 from .logger import L
+from .brief import compose, make_short, weave_event, _stems
 from .describers import fit_text
 from .naming import make_slug, pick_name, slugify_plain
 from .rclone import join_remote
 from .smart import check_internet
-from .polish import parse_words, polish
+from .polish import DEFAULT_SOFTEN, parse_words, polish
+from .review import make_preview
 from .state import Record, rec_key
 
 
@@ -32,7 +35,9 @@ class Run:
         self.apply = args.apply
         self.base = args.remote
         self.drive = None                    # DriveApi, only for --target description --apply
+        self.review_dir = None               # where the browser review keeps one small preview per photo
         self.prefetched: dict = {}           # remote path -> local file from the batch download
+        self.shorts: dict = {}               # remote path -> the short description made next to the full one
         # Hooks main() points at the progress bar; harmless no-ops until then.
         self.step = lambda path, msg: None   # shows "describing" / "renaming" / ...
         self.pause = contextlib.nullcontext  # suspends the bar around input() prompts
@@ -55,6 +60,11 @@ def describe_entry(run: Run, entry: dict, counter: int) -> str:
         if not local.is_file():
             run.step(entry["Path"], "downloading")
             run.rclone.download(join_remote(run.base, entry["Path"]), local)
+        if run.review_dir is not None and getattr(run.args, "review_previews", False):
+            try:                                          # a small picture for the review page; the original is deleted below
+                make_preview(local, run.review_dir, rec_key(entry))
+            except Exception as exc:                      # a missing preview must never stop the run
+                L.log(f"{entry['Path']}: no preview picture ({exc})", also_print=False)
         faces = getattr(run.args, "face_step", None)
         hint, names, total = "", [], None
         if faces is not None:
@@ -64,8 +74,25 @@ def describe_entry(run: Run, entry: dict, counter: int) -> str:
         text = run.describer.describe(local, hint)
         rewrite = run.describer.rewrite if (faces is not None and getattr(run.args, "face_names", "") == "rewrite") else None
         text = polish(text, names, rewrite, parse_words(getattr(run.args, "avoid_words", "")),
-                      log=lambda m: L.log(f"{entry['Path']}: {m}", also_print=False), total=total)
-        return faces.finish(text, names) if faces is not None else text
+                      log=lambda m: L.log(f"{entry['Path']}: {m}", also_print=False), total=total,
+                      soften_words=parse_words(getattr(run.args, "soften_words", DEFAULT_SOFTEN)),
+                      skip_places=parse_words(getattr(run.args, "skip_places", "")),
+                      context=getattr(run.describer, "context", "") or "")
+        event = getattr(run.describer, "event", "") or ""
+        if event:
+            run.step(entry["Path"], "adding the event")
+            text = weave_event(text, event, run.describer.rewrite, names,
+                               log=lambda m: L.log(f"{entry['Path']}: {m}", also_print=False))
+        text = faces.finish(text, names) if faces is not None else text
+        if event and len(_stems(event) & _stems(text)) * 2 < len(_stems(event)):   # the model did not say it: we do
+            text = f"{text.rstrip()} Taken: {event}."
+        if getattr(run.args, "short_description", False):
+            run.step(entry["Path"], "short description")
+            run.shorts[entry["Path"]] = make_short(
+                text, names, entry["Name"], getattr(run.args, "short_max_words", 12), run.describer.rewrite,
+                log=lambda m: L.log(f"{entry['Path']}: {m}", also_print=False), event=event,
+                style=getattr(run.args, "short_style", "slim"))
+        return text
     finally:
         try:
             local.unlink()
@@ -103,11 +130,12 @@ def ask_user(src_name: str, new_name: str, description: str, max_chars: int, kin
             print("      (that is empty, try again)")
 
 
-def describe_in_drive(run: Run, entry: dict, rec: Record, description: str) -> Record:
+def describe_in_drive(run: Run, entry: dict, rec: Record, description: str, layout: str = "") -> Record:
     """--target description: put the text in Drive's own Description field. No file
     name is touched, so there is nothing to collide with and a repeat is harmless."""
-    text = fit_text(description, run.args.desc_max_chars)
-    rec.description = text
+    cap = run.args.desc_max_chars
+    rec.description = fit_text(description, cap)
+    text = compose(rec.short, description, layout or getattr(run.args, "short_layout", "top"), cap)   # what goes into Drive
     if not run.apply:
         rec.status, rec.reason = PROPOSED, "dry run: would set the Drive description"
         return rec
@@ -115,7 +143,7 @@ def describe_in_drive(run: Run, entry: dict, rec: Record, description: str) -> R
         raise RcloneError("this remote does not list file IDs (not Google Drive?) - use --target name")
     if run.args.confirm:
         with run.pause():
-            choice, typed = ask_user(entry["Name"], "", text, run.args.desc_max_chars, kind="description")
+            choice, typed = ask_user(entry["Name"], "", text, cap, kind="description")
         if choice == "quit":
             raise StopRun()
         if choice == "no":
@@ -123,6 +151,7 @@ def describe_in_drive(run: Run, entry: dict, rec: Record, description: str) -> R
             return rec
         if choice == "edit":
             text = rec.description = typed
+            rec.short = ""                         # you wrote the whole Drive text yourself
     run.step(entry["Path"], "writing description")
     current = run.drive.get_description(entry["ID"])  # re-check right now, not just at listing time
     if current.strip() and not run.args.overwrite_description:
@@ -153,21 +182,39 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
 
     try:
         # STEPS 1+2 - description (a dry-run proposal is reused as-is, no model call)
-        description = prior.description if action == "apply-proposal" and prior else pending.result()
+        reuse = action in ("apply-proposal", "rename-only") and prior          # the text is already made: no model call
+        description = prior.description if reuse else pending.result()
         rec.description = description
+        rec.short = prior.short if reuse else run.shorts.pop(path, "")
+        both = run.args.target == "both"
         if run.args.target == "description":
             return describe_in_drive(run, entry, rec, description)
+        if both:
+            # the description goes in first (the full text only: the short line becomes the file name),
+            # then the file is renamed. If the description is not written (declined, already there), nothing is renamed.
+            if action == "rename-only":                      # an earlier run wrote the description and was cut off
+                rec.status, rec.reason = DESCRIBED, "Drive description set"
+            else:
+                rec = describe_in_drive(run, entry, rec, description, layout="full")
+            if rec.status not in (PROPOSED, DESCRIBED):
+                return rec
 
-        # STEP 3 - name
-        slug = make_slug(description, run.args.max_words, run.args.max_chars)
-        if not slug:
-            rec.status, rec.reason = SKIPPED, "could not build a name from the description"
+        def no_rename(reason: str) -> Record:
+            """The file keeps its name. In `both` mode the description is already written, so that stays the result."""
+            if both:
+                rec.reason = f"{rec.reason}; file not renamed: {reason}"
+            else:
+                rec.status, rec.reason = SKIPPED, reason
             return rec
+
+        # STEP 3 - name: who is in the photo + the event (the short line), else the first sentence of the description
+        slug = make_slug(rec.short or description, run.args.max_words, run.args.max_chars)
+        if not slug:
+            return no_rename("could not build a name from the description")
         cur_slug = slug
         new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key, own_name=name)
         if new_name.lower() == name.lower():
-            rec.status, rec.reason = SKIPPED, "name already matches the description"
-            return rec
+            return no_rename("name already matches the description")
         reserved = (dirpart.lower(), new_name.lower())
         run.taken[reserved] = key
 
@@ -176,6 +223,9 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
             rec.status = PROPOSED
             rec.new_name = new_name
             rec.new_path = posixpath.join(dirpart, new_name) if dirpart else new_name
+            if both:
+                rec.reason = ("dry run: would set the Drive description and rename the file" if action != "rename-only"
+                              else f"{RENAME_PENDING}: dry run, would rename the file (the description is already on Drive)")
             return rec
 
         # STEP 4 - optional human confirmation
@@ -187,6 +237,8 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
                 raise StopRun()
             if choice == "no":
                 release()
+                if both:
+                    return no_rename("declined at prompt")
                 rec.status, rec.reason = REJECTED, "declined at prompt"
                 return rec
             if choice == "edit":
@@ -194,8 +246,7 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
                 cur_slug = typed
                 new_name = pick_name(dirpart, cur_slug, ext, run.taken, owner=key, own_name=name)
                 if new_name.lower() == name.lower():  # typed the name it already has
-                    rec.status, rec.reason = SKIPPED, "name already matches"
-                    return rec
+                    return no_rename("name already matches")
                 reserved = (dirpart.lower(), new_name.lower())
                 run.taken[reserved] = key
 
@@ -214,6 +265,8 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
                 continue
             run.rclone.move(src, dst)
             rec.status, rec.new_name, rec.new_path = RENAMED, new_name, new_path
+            if both:
+                rec.reason = "Drive description set; file renamed"
             run.taken[reserved] = EXISTING  # the name is now a real file
             run.taken.pop((dirpart.lower(), name.lower()), None)  # old name is free
             return rec
@@ -221,6 +274,11 @@ def process_entry(run: Run, entry: dict, action: str, prior: Optional[Record], p
 
     except RcloneError as exc:
         release()
+        if exc.auth:                                    # a dead Google login fails every image: stop, keep this one for next time
+            if rec.status == DESCRIBED and run.args.target == "both":     # description is on Drive already: only the rename is left
+                rec.reason = f"Drive description set; {RENAME_PENDING}: Google login expired"
+                raise AuthExpired(str(exc), rec)
+            raise AuthExpired(str(exc))
         # Only give up on the whole run if the internet is really gone - a
         # file that merely has "network" in its name must not stop everything.
         if exc.network and not check_internet():

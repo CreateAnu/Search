@@ -30,7 +30,7 @@ DEFAULT_CONFIG = CONFIG_NAMES[0]
 CONTEXT_NAME = "context.md"                        # picked up automatically when it sits next to settings.toml
 
 _TOP_KEYS = set(SETTINGS) | {"folders"}
-_FOLDER_KEYS = {"id", "name", "recursive", "remote", "extra_context", "note"}
+_FOLDER_KEYS = {"id", "name", "recursive", "remote", "extra_context", "note", "event"}
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{10,}$")        # real Drive IDs are ~25-44 characters
 _REMOTE_RE = re.compile(r"^[^:,\s/\\=\"']+$")       # an rclone remote name, nothing else
 
@@ -43,6 +43,7 @@ class Folder:
     remote: str = ""          # rclone remote this folder lives in; "" = the default one
     extra_context: str = ""   # extra layer: a file with facts about THIS folder (added on top of the base)
     note: str = ""            # extra layer: a line or two of text, straight in the config
+    event: str = ""           # where / what occasion these photos are: goes into the description and the file name
 
     @property
     def label(self) -> str:
@@ -59,6 +60,7 @@ class Target:
     base_context: str = ""    # layer 1: rules that always apply (a file)
     extra_files: tuple = ()   # layer 2: files with facts about these photos
     notes: tuple = ()         # layer 2: short inline notes
+    event: str = ""           # "Australia family trip": said in the description and in the short line / file name
 
 
 # --------------------------------------------------------------------------
@@ -169,8 +171,11 @@ def load_config(path: Path) -> Config:
         extra = _resolve_file(raw["extra_context"], path.parent, f"{tag}: extra_context") if "extra_context" in raw else ""
         if not isinstance(raw.get("note", ""), str):
             raise ConfigError(f"{tag}: 'note' must be text")
+        if not isinstance(raw.get("event", ""), str):
+            raise ConfigError(f"{tag}: 'event' must be text, e.g. event = \"Australia family trip\"")
         folders.append(Folder(id=fid, name=str(raw.get("name", "")).strip(), recursive=raw.get("recursive", False),
-                              remote=remote, extra_context=extra, note=raw.get("note", "").strip()))
+                              remote=remote, extra_context=extra, note=raw.get("note", "").strip(),
+                              event=" ".join(raw.get("event", "").split())))
     return Config(path, settings, folders)
 
 
@@ -194,7 +199,7 @@ def resolve_targets(args, script_dir: Path, detect: Optional[Callable] = None) -
 
     if args.remote:                                        # plain rclone path, as always
         return [Target(args.remote, args.remote, args.recursive, "", args.context_file,
-                       tuple(args.extra_context or ()), _notes(args.note))]
+                       tuple(args.extra_context or ()), _notes(args.note), _event(getattr(args, "event", "")))]
 
     if args.folder_id:                                     # one-offs; reuse the config's name/settings if listed
         known = {f.id: f for f in cfg.folders}
@@ -225,7 +230,7 @@ def resolve_targets(args, script_dir: Path, detect: Optional[Callable] = None) -
         Target(build_remote(f.remote or drive_remote, f.id), f.label, args.recursive or f.recursive, f.id,
                args.context_file,
                tuple(([f.extra_context] if f.extra_context else []) + list(args.extra_context or ())),
-               _notes([f.note] + list(args.note or ())))
+               _notes([f.note] + list(args.note or ())), _event(getattr(args, "event", "")) or f.event)
         for f in folders
     ]
 
@@ -233,6 +238,10 @@ def resolve_targets(args, script_dir: Path, detect: Optional[Callable] = None) -
 def _default_detect(args) -> str:
     from .detect import detect_remote   # imported here: detect.py needs rclone.py, which most callers never touch
     return detect_remote(args)
+
+
+def _event(text) -> str:
+    return " ".join(str(text or "").split())
 
 
 def _notes(items) -> tuple:

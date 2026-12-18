@@ -1,0 +1,48 @@
+[15:05:00]  
+[15:05:00]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:05:00]    SESSION START  ·  Ddrive,root_folder_id=1mHaoy4L6I6Ii4Fu9ezdutOexGnZRhtW9:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=3  ·  transfers=3  ·  model-workers=1
+[15:05:00]    DRY RUN - nothing on the remote will be changed
+[15:05:00]    2026-12-18  09:35:00 UTC
+[15:05:00]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:05:00]  
+[15:05:00]  rclone: rclone v1.76.0
+[15:05:00]  
+[15:05:00]  ── SCAN ────────────────────────────────────────────────────
+[15:05:01]  found 11 image(s) (11 files total)
+[15:05:01]  plan: 0 to process now, 11 skipped, 0 left for later runs
+[15:05:01]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.2 MB kept
+[15:05:01]  
+[15:05:01]  ── SUMMARY ─────────────────────────────────────────────
+[15:05:01]    ✓  Done      0
+[15:05:01]    ✗  Errors    0
+[15:05:01]    ⏱  Elapsed   0.0s
+[15:05:01]    this run: nothing to do
+[15:05:01]    skipped:  11 (already has a Drive description)
+[15:05:01]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1mHaoy4L6I6I-498191d8\manifest.csv
+[15:05:01]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1mHaoy4L6I6I-498191d8\manifest.json
+[15:05:01]  ────────────────────────────────────────────────────────
+[15:05:01]  
+[15:05:14]  
+[15:05:14]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:05:14]    SESSION START  ·  Ddrive,root_folder_id=1mHaoy4L6I6Ii4Fu9ezdutOexGnZRhtW9:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=3  ·  transfers=3  ·  model-workers=1
+[15:05:14]    DRY RUN - nothing on the remote will be changed
+[15:05:14]    2026-12-18  09:35:14 UTC
+[15:05:14]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[15:05:14]  
+[15:05:14]  rclone: rclone v1.76.0
+[15:05:14]  
+[15:05:14]  ── SCAN ────────────────────────────────────────────────────
+[15:05:15]  found 11 image(s) (11 files total)
+[15:05:15]  plan: 0 to process now, 11 skipped, 0 left for later runs
+[15:05:15]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.2 MB kept
+[15:05:15]  
+[15:05:15]  ── SUMMARY ─────────────────────────────────────────────
+[15:05:15]    ✓  Done      0
+[15:05:15]    ✗  Errors    0
+[15:05:15]    ⏱  Elapsed   0.0s
+[15:05:15]    this run: nothing to do
+[15:05:15]    skipped:  11 (already has a Drive description)
+[15:05:15]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1mHaoy4L6I6I-498191d8\manifest.csv
+[15:05:15]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1mHaoy4L6I6I-498191d8\manifest.json
+[15:05:15]  ────────────────────────────────────────────────────────
+[15:05:15]  
