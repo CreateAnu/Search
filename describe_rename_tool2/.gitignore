@@ -1,0 +1,8 @@
+.env
+settings.toml
+.venv/
+venv/
+__pycache__/
+work/
+batch
+review

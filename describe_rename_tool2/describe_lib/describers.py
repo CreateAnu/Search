@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Optional
@@ -18,6 +19,7 @@ from typing import Optional
 from .config import DEFAULT_PROMPT
 from .polish import parse_words
 from .errors import ConfigError, DescribeError
+from .localnet import urlopen
 from .logger import L
 from .smart import split_command
 
@@ -176,7 +178,7 @@ class OllamaDescriber(Describer):
 
     def preflight(self) -> None:
         try:
-            with urllib.request.urlopen(f"{self.url}/api/tags", timeout=10) as resp:
+            with urlopen(f"{self.url}/api/tags", timeout=10) as resp:
                 names = [m.get("name", "") for m in json.load(resp).get("models", [])]
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             raise DescribeError(f"cannot reach Ollama at {self.url} ({exc}) - is it running?  (ollama serve)")
@@ -212,7 +214,7 @@ class OllamaDescriber(Describer):
         last: Optional[Exception] = None
         for attempt in range(1, self.retries + 2):
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                with urlopen(req, timeout=self.timeout) as resp:
                     body = json.load(resp)
                 text = clean_description(body.get("response", ""))
                 if not text:
@@ -243,6 +245,45 @@ def sniff_mime(data: bytes) -> str:
     return "image/jpeg"
 
 
+def unreachable(url: str, exc: Exception) -> str:
+    """One honest sentence for 'the call never got an answer' - which is not always 'the server is off'."""
+    reason = getattr(exc, "reason", exc)
+    text = f"{type(reason).__name__}: {reason}"
+    low = text.lower()
+    if "certificate" in low or "ssl" in low:
+        hint = ("the secure connection failed (an antivirus/VPN/company proxy that inspects HTTPS is the usual cause; "
+                "installing `pip install certifi` or `pip install pip-system-certs` often fixes it)")
+    elif "proxy" in low or "407" in low or "tunnel" in low:
+        hint = "the proxy refused the connection - check your proxy / VPN settings"
+    elif "getaddrinfo" in low or "name or service" in low or "11001" in low:
+        hint = "the address could not be found - check api_url and your internet connection"
+    elif "timed out" in low:
+        hint = "no answer in time"
+    elif urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1"):
+        hint = "nothing is listening there - is llama-server running, on this port?"
+    else:
+        hint = "check api_url and your internet connection"
+    return f"cannot reach the model server at {url} - {hint} [{text}]"
+
+
+def adapt_payload(payload: dict, code: int, detail: str, done: set) -> str:
+    """A strict server (OpenAI) answers 400 when it dislikes one field. Fix the payload in place; return what changed ('' if nothing)."""
+    low = detail.lower()
+    if "chat_template_kwargs" in low and "chat_template_kwargs" in payload and "chat_template_kwargs" not in done:
+        done.add("chat_template_kwargs")
+        del payload["chat_template_kwargs"]
+        return "chat_template_kwargs"
+    if "max_tokens" in low and "max_tokens" in payload and "max_tokens" not in done:     # newer models want max_completion_tokens
+        done.add("max_tokens")
+        payload["max_completion_tokens"] = payload.pop("max_tokens")
+        return "max_tokens"
+    if "temperature" in low and "temperature" in payload and "temperature" not in done:   # some models only allow the default
+        done.add("temperature")
+        del payload["temperature"]
+        return "temperature"
+    return ""
+
+
 class OpenAIDescriber(Describer):
     """Any server that speaks the OpenAI chat API with image input: llama.cpp's
     `llama-server` (started with a vision model + its --mmproj file), LM Studio, vLLM ..."""
@@ -259,7 +300,10 @@ class OpenAIDescriber(Describer):
         self.timeout = timeout
         self.max_side = max_side
         self.retries = retries
-        self.headers = {"Content-Type": "application/json"}
+        self.headers = {"Content-Type": "application/json", "User-Agent": "describe-rename-tool/1.0"}
+        api_key = (api_key or "").strip()
+        self.hosted = urllib.parse.urlsplit(self.api_url).hostname == "api.openai.com"
+        self.api_key = api_key
         if api_key:
             self.headers["Authorization"] = f"Bearer {api_key}"
 
@@ -270,7 +314,7 @@ class OpenAIDescriber(Describer):
     def server_models(self) -> list:
         """Model ids the server offers (GET /models); [] if it does not say."""
         req = urllib.request.Request(f"{self.api_url}/models", headers=self.headers)
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urlopen(req, timeout=10) as resp:
             body = json.load(resp)
         items = body.get("data") or body.get("models") or []
         return [str(m.get("id") or m.get("model") or m.get("name")) for m in items if isinstance(m, dict)]
@@ -278,10 +322,16 @@ class OpenAIDescriber(Describer):
     def preflight(self) -> None:
         try:
             models = self.server_models()
-        except urllib.error.HTTPError:
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            if exc.code in (401, 403) and self.hosted and not self.api_key:
+                raise DescribeError("api_url is api.openai.com but no key was found - put DESCRIBE_API_KEY=sk-... in a file named .env next "
+                                    "to describe_rename.py (see .env.example), or api_key = \"sk-...\" in settings.toml")
+            if exc.code == 401:
+                raise DescribeError(f"the server at {self.api_url} rejected the API key (HTTP 401) - check api_key in settings.toml")
             return  # the server answered; some do not offer /models, and that is fine
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise DescribeError(f"cannot reach the model server at {self.api_url} ({exc}) - is llama-server running?")
+            raise DescribeError(unreachable(self.api_url, exc))
         except ValueError:
             return  # answered, but not JSON - nothing to learn from it
         # No model named in settings: use the one the server offers (some servers reject unknown names,
@@ -307,25 +357,29 @@ class OpenAIDescriber(Describer):
             "max_tokens": 400,
             "stream": False,
         }
-        if not self.thinking:
-            # llama-server (--jinja) passes this to the chat template: reasoning models skip the thinking phase
+        if not self.thinking and not self.hosted:
+            # llama-server (--jinja) passes this to the chat template: reasoning models skip the thinking phase.
+            # OpenAI itself refuses unknown fields (HTTP 400), so it is not sent there.
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         return self._chat(payload)
 
     def rewrite(self, prompt: str) -> str:
         payload = {"model": self.model, "messages": [{"role": "user", "content": prompt}],
                    "temperature": 0, "max_tokens": 400, "stream": False}
-        if not self.thinking:
+        if not self.thinking and not self.hosted:
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         return self._chat(payload)
 
     def _chat(self, payload: dict) -> str:
-        req = urllib.request.Request(f"{self.api_url}/chat/completions", data=json.dumps(payload).encode("utf-8"),
-                                     headers=self.headers)
         last: Optional[Exception] = None
-        for attempt in range(1, self.retries + 2):
+        adapted = set()
+        attempt = 0
+        while attempt <= self.retries:
+            attempt += 1
+            req = urllib.request.Request(f"{self.api_url}/chat/completions", data=json.dumps(payload).encode("utf-8"),
+                                         headers=self.headers)
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                with urlopen(req, timeout=self.timeout) as resp:
                     body = json.load(resp)
                 message = body["choices"][0]["message"]
                 text = clean_description(message.get("content") or "")
@@ -335,8 +389,18 @@ class OpenAIDescriber(Describer):
                                             "--reasoning-budget 0 (or use a non-thinking model)")
                     raise DescribeError("model returned an empty description")
                 return text
-            except urllib.error.HTTPError as exc:  # 4xx/5xx - retrying will not help
-                detail = exc.read().decode("utf-8", "replace")[:200]
+            except urllib.error.HTTPError as exc:  # 4xx/5xx - retrying will not help, unless the server only dislikes a field
+                detail = exc.read().decode("utf-8", "replace")[:300]
+                exc.close()
+                fix = adapt_payload(payload, exc.code, detail, adapted) if exc.code == 400 else None
+                if fix:
+                    L.log(f"model server did not accept '{fix}' - retrying without it", also_print=False)
+                    attempt -= 1                     # fixing the request is not a failed try
+                    continue
+                if exc.code == 401:
+                    raise DescribeError(f"the server rejected the API key (HTTP 401) - check api_key in settings.toml. {detail[:120]}")
+                if exc.code == 429 and "quota" in detail.lower():
+                    raise DescribeError(f"model server HTTP 429: no credit/quota left on this account. {detail[:160]}")
                 raise DescribeError(f"model server HTTP {exc.code}: {detail}")
             except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError, KeyError, IndexError) as exc:
                 last = exc

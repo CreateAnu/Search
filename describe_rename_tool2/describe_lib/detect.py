@@ -7,6 +7,7 @@ import urllib.request
 from typing import Optional
 
 from .errors import ConfigError, RcloneError
+from .localnet import urlopen
 from .rclone import Rclone
 from .smart import split_command
 
@@ -42,7 +43,7 @@ def detect_remote(args) -> str:
 def answers(url: str, timeout: float = 2.0) -> bool:
     """True if something is listening there and speaks HTTP (any status counts)."""
     try:
-        with urllib.request.urlopen(url, timeout=timeout):
+        with urlopen(url, timeout=timeout):
             return True
     except urllib.error.HTTPError:
         return True
@@ -76,7 +77,7 @@ def pick_ollama_model(names: list) -> str:
 
 def installed_ollama_models(url: str) -> list:
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/api/tags", timeout=5) as resp:
+        with urlopen(url.rstrip("/") + "/api/tags", timeout=5) as resp:
             return [m.get("name", "") for m in json.load(resp).get("models", [])]
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
         return []

@@ -1,0 +1,24 @@
+[11:24:34]  
+[11:24:34]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[11:24:34]    SESSION START  ·  Ddrive,root_folder_id=1Er0ZTFEiwO8zKwYhkHEtqjQ6nsalFZ5U:  ·  target=both  ·  describer=gpt-4o-mini  ·  batch=8  ·  transfers=8  ·  model-workers=1
+[11:24:34]    DRY RUN - nothing on the remote will be changed
+[11:24:34]    2026-12-19  05:54:34 UTC
+[11:24:34]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[11:24:34]  
+[11:24:34]  rclone: rclone v1.76.0
+[11:24:34]  
+[11:24:34]  ── SCAN ────────────────────────────────────────────────────
+[11:24:35]  found 77 image(s) (77 files total)
+[11:24:35]  plan: 0 to process now, 77 skipped, 0 left for later runs
+[11:24:35]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.8 MB kept
+[11:24:35]  
+[11:24:35]  ── SUMMARY ─────────────────────────────────────────────
+[11:24:35]    ✓  Done      0
+[11:24:35]    ✗  Errors    0
+[11:24:35]    ⏱  Elapsed   0.0s
+[11:24:35]    this run: nothing to do
+[11:24:35]    skipped:  77 (already has a Drive description)
+[11:24:35]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1Er0ZTFEiwO8-86f7c73a\manifest.csv
+[11:24:35]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1Er0ZTFEiwO8-86f7c73a\manifest.json
+[11:24:35]  ────────────────────────────────────────────────────────
+[11:24:35]  

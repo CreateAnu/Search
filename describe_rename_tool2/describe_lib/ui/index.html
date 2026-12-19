@@ -285,7 +285,7 @@ function statusNodes() {
     [c.model.ok ? "AI model ready" : "AI model not running", c.model.ok],
     [f.ok ? "Faces: " + plural(n, "person", "people") : "Faces: not set up", f.ok]];
   const out = [];
-  parts.forEach(([text, ok], i) => { if (i) out.push(h("span", {class: "sep"}, "·")); out.push(h("span", {class: ok ? "" : "bad", title: i === 2 ? "Python in use: " + (c.python || "?") : ""}, text)); });
+  parts.forEach(([text, ok], i) => { if (i) out.push(h("span", {class: "sep"}, "·")); out.push(h("span", {class: ok ? "" : "bad", title: i === 2 ? "Python in use: " + (c.python || "?") : (i === 1 ? (c.model.text || "") : "")}, text)); });
   return out;
 }
 const TABS = [["run", "Run"], ["setup", "Setup"], ["find", "Find people"], ["people", "People"], ["files", "Files"]];

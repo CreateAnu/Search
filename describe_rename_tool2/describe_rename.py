@@ -73,8 +73,14 @@ try:  # fail early with a clear message instead of a traceback from deep inside
 except ImportError as exc:
     sys.exit(f"missing package '{exc.name}' - run: pip install -r requirements.txt")
 
-from describe_lib.cli import parse_args, setup_console
-from describe_lib.runner import run
+from pathlib import Path
+
+from describe_lib.envfile import candidate_files, load_env
+
+load_env(candidate_files(Path(__file__).resolve().parent))     # .env -> DESCRIBE_API_KEY etc. (before cli reads the environment)
+
+from describe_lib.cli import parse_args, setup_console  # noqa: E402
+from describe_lib.runner import run  # noqa: E402
 
 
 def main(argv=None) -> int:

@@ -1,0 +1,84 @@
+[11:23:18]  
+[11:23:18]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[11:23:18]    SESSION START  ·  Ddrive,root_folder_id=1gDITFAG0wEKlzrSjRI025MzRcJz6xmIc:  ·  target=both  ·  describer=gpt-4o-mini  ·  batch=8  ·  transfers=8  ·  model-workers=1
+[11:23:18]    DRY RUN - nothing on the remote will be changed
+[11:23:18]    2026-12-19  05:53:18 UTC
+[11:23:18]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[11:23:18]  
+[11:23:18]  rclone: rclone v1.76.0
+[11:23:18]  
+[11:23:18]  ── SCAN ────────────────────────────────────────────────────
+[11:23:22]  found 50 image(s) (52 files total)
+[11:23:22]  plan: 6 to process now, 44 skipped, 0 left for later runs
+[11:23:23]  
+[11:23:23]  ── DOWNLOAD ────────────────────────────────────────────────
+[11:23:23]  downloading 6 image(s) in one rclone call, 8 at a time
+[11:23:38]  rclone batch copy exit 1: 9 11:23:38 ERROR : img-102114834-0013.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:23:38 ERROR : Attempt 3/3 failed with 6 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:23:38 NOTICE: Failed to copy with 6 errors: last error was: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[11:23:38]  downloaded 0/6  (6 will be fetched one by one)
+[11:23:38]  
+[11:23:38]  ── PROCESS ─────────────────────────────────────────────────
+[11:23:38]  [1/6] img-102114834-0013.jpg  (232.5 KB)
+[11:23:48]  rclone copyto stderr: cannotDownloadFile
+2026/12/19 11:23:48 ERROR : img-102114834-0013.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:23:48 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:23:48 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[11:23:48]        ERROR (9.1s): rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/19 11:23:43 ERROR : img-102114834-0013.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[11:23:48]  [2/6] img-102120603-0018.jpg  (262.8 KB)
+[11:23:56]  rclone copyto stderr: cannotDownloadFile
+2026/12/19 11:23:56 ERROR : img-102120603-0018.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:23:56 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:23:56 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[11:23:56]        ERROR (8.3s): rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/19 11:23:52 ERROR : img-102120603-0018.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[11:23:56]  [3/6] img-102120603-0020.jpg  (322.8 KB)
+[11:24:04]  rclone copyto stderr: cannotDownloadFile
+2026/12/19 11:24:04 ERROR : img-102120603-0020.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:04 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:04 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[11:24:04]        ERROR (8.0s): rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/19 11:24:00 ERROR : img-102120603-0020.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[11:24:04]  [4/6] img-102120603-0026.jpg  (297.1 KB)
+[11:24:12]  rclone copyto stderr: cannotDownloadFile
+2026/12/19 11:24:12 ERROR : img-102120603-0026.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:12 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:12 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[11:24:12]        ERROR (8.0s): rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/19 11:24:08 ERROR : img-102120603-0026.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[11:24:12]  [5/6] img-102120603-0027.jpg  (258.1 KB)
+[11:24:20]  rclone copyto stderr: cannotDownloadFile
+2026/12/19 11:24:20 ERROR : img-102120603-0027.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:20 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:20 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[11:24:20]        ERROR (8.5s): rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/19 11:24:16 ERROR : img-102120603-0027.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[11:24:20]  [6/6] img-102120603-0028.jpg  (282.0 KB)
+[11:24:30]  rclone copyto stderr: cannotDownloadFile
+2026/12/19 11:24:30 ERROR : img-102120603-0028.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:30 ERROR : Attempt 3/3 failed with 1 errors and: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+2026/12/19 11:24:30 NOTICE: Failed to copyto: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile
+[11:24:30]        ERROR (9.4s): rclone copyto failed (exit 1): permission denied - check remote credentials/scope [2026/12/19 11:24:25 ERROR : img-102120603-0028.jpg: Failed to copy: failed to open source object: open file failed: googleapi: Error 403: This file cannot be downloaded by the user., cannotDownloadFile]
+[11:24:30]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.8 MB kept
+[11:24:30]  
+[11:24:30]  ── SUMMARY ─────────────────────────────────────────────
+[11:24:30]    ✓  Done      0
+[11:24:30]    ✗  Errors    6
+[11:24:30]    ⏱  Elapsed   66.9s
+[11:24:30]    this run: 6 error
+[11:24:30]    skipped:  44 (already has a Drive description)
+[11:24:30]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1gDITFAG0wEK-38a1e7c3\manifest.csv
+[11:24:30]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1gDITFAG0wEK-38a1e7c3\manifest.json
+[11:24:30]  ────────────────────────────────────────────────────────
+[11:24:30]  
+[11:47:40]  
+[11:47:40]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[11:47:40]    SESSION START  ·  Ddrive,root_folder_id=1gDITFAG0wEKlzrSjRI025MzRcJz6xmIc:  ·  target=both  ·  describer=gpt-4o-mini  ·  batch=8  ·  transfers=8  ·  model-workers=1
+[11:47:40]    DRY RUN - nothing on the remote will be changed
+[11:47:40]    2026-12-19  06:17:40 UTC
+[11:47:40]  ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[11:47:40]  
+[11:47:40]  rclone: rclone v1.76.0
+[11:47:40]  
+[11:47:40]  ── SCAN ────────────────────────────────────────────────────
+[11:47:46]  found 50 image(s) (52 files total)
+[11:47:46]  plan: 6 to process now, 44 skipped, 0 left for later runs
+[11:47:47]  
+[11:47:47]  ── DOWNLOAD ────────────────────────────────────────────────
+[11:47:47]  downloading 6 image(s) in one rclone call, 8 at a time

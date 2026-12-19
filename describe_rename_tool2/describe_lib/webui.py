@@ -22,6 +22,7 @@ import signal
 import subprocess
 import sys
 import threading
+import urllib.error
 import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,6 +31,8 @@ from urllib.parse import parse_qs, urlparse
 
 from . import uiproto
 from .errors import ConfigError
+from .describers import unreachable
+from .localnet import urlopen
 from .faces import OTHERS
 from .folders import DEFAULT_CONFIG, extract_folder_id, find_config, load_config, tomllib
 from .naming import make_slug
@@ -407,16 +410,29 @@ class App:
             urls.append(("ollama", str(get("ollama_url")).rstrip("/") + "/api/tags"))
         if describer in ("mock", "command"):
             return {"ok": True, "text": f"describer: {describer}", "models": []}
+        key = str(get("api_key") or os.environ.get("DESCRIBE_API_KEY", "")).strip()
+        tried = []
         for kind, url in urls:
+            headers = {"User-Agent": "describe-rename-tool/1.0"}
+            if key and kind == "openai":
+                headers["Authorization"] = f"Bearer {key}"          # a hosted API wants the key even for /models
             try:
-                with urllib.request.urlopen(url, timeout=3) as resp:
+                with urlopen(urllib.request.Request(url, headers=headers), timeout=10) as resp:
                     data = json.loads(resp.read().decode("utf-8", "replace"))
                 names = [m.get("id") or m.get("name") for m in (data.get("data") or data.get("models") or [])]
                 return {"ok": True, "kind": kind, "models": [n for n in names if n],
                         "text": f"model server ready ({names[0] if names else kind})"}
-            except Exception:
+            except urllib.error.HTTPError as exc:
+                exc.close()
+                if exc.code in (401, 403):             # the server is there, but it does not accept the key
+                    why = "no key was found (.env DESCRIBE_API_KEY / settings.toml api_key), so it" if not key else "it"
+                    return {"ok": False, "kind": kind, "models": [], "text": f"the model server answered but {why} rejected the API key - check the key (.env or settings.toml)"}
+                return {"ok": True, "kind": kind, "models": [], "text": "model server answered"}   # it is up; some do not offer /models
+            except Exception as exc:
+                tried.append(unreachable(url.rsplit("/", 1)[0] if kind == "openai" else url, exc))
                 continue
-        return {"ok": False, "models": [], "text": "no model server answered - start llama-server or Ollama"}
+        return {"ok": False, "models": [], "tried": tried,
+                "text": "no model server answered: " + "; ".join(tried)}
 
     # ---- faces
     def faces_dir(self) -> Path:
