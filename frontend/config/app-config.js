@@ -46,8 +46,16 @@ function resolveApiBase() {
   return (fromWindow || fromMeta || fallback).replace(/\/+$/, '');
 }
 
+/* ── ACCESS-REQUEST EMAIL ───────────────────────────────────────────────────
+ * Shown in the "Request access" popup for people who can't sign in while the
+ * Google OAuth app is in Testing mode. SET YOUR EMAIL HERE, between the
+ * quotes, e.g. 'you@gmail.com'. Left empty, the popup still works but only
+ * says "ask the site owner" — it never invents an address. */
+const ACCESS_REQUEST_EMAIL = '';
+
 export const AppConfig = Object.freeze({
   apiBase: resolveApiBase(),
+  accessRequestEmail: ACCESS_REQUEST_EMAIL,
   requestTimeoutMs: 15000,
   // Uploads (and Drive imports) sit on one HTTP request from "bytes sent"
   // through "server has embedded/indexed every file" — see lib/api-client.js's

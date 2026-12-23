@@ -402,3 +402,118 @@ body.home-body {
 @media (max-width: 480px) {
   .home-headline { font-size: 28px; }
 }
+
+/* ── "Request access" (lib/access-request-dialog.js) — for people who can't
+   get through Google sign-in while the OAuth app is in Testing mode. Same
+   ink/brass look as the Drive modal above. ──────────────────────────── */
+.home-access-link {
+  display: block;
+  margin: var(--sp-3) auto 0;
+  background: none;
+  border: none;
+  padding: var(--sp-1) var(--sp-2);
+  font-family: var(--font);
+  font-size: var(--fs-xs);
+  color: var(--home-brass-lt);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.home-access-link:hover { color: #FFFFFF; }
+.home-access-link:focus-visible { outline: 2px solid var(--home-brass-lt); outline-offset: 2px; border-radius: var(--r); }
+
+.home-access-overlay {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  background: rgba(10,15,30,.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
+}
+.home-access-overlay.open { display: flex; }
+.home-access-modal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: var(--home-ink-lt);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-6);
+  color: var(--on-dark-8);
+}
+.home-access-x {
+  position: absolute; top: var(--sp-3); right: var(--sp-3);
+  width: 32px; height: 32px;
+  background: none; border: none; border-radius: var(--r);
+  font-size: 22px; line-height: 1;
+  color: var(--on-dark-6);
+  cursor: pointer;
+}
+.home-access-x:hover { color: #FFFFFF; background: rgba(255,255,255,.08); }
+.home-access-title {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 22px;
+  font-weight: 480;
+  color: #FFFFFF;
+  margin-bottom: var(--sp-4);
+  padding-right: var(--sp-6);
+}
+.home-access-modal p {
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--on-dark-7);
+  margin: 0 0 var(--sp-3);
+}
+.home-access-email-row {
+  display: flex; align-items: center; gap: var(--sp-2);
+  background: rgba(0,0,0,.25);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.home-access-email {
+  flex: 1; min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: #FFFFFF;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.home-access-copy {
+  flex-shrink: 0;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: var(--r);
+  color: var(--on-dark-8);
+  font-family: var(--font); font-size: var(--fs-xs);
+  padding: var(--sp-1) var(--sp-3);
+  cursor: pointer;
+}
+.home-access-copy:hover { background: rgba(255,255,255,.14); }
+.home-access-primary {
+  display: flex; align-items: center; justify-content: center;
+  height: 46px;
+  background: #FFFFFF; color: #1F1F1F;
+  border-radius: var(--r-md);
+  font-family: var(--font); font-size: var(--fs-md); font-weight: 600;
+  text-decoration: none;
+}
+.home-access-primary:hover { background: #F3F3F3; }
+.home-access-secondary {
+  width: 100%;
+  margin-top: var(--sp-3);
+  height: 42px;
+  background: transparent;
+  color: var(--on-dark-7);
+  border: 1px solid var(--on-dark-3);
+  border-radius: var(--r-md);
+  font-family: var(--font); font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.home-access-secondary:hover { background: rgba(255,255,255,.06); color: #FFFFFF; }
+.home-access-primary:focus-visible,
+.home-access-secondary:focus-visible,
+.home-access-copy:focus-visible,
+.home-access-x:focus-visible { outline: 2px solid var(--home-brass-lt); outline-offset: 2px; }

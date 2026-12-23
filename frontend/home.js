@@ -28,7 +28,8 @@
  * straight from tenancyManager.connectAsGuest() to index.html.
  * ========================================================================== */
 import { showToast } from './lib/toast.js';
-import { tenancyManager } from './providers/tenancy-provider.js';
+import { tenancyManager, SignInIncompleteError } from './providers/tenancy-provider.js';
+import { showAccessRequestDialog } from './lib/access-request-dialog.js';
 import { driveManager } from './providers/drive-provider.js';
 
 // Hands the session token to index.html through the URL fragment (never a
@@ -90,11 +91,25 @@ async function onGoogleClick() {
     showToast(`Signed in as ${tenancyManager.user?.email}`, { type: 'success' });
     await proceedPastSignIn();
   } catch (err) {
-    errEl.textContent = err.message || 'Sign-in failed — please try again';
-    errEl.classList.add('visible');
+    if (err instanceof SignInIncompleteError) {
+      // Closed popup / denied consent — most often "not an approved tester"
+      // while the Google app is in Testing mode. Offer a way in instead of
+      // an error line. (Popup closed on purpose just dismisses the dialog.)
+      showAccessRequestDialog();
+    } else {
+      errEl.textContent = err.message || 'Sign-in failed — please try again';
+      errEl.classList.add('visible');
+    }
   } finally {
     btn.disabled = false;
   }
+}
+
+/** The permanent "Can't sign in? Request access" link under the Google
+ * button — for people stuck on Google's own "Access blocked" page, which
+ * this app can't detect or replace. */
+function onRequestAccessClick() {
+  showAccessRequestDialog();
 }
 
 /** The modal's one button, and the "required" screen's "Try again" —
@@ -148,7 +163,7 @@ async function onDriveGateSignOutClick() {
   showSignInBody();
 }
 
-Object.assign(window, { onGoogleClick, onGuestClick, onConnectDriveClick, onDriveGateSignOutClick });
+Object.assign(window, { onGoogleClick, onGuestClick, onConnectDriveClick, onDriveGateSignOutClick, onRequestAccessClick });
 
 // A returning visitor with a still-valid session cookie (see
 // providers/tenancy-provider.js's restoreSession()) shouldn't have to

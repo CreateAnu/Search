@@ -48,6 +48,26 @@ import { api, ValidationError } from '../lib/api-client.js';
 const _CALLBACK_ORIGIN = window.location.origin;
 const _POPUP_FEATURES = 'width=480,height=640,menubar=no,toolbar=no,status=no';
 
+/** Thrown by connect() when sign-in simply didn't complete in a way that
+ * usually means "not an approved tester" while the Google app is in Testing
+ * mode: the popup was closed before a token arrived (Google's own "Access
+ * blocked" page can't be read cross-origin, so closing is the only signal
+ * we get), or the callback reported a denied/missing-code outcome.
+ * `reason` is 'closed' or 'denied'. home.js turns this into the "Request
+ * access" dialog instead of a plain error line. */
+export class SignInIncompleteError extends Error {
+  constructor(reason, message) {
+    super(message);
+    this.name = 'SignInIncompleteError';
+    this.reason = reason;
+  }
+}
+
+// The backend relays Google's refusal as "missing 'code' from Google" (the
+// consent screen was cancelled/denied, so no code came back); also match an
+// explicit access_denied in case the message is ever passed through as-is.
+const _DENIED_PATTERN = /access[_ ]denied|missing 'code'|\bdenied\b/i;
+
 export class TenancyManager {
   #api;
   #token = null;
@@ -98,7 +118,12 @@ export class TenancyManager {
         const data = event.data;
         if (!data || data.source !== 'signin-oauth-callback') return;
         cleanup();
-        if (data.error) { reject(new ValidationError(data.error)); return; }
+        if (data.error) {
+          reject(_DENIED_PATTERN.test(data.error)
+            ? new SignInIncompleteError('denied', data.error)
+            : new ValidationError(data.error));
+          return;
+        }
         try {
           await this.#adopt(data.token);
           resolve(this);
@@ -111,7 +136,7 @@ export class TenancyManager {
       const watcher = setInterval(() => {
         if (popup.closed && !settled) {
           cleanup();
-          reject(new ValidationError('Sign-in window was closed before finishing'));
+          reject(new SignInIncompleteError('closed', 'Sign-in window was closed before finishing'));
         }
       }, 500);
     });
