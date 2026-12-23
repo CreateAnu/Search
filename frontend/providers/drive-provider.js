@@ -34,6 +34,27 @@
  * without a browser file upload round trip.
  * ========================================================================== */
 import { api, ValidationError } from '../lib/api-client.js';
+
+/** Thrown by DriveManager.connect() when the Drive consent step simply
+ * didn't complete in a way that usually means "this Google account isn't an
+ * approved tester" while the OAuth app is in Testing mode: Google shows its
+ * own "Access blocked" page in the popup (unreadable from here — it's on
+ * accounts.google.com), the user closes it, and the only signal we get is the
+ * popup closing without a result — or the callback reporting a denial.
+ * `reason` is 'closed' or 'denied'. home.js turns this into the "Request
+ * access" dialog instead of a red error line. */
+export class DriveConnectIncompleteError extends ValidationError {
+  constructor(reason, message) {
+    super(message);
+    this.name = 'DriveConnectIncompleteError';
+    this.reason = reason;
+  }
+}
+
+// Same wording the backend uses when Google returns no code (consent
+// denied/cancelled), plus an explicit access_denied in case it's ever
+// passed through as-is.
+const _DENIED_PATTERN = /access[_ ]denied|missing 'code'|\bdenied\b/i;
 import { pickDriveDocuments, pickDriveFiles, pickDriveFolder, pickDriveMixed } from '../features/drive-import/drive-import.js';
 import { createProgressTracker } from '../lib/upload-progress.js';
 import { AppConfig } from '../config/app-config.js';
@@ -155,7 +176,13 @@ export class DriveManager {
         const data = event.data;
         if (!data || data.source !== 'drive-oauth-callback') return;
         cleanup();
-        if (data.error || !data.connected) { reject(new ValidationError(data.error || 'Drive connection failed')); return; }
+        if (data.error || !data.connected) {
+          const msg = data.error || 'Drive connection failed';
+          reject(_DENIED_PATTERN.test(msg)
+            ? new DriveConnectIncompleteError('denied', msg)
+            : new ValidationError(msg));
+          return;
+        }
         try {
           await this.#adopt(tenantToken, data.email);
           resolve(this);
@@ -173,7 +200,7 @@ export class DriveManager {
       const watcher = setInterval(() => {
         if (popup.closed && !settled) {
           cleanup();
-          reject(new ValidationError('Drive connection window was closed before finishing'));
+          reject(new DriveConnectIncompleteError('closed', 'Drive connection window was closed before finishing'));
         }
       }, 500);
     });

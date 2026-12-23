@@ -36,7 +36,6 @@
     </button>
 
     <div class="home-error" id="home-signin-error"></div>
-    <button class="home-access-link" type="button" onclick="onRequestAccessClick()">Can't sign in? Request access</button>
 
     <!-- "Continue as guest" (GUEST_DEMO_MODE_PLAN.md) — a deliberately
          quieter, secondary control: this is a side door into a fixed demo
@@ -55,6 +54,7 @@
          Google sign-in doubles as sign-up on first use. -->
     <div class="home-auth-footer">
       New here? The button above creates your account too.
+      <button class="home-access-link" type="button" onclick="onRequestAccessClick()">Can't sign in? Request access</button>
     </div>
   </div>
 
@@ -69,6 +69,7 @@
     <div class="home-error" id="home-drive-required-error"></div>
     <button class="home-google-btn" id="home-drive-retry-btn" type="button" onclick="onConnectDriveClick(this)">Try again</button>
     <button class="home-drive-signout-btn" id="home-drive-signout-btn" type="button" onclick="onDriveGateSignOutClick()">Sign out</button>
+    <button class="home-access-link" type="button" onclick="onRequestAccessClick()">Google says "Access blocked"? Request access</button>
   </div>
 </section>
 
@@ -100,6 +101,7 @@
     <p class="home-drive-modal-required">Drive is required — there's nothing to show you until it's connected.</p>
     <div class="home-error" id="home-drive-modal-error"></div>
     <button class="home-google-btn" id="home-drive-connect-btn" type="button" onclick="onConnectDriveClick(this)">Connect Google Drive</button>
+    <button class="home-access-link" type="button" onclick="onRequestAccessClick()">Google says "Access blocked"? Request access</button>
   </div>
 </div>
 

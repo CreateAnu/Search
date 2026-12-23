@@ -30,7 +30,7 @@
 import { showToast } from './lib/toast.js';
 import { tenancyManager, SignInIncompleteError } from './providers/tenancy-provider.js';
 import { showAccessRequestDialog } from './lib/access-request-dialog.js';
-import { driveManager } from './providers/drive-provider.js';
+import { driveManager, DriveConnectIncompleteError } from './providers/drive-provider.js';
 
 // Hands the session token to index.html through the URL fragment (never a
 // query param, never storage — same reasoning as login.js's goToApp() and
@@ -125,7 +125,15 @@ async function onConnectDriveClick(btn) {
     showToast(`Drive connected as ${driveManager.email}`, { type: 'success' });
     goToApp();
   } catch (err) {
-    showDriveRequired(err.message || 'Drive connection failed — please try again');
+    if (err instanceof DriveConnectIncompleteError) {
+      // Closed popup / denied consent — most often Google's "Access
+      // blocked" page for a non-tester. Show the "required" screen calmly
+      // (no red error) with the Request access dialog on top.
+      showDriveRequired();
+      showAccessRequestDialog();
+    } else {
+      showDriveRequired(err.message || 'Drive connection failed — please try again');
+    }
   } finally {
     btn.disabled = false;
   }

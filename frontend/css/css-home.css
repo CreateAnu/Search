@@ -408,7 +408,7 @@ body.home-body {
    ink/brass look as the Drive modal above. ──────────────────────────── */
 .home-access-link {
   display: block;
-  margin: var(--sp-3) auto 0;
+  margin: var(--sp-2) auto 0;
   background: none;
   border: none;
   padding: var(--sp-1) var(--sp-2);
