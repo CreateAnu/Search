@@ -28,10 +28,21 @@
  * a server the attacker owns. window.__APP_CONFIG__ and the <meta> tag below
  * don't have that problem: both are set by whoever serves this page, which
  * is the trust boundary that actually matters here. */
+/* Known production sites -> their API. Used only when neither
+ * window.__APP_CONFIG__ nor the <meta> tag supplied a value (e.g. if
+ * config/runtime-config.js failed to deploy and 404s). Hard-coded here on
+ * purpose: this file is deployed with the site, so it can't go missing the
+ * way a generated file can, and it is set by the deployer, not by a URL. */
+const PRODUCTION_API_BY_HOST = Object.freeze({
+  'findmystuff.in':     'https://api.findmystuff.in',
+  'www.findmystuff.in': 'https://api.findmystuff.in',
+});
+
 function resolveApiBase() {
   const fromWindow = window.__APP_CONFIG__?.apiBase;
   const fromMeta   = document.querySelector('meta[name="api-base"]')?.content;
-  const fallback   = `${location.protocol}//${location.hostname}:5050`;
+  const fallback   = PRODUCTION_API_BY_HOST[location.hostname]
+    || `${location.protocol}//${location.hostname}:5050`;
   return (fromWindow || fromMeta || fallback).replace(/\/+$/, '');
 }
 
