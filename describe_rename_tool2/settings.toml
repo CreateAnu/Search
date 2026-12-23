@@ -1,11 +1,13 @@
 # settings.toml - written by the browser page (describe_rename.py --ui).
 # You can still edit it by hand; see settings.example.toml for every option.
 
+describer = "auto"
+model = "Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M"
+api_url = "http://127.0.0.1:9931/v1"
 
-
-describer = "openai"  
-model = "gpt-4o-mini"                  
-api_url = "https://api.openai.com/v1"   
+#describer = "openai"  
+#model = "gpt-4o-mini"                  
+#api_url = "https://api.openai.com/v1"   
 #api_key =  
 timeout = 300 
 thinking = false  

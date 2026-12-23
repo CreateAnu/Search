@@ -22,3 +22,111 @@
 [11:23:18]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1mPQtPKJSUaE-225a7bbf\manifest.json
 [11:23:18]  ────────────────────────────────────────────────────────
 [11:23:18]  
+[16:33:19]  
+[16:33:19]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[16:33:19]    SESSION START  ·  Ddrive,root_folder_id=1mPQtPKJSUaEKONprKQzx5-AMdr9QsMUq:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=8  ·  transfers=8  ·  model-workers=1
+[16:33:19]    REVIEW - you approve every batch before anything is written
+[16:33:19]    2026-12-19  11:03:19 UTC
+[16:33:19]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[16:33:19]  
+[16:33:19]  rclone: rclone v1.76.0
+[16:33:19]  
+[16:33:19]  ── SCAN ────────────────────────────────────────────────────
+[16:33:21]  found 107 image(s) (107 files total)
+[16:33:21]  plan: 0 to process now, 107 skipped, 0 left for later runs
+[16:33:21]    cleanup: 0 item(s), 0.0 MB freed; face cache 0.9 MB kept
+[16:33:21]  
+[16:33:21]  ── SUMMARY ─────────────────────────────────────────────
+[16:33:21]    nothing written  ·  0 errors  ·  0s
+[16:33:21]    skipped: 107 (already has a Drive description)
+[16:33:21]    still to do: 0
+[16:33:21]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1mPQtPKJSUaE-225a7bbf\manifest.csv
+[16:33:21]  ────────────────────────────────────────────────────────
+[16:33:21]  
+[16:33:34]  
+[16:33:34]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[16:33:34]    SESSION START  ·  Ddrive,root_folder_id=1mPQtPKJSUaEKONprKQzx5-AMdr9QsMUq:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=8  ·  transfers=8  ·  model-workers=1
+[16:33:34]    REVIEW - you approve every batch before anything is written
+[16:33:34]    2026-12-19  11:03:34 UTC
+[16:33:34]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[16:33:34]  
+[16:33:34]  rclone: rclone v1.76.0
+[16:33:34]  
+[16:33:34]  ── SCAN ────────────────────────────────────────────────────
+[16:33:37]  found 107 image(s) (107 files total)
+[16:33:37]  plan: 8 to process now, 0 skipped, 99 left for later runs
+[16:33:37]  
+[16:33:37]  ── DOWNLOAD ────────────────────────────────────────────────
+[16:33:37]  downloading 8 image(s) in one rclone call, 8 at a time
+[16:33:41]  downloaded 8/8
+[16:33:41]  
+[16:33:41]  ── PROCESS ─────────────────────────────────────────────────
+[16:33:41]  [1/8] 5x7--.jpg  (1.3 MB)
+[16:33:42]  faces: 5x7--.jpg: Arvind-AVG 0.52, leena 0.61
+[16:34:20]        PROPOSED (39.4s): leena-and-arvind-avg-standing-together-collegetime.jpg
+[16:34:20]        short: "Leena and Arvind-AVG: standing together, collegetime"
+[16:34:20]        "Leena and Arvind-AVG are standing together in front of a large, modern, geometric structure. Leena is wearing a white collared shirt and dark jeans, while Arvind-AVG is in a light-colored, short-sleeved shirt and light-colored trousers. The structure is made of large, reflective panels, and a reflection of the two people is visible on the surface. The background shows a building and some trees under a bright sky."
+[16:34:20]  [2/8] A1.jpg  (150.6 KB)
+[16:34:22]  faces: A1.jpg: Arvind-AVG 0.69, ? 0.29, leena 0.63, ? 0.33, ? 0.36
+[16:34:47]  A1.jpg: polish: removed talk about lighting/mood
+[16:34:57]        PROPOSED (37.4s): leena-and-arvind-avg-standing-together-collegetime-2.jpg
+[16:34:57]        short: "Leena and Arvind-AVG: standing together, collegetime"
+[16:34:57]        "Five people are standing together on a stone wall in front of the Golden Gate Bridge, facing the camera, with the bridge and hills visible in the background. They are dressed in casual clothing, with the woman on the far right wearing a white cardigan and a red scarf. From left to right, there is an unrecognised person, Leena, an unrecognised person, Arvind-AVG, and an unrecognised person. They were taken at / during college time."
+[16:34:57]  [3/8] A10.jpg  (131.0 KB)
+[16:34:59]  faces: A10.jpg: leena 0.64, ? 0.19, ? 0.29, Arvind-AVG 0.72, ? 0.32, ? 0.25
+[16:35:24]  A10.jpg: polish: removed talk about lighting/mood
+[16:35:35]        PROPOSED (37.8s): arvind-avg-and-leena-six-people-collegetime.jpg
+[16:35:35]        short: "Arvind-AVG and Leena: six people, collegetime"
+[16:35:35]        "Six people are seated in a row, with the two on the far left and the two on the far right standing. From left to right, an unrecognised person, Arvind-AVG, an unrecognised person, an unrecognised person, an unrecognised person, Leena. The group is posed for a photograph. A brown sofa is visible on the left side of the image. These photos were taken at / during: collegetime."
+[16:35:35]  [4/8] A11.jpg  (128.4 KB)
+[16:35:36]  faces: A11.jpg: leena 0.59
+[16:35:57]  A11.jpg: polish: replaced 'a man/woman/person' by the recognised name(s)
+[16:36:02]        PROPOSED (27.2s): leena-standing-collegetime.jpg
+[16:36:02]        short: "Leena: standing, collegetime"
+[16:36:02]        "Leena with dark, shoulder-length hair wears a light-colored straw hat and a patterned blouse, stands outdoors in front of a stone wall, looking toward the camera, with a wooden sign featuring a diagram to her left, the photo in sepia tone, taken at college time."
+[16:36:02]  [5/8] A12.jpg  (147.3 KB)
+[16:36:04]  faces: A12.jpg: Arvind-AVG 0.54, Prashant 0.60, leena 0.65, ? 0.39, ? 0.33
+[16:36:29]  A12.jpg: polish: dealt with background text or a misused visible-text sentence
+[16:36:39]        PROPOSED (36.4s): arvind-avg-prashant-and-leena-standing-together-collegetime.jpg
+[16:36:39]        short: "Arvind-AVG, Prashant and Leena: standing together, collegetime"
+[16:36:39]        "Five people are standing together, with Arvind-AVG on the far left wearing a white shirt and sunglasses, Prashant in the center wearing a brown jacket and a light shirt, and Leena on the far right in a pink hoodie with "Barton University" written on it. In the middle is a woman with glasses, and behind her is another woman smiling. The group is standing in front of a white railing and a chain-link fence, with trees visible in the background. These photos were taken at / during: college time."
+[16:36:39]  [6/8] A14.jpg  (175.4 KB)
+[16:36:39]  faces: A14.jpg: ? 0.21, leena 0.53
+[16:37:02]  A14.jpg: polish: dealt with background text or a misused visible-text sentence
+[16:37:08]  A14.jpg: polish: model had left the names out - rewritten with them
+[16:37:16]        PROPOSED (36.9s): leena-standing-in-front-collegetime.jpg
+[16:37:16]        short: "Leena: standing in front, collegetime"
+[16:37:16]        "Leena is standing in front of a large, dark, leafy hedge during college time, with a person in a red and black striped shirt on the left and a person in a pink sweatshirt on the right, both in front of a dense hedge with a building visible behind it, and the person on the right holding a red object in their right hand."
+[16:37:16]  [7/8] A15.jpg  (170.5 KB)
+[16:37:16]  faces: A15.jpg: ? 0.38, ? 0.36
+[16:37:38]  A15.jpg: polish: dealt with background text or a misused visible-text sentence
+[16:37:43]  A15.jpg: event: it left the event out - added it as a plain sentence instead
+[16:37:44]        PROPOSED (27.8s): walking-collegetime.jpg
+[16:37:44]        short: "Walking, collegetime"
+[16:37:44]        "Two women walk along a rocky coastline, with the ocean and waves visible behind them. The woman on the left wears a red and white striped polo shirt and a light-colored skirt, while the woman on the right wears a pink sweatshirt with "Boston University" written on it and dark pants. Taken: collegetime."
+[16:37:44]  [8/8] A16.jpg  (129.8 KB)
+[16:37:45]  faces: A16.jpg: ? 0.30, Arvind-AVG 0.53, ? 0.17, leena 0.54, ? 0.36
+[16:38:24]        PROPOSED (40.0s): arvind-avg-and-leena-standing-together-collegetime.jpg
+[16:38:24]        short: "Arvind-AVG and Leena: standing together, collegetime"
+[16:38:24]        "Five people are standing together on a wooden railing overlooking the ocean, with a rocky outcrop on the left and the sea stretching to the horizon; from left to right, Arvind-AVG, Leena, an unrecognised person, an unrecognised person, and an unrecognised person are present, the man on the far left wears a light-colored jacket and holds a small object in his hands, the woman in the center wears a red sweatshirt with "Boston" written on it, and the woman on the right wears a white shirt and a..."
+[16:38:24]    cleanup: 0 item(s), 0.0 MB freed; face cache 1.0 MB kept
+[12:42:55]  
+[12:42:55]  ── SUMMARY ─────────────────────────────────────────────
+[12:42:55]    nothing written  ·  0 errors  ·  2649.3 min
+[12:42:55]    ! stopped - the proposals stay saved; run again to continue
+[12:42:55]    still to do: 99
+[12:42:55]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1mPQtPKJSUaE-225a7bbf\manifest.csv
+[12:42:55]  ────────────────────────────────────────────────────────
+[12:42:55]  
+[10:34:47]  
+[10:34:47]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[10:34:47]    SESSION START  ·  Ddrive,root_folder_id=1mPQtPKJSUaEKONprKQzx5-AMdr9QsMUq:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=8  ·  transfers=8  ·  model-workers=1
+[10:34:47]    REVIEW - you approve every batch before anything is written
+[10:34:47]    2026-12-22  05:04:47 UTC
+[10:34:47]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[10:34:47]  
+[10:34:47]  rclone: rclone v1.76.0
+[10:34:47]  
+[10:34:47]  ── SCAN ────────────────────────────────────────────────────
+[10:34:48]  rclone lsjson stderr: atedTime%2CmimeType%2Cparents%2CwebViewLink%2CshortcutDetails%2CexportLinks%2CresourceKey%2CcopyRequiresWriterPermission%2Cdescription%2CfolderColorRgb%2ChasAugmentedPermissions%2Cowners%2CpermissionIds%2Cpermissions%2Cproperties%2Cstarred%2CviewedByMe%2CviewedByMeTime%2CwritersCanShare%29%2CnextPageToken%2CincompleteSearch&includeItemsFromAllDrives=true&pageSize=1000&prettyPrint=false&q=trashed%3Dfalse+and+%28%271mPQtPKJSUaEKONprKQzx5-AMdr9QsMUq%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{2lL9c}:"
+[10:34:48]  ERROR: College-USA  (1mPQtP…sMUq): rclone lsjson failed (exit 7): permission denied - check remote credentials/scope [nt=false&q=trashed%3Dfalse+and+%28%271mPQtPKJSUaEKONprKQzx5-AMdr9QsMUq%27+in+parents%29&supportsAllDrives=true": token expired and there's no refresh token - manually refresh with "rclone config reconnect Ddrive{2lL9c}:"]

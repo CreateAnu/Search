@@ -9,7 +9,7 @@
  *
  * PDF renders page-by-page onto a <canvas> via PDF.js rather than through
  * an <iframe> — browsers are unreliable at embedding PDFs directly (Chrome
- * silently blanks long data: URIs, and PDF-handling settings/extensions can
+ * silently blanks long data: URIs, and PDF-handling settings/extensions can`````````````````````````````````````````````````````````````````````````````````````````````````````````````1`````````````````````````````````````````````````````````````````````````````````````````````````````````````
  * force a download instead of rendering), so we do the rendering ourselves,
  * the same way Drive/Notion/etc. do. TXT/MD still render fine natively via
  * <iframe>, and DOCX has no browser-native renderer at all, so it shows the

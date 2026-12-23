@@ -22,3 +22,82 @@
 [11:24:35]              C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1Er0ZTFEiwO8-86f7c73a\manifest.json
 [11:24:35]  ────────────────────────────────────────────────────────
 [11:24:35]  
+[10:58:10]  
+[10:58:10]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[10:58:10]    SESSION START  ·  Ddrive,root_folder_id=1Er0ZTFEiwO8zKwYhkHEtqjQ6nsalFZ5U:  ·  target=both  ·  describer=Qwen3-VL-2B-Instruct-GGUF:Q4_K_M  ·  batch=8  ·  transfers=8  ·  model-workers=1
+[10:58:10]    REVIEW - you approve every batch before anything is written
+[10:58:10]    2026-12-22  05:28:10 UTC
+[10:58:10]  ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+[10:58:10]  
+[10:58:10]  rclone: rclone v1.76.0
+[10:58:10]  
+[10:58:10]  ── SCAN ────────────────────────────────────────────────────
+[10:58:12]  found 77 image(s) (77 files total)
+[10:58:12]  plan: 8 to process now, 0 skipped, 69 left for later runs
+[10:58:12]  
+[10:58:12]  ── DOWNLOAD ────────────────────────────────────────────────
+[10:58:12]  downloading 8 image(s) in one rclone call, 8 at a time
+[10:58:28]  downloaded 8/8
+[10:58:28]  
+[10:58:28]  ── PROCESS ─────────────────────────────────────────────────
+[10:58:28]  [1/8] JFL_0114.jpg  (14.1 MB)
+[10:58:30]  faces: JFL_0114.jpg: Arvind-AVG 0.71, leena 0.67, ? 0.31, ? 0.25, ? 0.34, ? 0.11
+[10:59:22]  JFL_0114.jpg: polish: model had left the names out - rewritten with them
+[10:59:22]  JFL_0114.jpg: polish: removed talk about lighting/mood
+[10:59:24]        PROPOSED (55.9s): leena-and-arvind-avg-smiling.jpg
+[10:59:24]        short: "Leena and Arvind-AVG: smiling"
+[10:59:24]        "Five people are seated at a table, smiling at the camera. From left to right, there is Leena in a pink shirt, Arvind-AVG in a patterned top, a woman in a blue shirt, a woman in a black top, and a man in a grey jacket. In the background, a woman with grey hair is seated on a red bench, and a man in a white shirt is seated behind her. The table has a silver teapot, a glass bottle, a red mesh container, and a black ashtray with the words "Hilton" and "Las Vegas" on it."
+[10:59:24]  [2/8] JFL_0115.jpg  (15.4 MB)
+[10:59:26]  faces: JFL_0115.jpg: Arvind-AVG 0.66, ? 0.29, leena 0.65, ? 0.29, ? 0.34
+[10:59:54]  JFL_0115.jpg: polish: removed talk about lighting/mood
+[10:59:56]        PROPOSED (32.6s): leena-and-arvind-avg-people-sitting-on-sofa.jpg
+[10:59:56]        short: "Leena and Arvind-AVG: people sitting on sofa"
+[10:59:56]        "Five people are seated on a patterned sofa, with a large dog on the left. From left to right, an unrecognised person, Leena, an unrecognised person, Arvind-AVG, an unrecognised person, and a woman with a young girl. The woman on the far right is wearing a plaid dress and has a small dog on a leash. The man in the center is wearing a white t-shirt and has his arm around the woman on the right. The dog is a light brown color and is sitting on the floor in front of the sofa."
+[10:59:56]  [3/8] JFL_0116.jpg  (15.7 MB)
+[10:59:59]  faces: JFL_0116.jpg: Arvind-AVG 0.69, ? 0.24, ? 0.33, ? 0.20, ? 0.29, leena 0.67, ? 0.27, ? 0.38
+[11:00:27]  JFL_0116.jpg: polish: removed talk about lighting/mood
+[11:00:29]        PROPOSED (32.7s): arvind-avg-and-leena-group-posing-for-photo.jpg
+[11:00:29]        short: "Arvind-AVG and Leena: group posing for photo"
+[11:00:29]        "A group of seven people are gathered, posing for a photograph. From left to right, there is an unrecognised person, an unrecognised person, an unrecognised person, Arvind-AVG, Leena, an unrecognised person, an unrecognised person, and an unrecognised person. The group is standing in front of a wall with a large, framed painting depicting a scene with figures in traditional attire."
+[11:00:29]  [4/8] JFL_0117.jpg  (14.1 MB)
+[11:00:32]  faces: JFL_0117.jpg: ? 0.20, Arvind-AVG 0.67, ? 0.32, ? 0.27, leena 0.67, ? 0.31, Prashant 0.63
+[11:01:56]  JFL_0117.jpg: polish: name rewrite not usable - keeping the original text
+[11:01:56]  JFL_0117.jpg: polish: removed talk about lighting/mood
+[11:01:59]        PROPOSED (90.0s): arvind-avg-leena-and-prashant.jpg
+[11:01:59]        short: "Arvind-AVG, Leena and Prashant"
+[11:01:59]        "Pictured: Arvind-AVG, Leena, Prashant. A group of seven people are seated and standing together, with the people on the right and left of the image. The people are seated in a row, with the woman in the front on the right and the woman in the front on the left. The woman in the front on the left is wearing a grey jacket and black top. The woman in the front on the right is wearing a plaid shirt with a black bow. The woman in the middle is wearing a pink top."
+[11:01:59]  [5/8] JFL_0118.jpg  (13.8 MB)
+[11:02:01]  faces: JFL_0118.jpg: Arvind-AVG 0.66, ? 0.43, Prashant 0.58, ? 0.25, leena 0.58
+[11:02:30]  JFL_0118.jpg: polish: dealt with background text or a misused visible-text sentence
+[11:02:37]  JFL_0118.jpg: polish: model had left the names out - rewritten with them
+[11:02:37]  JFL_0118.jpg: polish: removed talk about lighting/mood
+[11:02:38]        PROPOSED (39.5s): prashant-leena-and-arvind-avg-seated-people-smiling.jpg
+[11:02:38]        short: "Prashant, Leena and Arvind-AVG: seated people smiling"
+[11:02:38]        "Prashant is seated in the center, holding a white cup and saucer, while Leena is to his left, smiling. To the right, Arvind-AVG is seated, and next to her is a younger woman in a red and white striped shirt, both smiling. On the far right, Prashant is seated, looking at the camera."
+[11:02:38]  [6/8] JFL_0125.jpg  (3.5 MB)
+[11:02:40]  faces: JFL_0125.jpg: Arvind-AVG 0.63, leena 0.64, ? 0.29, ? 0.19
+[11:03:03]  JFL_0125.jpg: short description: 'family gathering' is not in the description - used the first sentence instead
+[11:03:03]        PROPOSED (24.4s): arvind-avg-and-leena-holding-baby-wrapped.jpg
+[11:03:03]        short: "Arvind-AVG and Leena: holding a baby wrapped"
+[11:03:03]        "Arvind-AVG and Leena are seated on a sofa with a child in a striped scarf, holding a baby wrapped in a white blanket. A woman in a light blue shirt holds the child, while a man in a grey suit and tie stands to the left, looking at the camera. The background includes a wall with a framed portrait and a light switch."
+[11:03:03]  [7/8] JFL_0139.jpg  (13.6 MB)
+[11:03:04]  faces: JFL_0139.jpg: Arvind-AVG 0.62, ? 0.11, leena 0.61
+[11:03:27]  JFL_0139.jpg: polish: removed talk about lighting/mood
+[11:03:28]        PROPOSED (25.4s): leena-and-arvind-avg-stands-to-left.jpg
+[11:03:28]        short: "Leena and Arvind-AVG: stands to the left"
+[11:03:28]        "Leena and Arvind-AVG are seated on a sofa with a patterned cushion, a man in a dark jacket and glasses stands to the left, and a man in a brown coat with a tie stands to the right. The background is a stone building with a large arched door and a window with bars."
+[11:03:28]  [8/8] JFL_0197.jpg  (15.0 MB)
+[11:03:30]  faces: JFL_0197.jpg: ? 0.12, Vitthal-VBG 0.95, Arvind-AVG 0.45, leena 0.50, ? 0.16
+[11:03:54]  JFL_0197.jpg: polish: dealt with background text or a misused visible-text sentence
+[11:03:55]        PROPOSED (26.8s): vitthal-vbg-arvind-avg-and-leena-seated-standing.jpg
+[11:03:55]        short: "Vitthal-VBG, Arvind-AVG and Leena: seated standing holding child"
+[11:03:55]        "Vitthal-VBG and Arvind-AVG are seated on a sofa, with Leena standing to the right of Arvind-AVG, holding a small child. The background is a plain wall with a draped fabric on the right."
+[11:03:55]    cleanup: 0 item(s), 0.0 MB freed; face cache 1.1 MB kept
+[17:25:17]  
+[17:25:17]  ── SUMMARY ─────────────────────────────────────────────
+[17:25:17]    nothing written  ·  0 errors  ·  387.1 min
+[17:25:17]    ! stopped - the proposals stay saved; run again to continue
+[17:25:17]    still to do: 69
+[17:25:17]    manifest: C:\Users\Administrator\Desktop\Search\describe_rename_tool2\describe_rename_work\Ddrive_id_1Er0ZTFEiwO8-86f7c73a\manifest.csv
+[17:25:17]  ────────────────────────────────────────────────────────
+[17:25:17]  
