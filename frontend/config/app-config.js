@@ -51,7 +51,7 @@ function resolveApiBase() {
  * Google OAuth app is in Testing mode. SET YOUR EMAIL HERE, between the
  * quotes, e.g. 'you@gmail.com'. Left empty, the popup still works but only
  * says "ask the site owner" — it never invents an address. */
-const ACCESS_REQUEST_EMAIL = '';
+const ACCESS_REQUEST_EMAIL = 'Anuragsatav0507@gmail.com';
 
 export const AppConfig = Object.freeze({
   apiBase: resolveApiBase(),
