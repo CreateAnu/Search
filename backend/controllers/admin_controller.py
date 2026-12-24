@@ -26,7 +26,7 @@ from typing import Optional
 
 from fastapi import UploadFile
 from fastapi.concurrency import run_in_threadpool
-#from PIL import Image, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 
 from config import Settings
 from controllers import index_controller
@@ -115,7 +115,10 @@ def _looks_like_a_real_image(contents: bytes) -> bool:
     try:
         Image.open(io.BytesIO(contents)).verify()
         return True
-    except (UnidentifiedImageError, OSError, ValueError):
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        # DecompressionBombError subclasses Exception (not OSError/ValueError),
+        # so without naming it an oversized image would be a 500, not the
+        # clean rejection this function's docstring promises.
         return False
 
 

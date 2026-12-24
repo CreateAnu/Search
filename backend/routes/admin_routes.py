@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Reque
 from fastapi.responses import FileResponse, JSONResponse
 
 from config import Settings
-# from controllers import admin_controller
+from controllers import admin_controller
 from controllers.admin_controller import TooManyAttemptsError
 from dependencies import get_config, get_drive_storage, get_sessions
 from routes._request_json import json_body
