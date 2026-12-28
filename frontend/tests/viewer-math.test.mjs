@@ -128,3 +128,15 @@ test('visibleArrows: after an arrow key both show for 1.5 s, then hide', () => {
   assert.deepEqual(visibleArrows({ ...base, now: 1100, index: 0 }), { prev: false, next: true });
   assert.deepEqual(visibleArrows({ ...base, now: 1100, index: 4 }), { prev: true, next: false });
 });
+
+test('zoomAt: pointed spot stays put on a photo narrower than the window', () => {
+  const wide = { w: 1400, h: 750 }, portrait = { w: 500, h: 750 };
+  let s = initialView();
+  for (let i = 0; i < 5; i++) s = zoomAt(s, 1.25, 600, 200, wide, portrait);
+  near((600 - 700 - s.x) / s.zoom, -100, 1e-6);
+  near((200 - 375 - s.y) / s.zoom, -175, 1e-6);
+});
+
+test('wheelFactor: a small touchpad scroll zooms only a little', () => {
+  assert.ok(wheelFactor(-4) < 1.01);
+});

@@ -21,6 +21,8 @@ import { showToast } from '../../lib/toast.js';
 import { datasetManager } from '../../providers/dataset-provider.js';
 import { tenancyManager } from '../../providers/tenancy-provider.js';
 import { driveManager } from '../../providers/drive-provider.js';
+import { createZoomPan } from './zoom-pan.js';
+import { edgeZone } from '../lightbox/viewer-math.js';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.1.200/pdf.min.mjs';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.1.200/pdf.worker.min.mjs';
@@ -49,7 +51,11 @@ const IMAGE_DOC_TYPES = new Set(['jpg', 'jpeg', 'png', 'webp', 'bmp', 'tif', 'ti
 // steps to a different document, not just left to grow stale.
 let pdfDoc = null;
 let pdfPageNum = 1;
-let pdfScale = 1.2;
+const MAX_CANVAS_PIXELS = 16_000_000; // browsers fail silently on very large canvases
+let pdfZoomer = null;   // created on first open, once the partial is in the DOM
+let imgZoomer = null;
+let sharpenTimer = 0;
+let renderedZoom = 1;   // zoom level the canvas bitmap was last drawn for
 let pdfRenderTask = null;
 let pdfRenderId = 0; // guards against a slow render finishing after a newer one started (fast paging/zooming)
 let pdfLoadId = 0; // guards against a slow getDocument() resolving after the viewer moved on to a different file
@@ -61,7 +67,69 @@ let pdfLoadId = 0; // guards against a slow getDocument() resolving after the vi
 // silently did nothing (see mozilla/pdf.js and wojtekmaj/react-pdf#1838).
 let pdfTeardown = Promise.resolve();
 
+function ensureZoomWired() {
+  if (pdfZoomer) return;
+  pdfZoomer = createZoomPan({
+    stage: el('dv-pdf-wrap'),
+    content: el('dv-pdf-canvas'),
+    onChange: ({ zoom }) => {
+      el('dv-pdf-zoom-label').textContent = zoom > 1 ? `${Math.round(zoom * 100)}%` : 'Fit';
+      // CSS scaling is instant but soft; redraw sharp once the zoom settles.
+      clearTimeout(sharpenTimer);
+      if (pdfDoc && zoom !== renderedZoom) sharpenTimer = setTimeout(renderPdfPage, 180);
+    },
+  });
+  // Same as the photo viewer: an arrow shows only while the mouse is at that edge.
+  const body = el('dv-body-wrap');
+  const showArrows = (zone) => {
+    el('dv-prev').classList.toggle('show', zone === 'left');
+    el('dv-next').classList.toggle('show', zone === 'right');
+  };
+  body.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = body.getBoundingClientRect();
+    showArrows(e.buttons ? null : edgeZone(e.clientX - r.left, r.width));
+  });
+  body.addEventListener('pointerdown', (e) => { // touch has no hover: tap the edge
+    if (e.pointerType !== 'touch') return;
+    const r = body.getBoundingClientRect();
+    showArrows(edgeZone(e.clientX - r.left, r.width));
+  });
+  body.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') showArrows(null); });
+  for (const id of ['dv-prev', 'dv-next']) el(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });
+  imgZoomer = createZoomPan({ stage: el('dv-img-stage'), content: el('dv-img') });
+  el('dv-img').addEventListener('load', () => imgZoomer.reclamp());
+  // Covers window resizes, and the footer growing once Download appears.
+  const resized = new ResizeObserver(() => {
+    if (!el('dv-overlay').classList.contains('open')) return;
+    imgZoomer.reclamp();
+    if (pdfDoc) renderPdfPage().then(() => pdfZoomer.reclamp());
+  });
+  resized.observe(el('dv-pdf-wrap'));
+  resized.observe(el('dv-img-stage'));
+}
+
+function resetZoom() {
+  pdfZoomer?.reset();
+  imgZoomer?.reset();
+  clearTimeout(sharpenTimer);
+}
+
+/** + / - / 0 for whichever zoomable preview is showing. Returns true if used. */
+export function dvHandleKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false; // leave browser zoom alone
+  const zoomer = pdfDoc ? pdfZoomer
+    : el('dv-img-stage').style.display === 'flex' ? imgZoomer : null;
+  if (!zoomer) return false;
+  if (e.key === '+' || e.key === '=') zoomer.zoomIn();
+  else if (e.key === '-' || e.key === '_') zoomer.zoomOut();
+  else if (e.key === '0') zoomer.reset();
+  else return false;
+  return true;
+}
+
 export function dvOpen(uid) {
+  ensureZoomWired();
   const cards = Array.from(document.querySelectorAll('.doc-card[data-uid]'));
   dvHits = cards.map(c => getCard(c.dataset.uid)).filter(Boolean);
   dvIndex = Math.max(0, cards.findIndex(c => c.dataset.uid === uid));
@@ -83,6 +151,7 @@ export function dvOpen(uid) {
 }
 
 export function dvClose() {
+  resetZoom();
   el('dv-overlay').classList.remove('open');
   document.body.style.overflow = '';
   el('dv-frame').src = 'about:blank'; // don't leave a pdf viewer running offscreen
@@ -104,24 +173,17 @@ export function dvStep(dir) {
 export function dvPdfPrevPage() {
   if (!pdfDoc || pdfPageNum <= 1) return;
   pdfPageNum--;
-  renderPdfPage();
+  renderPdfPage().then(() => pdfZoomer.toTop());
 }
 
 export function dvPdfNextPage() {
   if (!pdfDoc || pdfPageNum >= pdfDoc.numPages) return;
   pdfPageNum++;
-  renderPdfPage();
+  renderPdfPage().then(() => pdfZoomer.toTop());
 }
 
-export function dvPdfZoomIn() {
-  pdfScale = Math.min(3, +(pdfScale + 0.2).toFixed(2));
-  renderPdfPage();
-}
-
-export function dvPdfZoomOut() {
-  pdfScale = Math.max(0.4, +(pdfScale - 0.2).toFixed(2));
-  renderPdfPage();
-}
+export function dvPdfZoomIn()  { pdfZoomer?.zoomIn(); }
+export function dvPdfZoomOut() { pdfZoomer?.zoomOut(); }
 
 function destroyPdf() {
   pdfRenderTask?.cancel();
@@ -147,17 +209,24 @@ async function renderPdfPage() {
 
   const page = await pdfDoc.getPage(pdfPageNum);
   const dpr = window.devicePixelRatio || 1;
-  const viewport = page.getViewport({ scale: pdfScale * dpr });
   if (myRenderId !== pdfRenderId) return; // superseded by a newer page/zoom change while awaiting getPage
 
-  const canvas = el('dv-pdf-canvas');
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  canvas.style.width = `${Math.ceil(viewport.width / dpr)}px`;
-  canvas.style.height = `${Math.ceil(viewport.height / dpr)}px`;
+  // The CSS size is always "whole page fits the stage"; zoom is a CSS
+  // transform on top, and only the bitmap's resolution follows it.
+  const stage = el('dv-pdf-wrap');
+  const base = page.getViewport({ scale: 1 });
+  const fit = Math.max(0.1, Math.min((stage.clientWidth - 32) / base.width, (stage.clientHeight - 32) / base.height));
+  const zoom = pdfZoomer.zoom;
+  const scale = Math.min(fit * zoom * dpr, Math.sqrt(MAX_CANVAS_PIXELS / (base.width * base.height)));
+  const viewport = page.getViewport({ scale });
+
+  // Draw off-screen, then swap in, so the page never blanks while sharpening.
+  const buffer = document.createElement('canvas');
+  buffer.width = Math.floor(viewport.width);
+  buffer.height = Math.floor(viewport.height);
 
   pdfRenderTask?.cancel();
-  pdfRenderTask = page.render({ canvasContext: canvas.getContext('2d'), viewport });
+  pdfRenderTask = page.render({ canvasContext: buffer.getContext('2d'), viewport });
   try {
     await pdfRenderTask.promise;
   } catch (err) {
@@ -166,8 +235,15 @@ async function renderPdfPage() {
   }
   if (myRenderId !== pdfRenderId) return;
 
+  const canvas = el('dv-pdf-canvas');
+  canvas.width = buffer.width;
+  canvas.height = buffer.height;
+  canvas.style.width = `${Math.floor(base.width * fit)}px`;
+  canvas.style.height = `${Math.floor(base.height * fit)}px`;
+  canvas.getContext('2d').drawImage(buffer, 0, 0);
+  renderedZoom = zoom;
+
   el('dv-pdf-page-label').textContent = `${pdfPageNum} / ${pdfDoc.numPages}`;
-  el('dv-pdf-zoom-label').textContent = `${Math.round(pdfScale * 100)}%`;
   el('dv-pdf-prev-page').disabled = pdfPageNum <= 1;
   el('dv-pdf-next-page').disabled = pdfPageNum >= pdfDoc.numPages;
 }
@@ -186,7 +262,7 @@ async function loadPdf(filepath, filenameHint, rawTicket) {
   destroyPdf();
   const myLoadId = pdfLoadId;
   await pdfTeardown; // let the previous document's worker fully shut down first — see pdfTeardown's comment above
-  pdfScale = 1.2;
+  pdfZoomer.reset();
   pdfPageNum = 1;
 
   el('dv-pdf-wrap').style.display = 'flex';
@@ -221,6 +297,7 @@ async function renderDoc(doc, filepath, fallbackFilename, rawTicket) {
   const downloadBtn = el('dv-download-btn');
   const imgEl = el('dv-img');
 
+  el('dv-img-stage').style.display = 'none';
   frameEl.style.display = 'none';
   frameEl.src = 'about:blank';
   textEl.style.display = 'none';
@@ -293,6 +370,7 @@ async function renderImageDoc(filepath) {
   // hidden alongside dv-frame/dv-pdf-wrap/dv-text, its siblings in the
   // same box), so revealing it needs an explicit value; same reasoning
   // dv-pdf-wrap/dv-pdf-toolbar already follow with 'flex' rather than ''.
+  el('dv-img-stage').style.display = 'flex';
   imgEl.style.display = 'block';
   imgEl.classList.add('loading');
   imgEl.src = '';
@@ -323,13 +401,13 @@ async function renderImageDoc(filepath) {
       dvImageCache.set(filepath, data);
       imgEl.src = data;
     } else {
-      imgEl.style.display = 'none';
+      el('dv-img-stage').style.display = 'none';
       textEl.textContent = error || 'Could not load this image.';
       textEl.style.display = 'block';
     }
   } catch (err) {
     console.error('doc-viewer: /full failed for', filepath, err);
-    imgEl.style.display = 'none';
+    el('dv-img-stage').style.display = 'none';
     textEl.textContent = 'Could not load this image.';
     textEl.style.display = 'block';
   } finally {
@@ -379,6 +457,9 @@ async function dvShow(idx) {
   textEl.style.display = 'none';
   el('dv-pdf-wrap').style.display = 'none';
   setPdfToolbarVisible(false);
+  resetZoom();
+  destroyPdf(); // so keys and pending redraws never act on the previous document
+  el('dv-img-stage').style.display = 'none';
   imgEl.style.display = 'none';
   imgEl.src = '';
   downloadBtn.style.display = 'none';

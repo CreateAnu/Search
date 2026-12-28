@@ -14,7 +14,7 @@ import { tenancyManager } from '../../providers/tenancy-provider.js';
 import { driveManager } from '../../providers/drive-provider.js';
 import {
   initialView, clampPan, zoomAt, panBy, toggleZoomAt, wheelFactor, edgeZone, visibleArrows,
-  MIN_ZOOM, MAX_ZOOM, DRAG_THRESHOLD_PX, ARROW_FLASH_MS,
+  MIN_ZOOM, MAX_ZOOM, DRAG_THRESHOLD_PX,
 } from './viewer-math.js';
 
 let lbHits = [];
@@ -44,13 +44,16 @@ export function lbOpen(uid) {
 export function lbClose() {
   cancelGesture();
   resetView();
-  clearTimeout(arrowTimer);
-  keyPressedAt = null; zone = null;
+  zone = null;
   el('lb-overlay').classList.remove('open');
   document.body.style.overflow = '';
 }
 
-export function lbBgClick(e) { if (e.target === el('lb-overlay')) lbClose(); }
+// The stage fills the screen, so the dark space around a fitted photo counts
+// as background too.
+export function lbBgClick(e) {
+  if (e.target === el('lb-overlay') || (e.target === stageEl() && view.zoom === MIN_ZOOM)) lbClose();
+}
 
 export function lbStep(dir) {
   lbIndex = (lbIndex + dir + lbHits.length) % lbHits.length;
@@ -179,8 +182,6 @@ let view = initialView();
 let shownFilepath = null;         // which photo `view` belongs to
 let wired = false;
 let zone = null;                  // 'left' | 'right' | null — mouse in an edge zone
-let keyPressedAt = null;          // performance.now() of the last ←/→ key
-let arrowTimer = 0;
 let dragging = false;             // a pan drag that has passed the 3 px threshold
 let justDragged = false;          // swallow the click that ends a drag
 let wheelTimer = 0;
@@ -247,8 +248,7 @@ export function lbZoomFit() { view = initialView(); applyView(); }
 /* ── arrows ─────────────────────────────────────────────────────────────── */
 function updateArrows() {
   if (!el('lb-prev')) return;
-  const now = performance.now();
-  const shown = visibleArrows({ zone, keyPressedAt, now, index: lbIndex, count: lbHits.length, dragging });
+  const shown = visibleArrows({ zone, index: lbIndex, count: lbHits.length, dragging });
   const canPrev = lbIndex > 0 && lbHits.length > 1;
   const canNext = lbIndex < lbHits.length - 1;
   for (const [id, on, can] of [['lb-prev', shown.prev, canPrev], ['lb-next', shown.next, canNext]]) {
@@ -258,13 +258,6 @@ function updateArrows() {
     b.setAttribute('aria-hidden', can ? 'false' : 'true');
     b.tabIndex = can ? 0 : -1;
   }
-}
-
-function flashArrows() {
-  keyPressedAt = performance.now();
-  updateArrows();
-  clearTimeout(arrowTimer);
-  arrowTimer = setTimeout(updateArrows, ARROW_FLASH_MS + 30);
 }
 
 /* ── gestures ───────────────────────────────────────────────────────────── */
@@ -288,6 +281,11 @@ function beginPanIfZoomed(e) {
 
 function onPointerDown(e) {
   lastPointerType = e.pointerType;
+  if (e.pointerType === 'touch') { // no hover on touch: a tap at the edge reveals that arrow
+    const r = stageEl().getBoundingClientRect();
+    zone = edgeZone(e.clientX - r.left, r.width);
+    updateArrows();
+  }
   if (isControl(e.target)) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -335,7 +333,7 @@ function onPointerMove(e) {
       updateArrows();
     }
     const k = stageEl().getBoundingClientRect().width ? stageEl().clientWidth / stageEl().getBoundingClientRect().width : 1;
-    setViewLive(clampPan({ ...gesture.start, x: gesture.start.x + dx * k, y: gesture.start.y + dy * k }, stageSize(), imageSize()));
+    setViewLive(panBy(gesture.start, dx * k, dy * k, stageSize(), imageSize()));
   }
 }
 
@@ -373,7 +371,7 @@ function onPointerUp(e) {
 
 function onWheel(e) {
   e.preventDefault();
-  const f = wheelFactor(e.deltaY, e.ctrlKey);
+  const f = wheelFactor(e.deltaY, e.ctrlKey, e.deltaMode);
   if (f === 1) return;
   const { px, py } = stagePoint(e.clientX, e.clientY);
   setViewLive(zoomAt(view, f, px, py, stageSize(), imageSize()));
@@ -402,6 +400,8 @@ function ensureViewerWired() {
   stage.addEventListener('pointerleave', (e) => {
     if (e.pointerType === 'mouse' && zone) { zone = null; updateArrows(); }
   });
+  // A mouse click must not leave an arrow focused (and therefore visible).
+  for (const id of ['lb-prev', 'lb-next']) el(id).addEventListener('click', (e) => { if (e.detail) e.currentTarget.blur(); });
   stage.addEventListener('wheel', onWheel, { passive: false });
   stage.addEventListener('dblclick', onDblClick);
   imgEl().addEventListener('load', reclamp);
@@ -419,8 +419,8 @@ function ensureViewerWired() {
  * keydown listener. Returns true if the key was consumed. */
 export function lbHandleKey(e) {
   if (e.key === 'Escape')     { lbClose(); return true; }
-  if (e.key === 'ArrowRight') { lbStep(1); flashArrows(); return true; }
-  if (e.key === 'ArrowLeft')  { lbStep(-1); flashArrows(); return true; }
+  if (e.key === 'ArrowRight') { lbStep(1); return true; }
+  if (e.key === 'ArrowLeft')  { lbStep(-1); return true; }
   if (e.ctrlKey || e.metaKey || e.altKey) return false;               // leave browser zoom alone
   const t = e.target;
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
