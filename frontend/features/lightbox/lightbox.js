@@ -12,12 +12,18 @@ import { showToast } from '../../lib/toast.js';
 import { datasetManager } from '../../providers/dataset-provider.js';
 import { tenancyManager } from '../../providers/tenancy-provider.js';
 import { driveManager } from '../../providers/drive-provider.js';
+import {
+  initialView, clampPan, zoomAt, panBy, toggleZoomAt, wheelFactor, edgeZone, visibleArrows,
+  MIN_ZOOM, MAX_ZOOM, DRAG_THRESHOLD_PX, ARROW_FLASH_MS,
+} from './viewer-math.js';
 
 let lbHits = [];
 let lbIndex = 0;
 const lbCache = new Map(); // filepath -> data URL
 
 export function lbOpen(uid) {
+  ensureViewerWired();
+  shownFilepath = null;               // a fresh open always starts at "fit"
   const cards = Array.from(document.querySelectorAll('.card[data-uid]'));
   lbHits = cards.map(c => getCard(c.dataset.uid)).filter(Boolean);
   lbIndex = Math.max(0, cards.findIndex(c => c.dataset.uid === uid));
@@ -36,6 +42,10 @@ export function lbOpen(uid) {
 }
 
 export function lbClose() {
+  cancelGesture();
+  resetView();
+  clearTimeout(arrowTimer);
+  keyPressedAt = null; zone = null;
   el('lb-overlay').classList.remove('open');
   document.body.style.overflow = '';
 }
@@ -53,8 +63,13 @@ async function lbShow(idx) {
   const { filename, folder_name, event, year, similarity, match, drive_url, filepath, dataset_id } = hit;
 
   el('lb-counter').textContent = `${idx + 1} / ${lbHits.length}`;
-  el('lb-prev').style.display = lbHits.length > 1 ? '' : 'none';
-  el('lb-next').style.display = lbHits.length > 1 ? '' : 'none';
+
+  // Zoom/pan belong to one photo: a different photo starts at "fit" and
+  // abandons any drag in flight. Re-showing the *same* photo (its preview
+  // being swapped for the full-size file) keeps the view as it is.
+  cancelGesture();
+  if (filepath !== shownFilepath) { resetView(); shownFilepath = filepath; }
+  updateArrows();
 
   el('lb-meta-name').textContent = filename || '—';
   el('lb-meta-event').textContent = folder_name || event || '';
@@ -150,4 +165,267 @@ export async function lbMoveToDocument() {
     moveBtn.disabled = false;
     moveBtn.textContent = 'Move to Documents';
   }
+}
+
+/* ============================================================================
+ * Zoom, pan and the edge-revealed arrows.
+ *
+ * All arithmetic lives in viewer-math.js (DOM-free, unit-tested); this part
+ * only measures, listens and applies. One state object — `view` — is the
+ * single source of truth for the image's transform; applyView() is the only
+ * place that writes it to the DOM.
+ * ========================================================================== */
+let view = initialView();
+let shownFilepath = null;         // which photo `view` belongs to
+let wired = false;
+let zone = null;                  // 'left' | 'right' | null — mouse in an edge zone
+let keyPressedAt = null;          // performance.now() of the last ←/→ key
+let arrowTimer = 0;
+let dragging = false;             // a pan drag that has passed the 3 px threshold
+let justDragged = false;          // swallow the click that ends a drag
+let wheelTimer = 0;
+let lastTap = { t: 0, x: 0, y: 0 };
+let lastPointerType = 'mouse';     // dblclick carries no pointerType, so remember the last pointer's
+const pointers = new Map();       // pointerId -> {x, y} (client coords)
+let gesture = null;               // {kind:'pan', sx, sy, start, moved} | {kind:'pinch', dist, mx, my}
+
+const stageEl = () => el('lb-stage');
+const imgEl = () => el('lb-img');
+const stageSize = () => ({ w: stageEl().clientWidth, h: stageEl().clientHeight });
+const imageSize = () => ({ w: imgEl().offsetWidth, h: imgEl().offsetHeight });
+
+/** Client coordinates -> stage-local px. Divides out any CSS scale on
+ * .lb-box (it springs in from .96) so pointer maths matches clientWidth. */
+function stagePoint(clientX, clientY) {
+  const r = stageEl().getBoundingClientRect();
+  const k = r.width ? stageEl().clientWidth / r.width : 1;
+  return { px: (clientX - r.left) * k, py: (clientY - r.top) * k };
+}
+
+function applyView() {
+  const img = imgEl();
+  const identity = view.zoom === 1 && view.x === 0 && view.y === 0 && view.rot === 0;
+  img.style.transform = identity ? '' : `translate(${view.x}px, ${view.y}px) scale(${view.zoom}) rotate(${view.rot}deg)`;
+  stageEl().classList.toggle('zoomed', view.zoom > MIN_ZOOM);
+  const fit = el('lb-zoom-fit');
+  if (fit) fit.textContent = view.zoom > MIN_ZOOM ? `${Math.round(view.zoom * 100)}%` : 'Fit';
+  const out = el('lb-zoom-out'), inn = el('lb-zoom-in');
+  if (out) out.disabled = view.zoom <= MIN_ZOOM;
+  if (inn) inn.disabled = view.zoom >= MAX_ZOOM;
+}
+
+function resetView() { view = initialView(); if (wired) applyView(); }
+
+/** Run a view change with the 0.25 s glide switched off (wheel / drag /
+ * pinch need the image to track the input exactly). */
+function setViewLive(next) {
+  stageEl().classList.add('moving');
+  view = next;
+  applyView();
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => stageEl().classList.remove('moving'), 140);
+}
+
+function reclamp() {
+  if (!wired || view.zoom <= MIN_ZOOM) return;
+  view = clampPan(view, stageSize(), imageSize());
+  applyView();
+}
+
+function centre() { const s = stageSize(); return { px: s.w / 2, py: s.h / 2 }; }
+
+/** Button / keyboard zoom: smooth glide, about the stage centre. */
+function zoomStep(factor) {
+  const { px, py } = centre();
+  view = zoomAt(view, factor, px, py, stageSize(), imageSize());
+  applyView();
+}
+export function lbZoomIn()  { zoomStep(1.25); }
+export function lbZoomOut() { zoomStep(1 / 1.25); }
+export function lbZoomFit() { view = initialView(); applyView(); }
+
+/* ── arrows ─────────────────────────────────────────────────────────────── */
+function updateArrows() {
+  if (!el('lb-prev')) return;
+  const now = performance.now();
+  const shown = visibleArrows({ zone, keyPressedAt, now, index: lbIndex, count: lbHits.length, dragging });
+  const canPrev = lbIndex > 0 && lbHits.length > 1;
+  const canNext = lbIndex < lbHits.length - 1;
+  for (const [id, on, can] of [['lb-prev', shown.prev, canPrev], ['lb-next', shown.next, canNext]]) {
+    const b = el(id);
+    b.classList.toggle('show', on);
+    b.classList.toggle('off', !can);       // first/last photo: never offered (even on touch screens)
+    b.setAttribute('aria-hidden', can ? 'false' : 'true');
+    b.tabIndex = can ? 0 : -1;
+  }
+}
+
+function flashArrows() {
+  keyPressedAt = performance.now();
+  updateArrows();
+  clearTimeout(arrowTimer);
+  arrowTimer = setTimeout(updateArrows, ARROW_FLASH_MS + 30);
+}
+
+/* ── gestures ───────────────────────────────────────────────────────────── */
+function cancelGesture() {
+  if (!wired) { pointers.clear(); gesture = null; dragging = false; return; }
+  const was = dragging;
+  pointers.clear(); gesture = null; dragging = false;
+  stageEl().classList.remove('dragging');
+  if (was) updateArrows();
+}
+
+const isControl = (t) => t.closest && t.closest('button, a, input, select, textarea');
+const pointerDist = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+const pointerMid = () => { const [a, b] = [...pointers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+
+function beginPanIfZoomed(e) {
+  gesture = view.zoom > MIN_ZOOM
+    ? { kind: 'pan', sx: e.clientX, sy: e.clientY, start: { ...view }, moved: false }
+    : null;
+}
+
+function onPointerDown(e) {
+  lastPointerType = e.pointerType;
+  if (isControl(e.target)) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    // second finger: stop any pan, start a pinch
+    const m = pointerMid();
+    dragging = false;
+    gesture = { kind: 'pinch', dist: pointerDist() || 1, mx: m.x, my: m.y };
+    stageEl().classList.add('dragging');
+    updateArrows();
+    return;
+  }
+  if (pointers.size === 1) beginPanIfZoomed(e);
+}
+
+function onPointerMove(e) {
+  if (e.pointerType === 'mouse' && !pointers.size) {
+    const r = stageEl().getBoundingClientRect();
+    const z = edgeZone(e.clientX - r.left, r.width);
+    if (z !== zone) { zone = z; updateArrows(); }
+  }
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!gesture) return;
+
+  if (gesture.kind === 'pinch' && pointers.size >= 2) {
+    const d = pointerDist() || 1, m = pointerMid();
+    const { px, py } = stagePoint(m.x, m.y);
+    const stage = stageSize(), image = imageSize();
+    let next = zoomAt(view, d / gesture.dist, px, py, stage, image);
+    next = panBy(next, m.x - gesture.mx, m.y - gesture.my, stage, image);
+    gesture.dist = d; gesture.mx = m.x; gesture.my = m.y;
+    setViewLive(next);
+    justDragged = true;
+    return;
+  }
+
+  if (gesture.kind === 'pan') {
+    const dx = e.clientX - gesture.sx, dy = e.clientY - gesture.sy;
+    if (!gesture.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;   // still a click
+      gesture.moved = true; dragging = true;
+      try { stageEl().setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      stageEl().classList.add('dragging');
+      updateArrows();
+    }
+    const k = stageEl().getBoundingClientRect().width ? stageEl().clientWidth / stageEl().getBoundingClientRect().width : 1;
+    setViewLive(clampPan({ ...gesture.start, x: gesture.start.x + dx * k, y: gesture.start.y + dy * k }, stageSize(), imageSize()));
+  }
+}
+
+function onPointerUp(e) {
+  if (!pointers.has(e.pointerId)) return;
+  const wasPan = gesture?.kind === 'pan' && gesture.moved;
+  const wasPinch = gesture?.kind === 'pinch';
+  pointers.delete(e.pointerId);
+  if (wasPan || wasPinch) justDragged = true;
+
+  // double-tap on a touch screen (a plain tap = no drag, no pinch)
+  if (e.type === 'pointerup' && e.pointerType === 'touch' && !wasPan && !wasPinch && !isControl(e.target)) {
+    const now = performance.now();
+    if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+      const { px, py } = stagePoint(e.clientX, e.clientY);
+      setViewLive(toggleZoomAt(view, px, py, stageSize(), imageSize()));
+      lastTap = { t: 0, x: 0, y: 0 };
+    } else {
+      lastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
+  }
+
+  if (pointers.size === 0) {
+    gesture = null; dragging = false;
+    stageEl().classList.remove('dragging');
+    updateArrows();
+    if (justDragged) setTimeout(() => { justDragged = false; }, 0);
+  } else if (pointers.size === 1) {
+    // pinch -> one finger left: carry on panning from where it is now
+    const pt = [...pointers.values()][0];
+    gesture = view.zoom > MIN_ZOOM ? { kind: 'pan', sx: pt.x, sy: pt.y, start: { ...view }, moved: true } : null;
+    dragging = !!gesture;
+  }
+}
+
+function onWheel(e) {
+  e.preventDefault();
+  const f = wheelFactor(e.deltaY, e.ctrlKey);
+  if (f === 1) return;
+  const { px, py } = stagePoint(e.clientX, e.clientY);
+  setViewLive(zoomAt(view, f, px, py, stageSize(), imageSize()));
+}
+
+function onDblClick(e) {
+  if (isControl(e.target)) return;
+  // Touch double-taps are recognised in onPointerUp (the browser's own
+  // dblclick can pair a tap with an unrelated earlier one, e.g. the tail of
+  // a pan), so only mouse/pen double-clicks come through here.
+  if (lastPointerType === 'touch') return;
+  const { px, py } = stagePoint(e.clientX, e.clientY);
+  view = toggleZoomAt(view, px, py, stageSize(), imageSize());
+  applyView();
+}
+
+function ensureViewerWired() {
+  if (wired) return;
+  const stage = stageEl();
+  if (!stage) return;
+  wired = true;
+  stage.addEventListener('pointerdown', onPointerDown);
+  stage.addEventListener('pointermove', onPointerMove);
+  stage.addEventListener('pointerup', onPointerUp);
+  stage.addEventListener('pointercancel', onPointerUp);
+  stage.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse' && zone) { zone = null; updateArrows(); }
+  });
+  stage.addEventListener('wheel', onWheel, { passive: false });
+  stage.addEventListener('dblclick', onDblClick);
+  imgEl().addEventListener('load', reclamp);
+  imgEl().addEventListener('dragstart', (e) => e.preventDefault());   // no native ghost-image drag
+  window.addEventListener('resize', reclamp);
+  // The click that ends a drag must not reach the backdrop handler (which
+  // would close the viewer if the pointer was released outside the photo).
+  el('lb-overlay').addEventListener('click', (e) => {
+    if (justDragged) { justDragged = false; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  applyView();
+}
+
+/** Keyboard handling for the open lightbox — called from app.js's global
+ * keydown listener. Returns true if the key was consumed. */
+export function lbHandleKey(e) {
+  if (e.key === 'Escape')     { lbClose(); return true; }
+  if (e.key === 'ArrowRight') { lbStep(1); flashArrows(); return true; }
+  if (e.key === 'ArrowLeft')  { lbStep(-1); flashArrows(); return true; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;               // leave browser zoom alone
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
+  if (e.key === '+' || e.key === '=') { lbZoomIn();  return true; }
+  if (e.key === '-' || e.key === '_') { lbZoomOut(); return true; }
+  if (e.key === '0')                  { lbZoomFit(); return true; }
+  return false;
 }

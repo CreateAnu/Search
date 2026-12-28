@@ -24,7 +24,7 @@ import { refreshNavAlbumCount } from './features/albums/albums.js';
 import { refreshNavLabelCount } from './features/labels/labels.js';
 import { applyTag, deleteTag, bulkMove, bulkDelete } from './features/selection/selection.js';
 import { dismissTagPanel } from './components/tag-panel.js';
-import { lbBgClick, lbClose, lbStep, lbMoveToDocument } from './features/lightbox/lightbox.js';
+import { lbBgClick, lbClose, lbStep, lbMoveToDocument, lbHandleKey, lbZoomIn, lbZoomOut, lbZoomFit } from './features/lightbox/lightbox.js';
 import { dvBgClick, dvClose, dvStep, dvPdfPrevPage, dvPdfNextPage, dvPdfZoomIn, dvPdfZoomOut, dvMoveToPhoto } from './features/doc-viewer/doc-viewer.js';
 import { closeInspectSheet, openInspectFullView } from './features/inspect-sheet/inspect-sheet.js';
 import {
@@ -114,9 +114,8 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeImageSearchPopover(); return; }
   }
   if (el('lb-overlay').classList.contains('open')) {
-    if (e.key === 'Escape')     { lbClose(); return; }
-    if (e.key === 'ArrowRight') { lbStep(1); return; }
-    if (e.key === 'ArrowLeft')  { lbStep(-1); return; }
+    // Esc / ← / → plus the zoom keys (+ - 0) — see features/lightbox/lightbox.js
+    if (lbHandleKey(e)) return;
   }
   if (el('dv-overlay').classList.contains('open')) {
     if (e.key === 'Escape')     { dvClose(); return; }
@@ -138,7 +137,7 @@ Object.assign(window, {
   runSearch, runSuggestedSearch, toggleLogDrawer, setPfTab,
   toggleImageSearchPopover, closeImageSearchPopover, onImageSearchFileChange,
   clearSelection, applyTag, deleteTag, bulkMove, bulkDelete, dismissTagPanel,
-  lbBgClick, lbClose, lbStep, lbMoveToDocument,
+  lbBgClick, lbClose, lbStep, lbMoveToDocument, lbZoomIn, lbZoomOut, lbZoomFit,
   dvBgClick, dvClose, dvStep, dvPdfPrevPage, dvPdfNextPage, dvPdfZoomIn, dvPdfZoomOut, dvMoveToPhoto,
   closeInspectSheet, openInspectFullView,
   openDatasetModal, closeDatasetModal, dsBgClick,

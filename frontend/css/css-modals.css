@@ -47,9 +47,20 @@
   width: auto; height: auto;
   object-fit: contain;
   border-radius: var(--r-md) var(--r-md) 0 0;
-  transition: opacity var(--dur-slow);
+  /* zoom / pan: viewer-math.js; transform-origin stays the centre */
+  transition: opacity var(--dur-slow), transform .25s ease;
+  will-change: transform;
+  user-select: none; -webkit-user-drag: none;
 }
 .lb-img.loading { opacity: .15; }
+/* the stage owns every pointer gesture (wheel, drag, pinch), so the
+   browser must not scroll or page-zoom underneath them */
+.lb-img-wrap { touch-action: none; }
+.lb-img-wrap.zoomed { cursor: grab; }
+.lb-img-wrap.dragging, .lb-img-wrap.dragging .lb-img { cursor: grabbing; }
+/* the image follows the pointer exactly while it is being moved */
+.lb-img-wrap.moving .lb-img, .lb-img-wrap.dragging .lb-img { transition: opacity var(--dur-slow); }
+@media (prefers-reduced-motion: reduce) { .lb-img { transition: opacity var(--dur-slow); } }
 
 .lb-spinner {
   position: absolute; inset: 0;
@@ -81,13 +92,45 @@
   backdrop-filter: blur(16px) saturate(180%);
 }
 
-/* prev / next arrows */
+/* prev / next arrows — hidden until the pointer enters that edge of the
+   photo (or an arrow key is pressed). Faded with opacity, never
+   display:none, so they stay in the tab order; an invisible arrow can't be
+   clicked (pointer-events) so it never swallows the start of a drag. */
 .lb-arrow {
   top: 50%; transform: translateY(-50%);
   width: 44px; height: 44px;
   z-index: var(--z-control);
+  opacity: 0; pointer-events: none;
+  transition: opacity .15s ease, background var(--dur-base), border-color var(--dur-base);
 }
+.lb-arrow.show,
+.lb-arrow:focus-visible { opacity: 1; pointer-events: auto; }
 .lb-arrow:hover { background: var(--on-dark-5); border-color: var(--on-dark-6); }
+/* first photo has no Previous, last has no Next */
+.lb-arrow.off { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+/* no hover on touch screens: keep the arrows on screen */
+@media (hover: none) {
+  .lb-arrow:not(.off) { opacity: 1; pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .lb-arrow { transition: none; } }
+
+/* zoom buttons, bottom-right of the photo */
+.lb-zoom-tools {
+  position: absolute; right: 12px; bottom: 12px;
+  z-index: var(--z-control);
+  display: inline-flex; align-items: center;
+  background: var(--on-dark-2); border: 1.5px solid var(--on-dark-4);
+  border-radius: var(--r-full); overflow: hidden;
+  backdrop-filter: blur(16px) saturate(180%);
+}
+.lb-zoom-tools button {
+  background: none; border: 0; color: #fff; cursor: pointer;
+  height: 30px; min-width: 32px; padding: 0 var(--sp-2);
+  font-size: var(--fs-sm); font-family: var(--font-mono);
+}
+.lb-zoom-tools button:hover:not(:disabled) { background: var(--on-dark-5); }
+.lb-zoom-tools button:disabled { opacity: .4; cursor: default; }
+.lb-zoom-tools .lb-zoom-fit { min-width: 52px; }
 .lb-prev { left: 12px; }
 .lb-next { right: 12px; }
 

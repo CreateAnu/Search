@@ -1,16 +1,21 @@
 <div class="lb-overlay" id="lb-overlay" onclick="lbBgClick(event)">
   <div class="lb-box" id="lb-box">
-    <div class="lb-img-wrap">
+    <div class="lb-img-wrap" id="lb-stage">
       <span class="lb-counter" id="lb-counter"></span>
       <button class="lb-close" onclick="lbClose()" title="Close (Esc)">✕</button>
-      <button class="lb-arrow lb-prev" id="lb-prev" onclick="lbStep(-1)" title="Previous (←)">
+      <button class="lb-arrow lb-prev" id="lb-prev" onclick="lbStep(-1)" title="Previous (←)" aria-label="Previous photo">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <img class="lb-img" id="lb-img" src="" alt="" />
       <div class="lb-spinner" id="lb-spinner"><div class="lb-spin-ring"></div></div>
-      <button class="lb-arrow lb-next" id="lb-next" onclick="lbStep(1)" title="Next (→)">
+      <button class="lb-arrow lb-next" id="lb-next" onclick="lbStep(1)" title="Next (→)" aria-label="Next photo">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
       </button>
+      <span class="lb-zoom-tools" id="lb-zoom-tools" role="group" aria-label="Zoom">
+        <button type="button" id="lb-zoom-out" onclick="lbZoomOut()" title="Zoom out (-)" aria-label="Zoom out">−</button>
+        <button type="button" id="lb-zoom-fit" class="lb-zoom-fit" onclick="lbZoomFit()" title="Fit to window (0)" aria-label="Fit to window">Fit</button>
+        <button type="button" id="lb-zoom-in" onclick="lbZoomIn()" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      </span>
     </div>
     <div class="lb-meta" id="lb-meta">
       <span class="lb-meta-name" id="lb-meta-name">—</span>
