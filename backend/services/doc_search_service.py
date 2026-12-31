@@ -102,4 +102,5 @@ class DocSearchService:
             distance=round(distance, 4),
             match=distance <= threshold,
             source_type=metadata.get("source_type", ""),
+            description=metadata.get("description", ""),
         )

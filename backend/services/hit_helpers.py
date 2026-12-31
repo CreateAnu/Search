@@ -71,6 +71,7 @@ def image_hits_from_query_result(results: dict, threshold: float, dataset_id: st
             similarity=similarity_pct(distance),
             distance=round(distance, 4),
             match=distance <= threshold,
+            description=metadata.get("description", ""),
         )
         for file_id, distance, metadata in zip(
             results["ids"][0], results["distances"][0], results["metadatas"][0]
@@ -96,6 +97,7 @@ def image_hits_from_ids(get_result: dict, dataset_id: str) -> list[ImageHit]:
             similarity=100.0,
             distance=0.0,
             match=True,
+            description=metadata.get("description", ""),
         )
         for file_id, metadata in zip(get_result["ids"], get_result["metadatas"])
     ]

@@ -24,6 +24,10 @@ class ImageHit:
     similarity: float
     distance: float
     match: bool
+    # Short free-text description (typed by the person or written by the
+    # auto-description feature) — "" when there isn't one. Last and
+    # defaulted so every existing ImageHit(...) call keeps working.
+    description: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -54,6 +58,8 @@ class DocHit:
     # re-derives this from doc_catalog itself rather than trusting
     # whatever the client sends back.
     source_type: str = ""
+    # See ImageHit.description.
+    description: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)

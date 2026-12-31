@@ -331,6 +331,55 @@
             <div class="pf-result" id="pf-add-result"></div>
           </div>
         </div>
+
+        <!-- ── auto description — a short text per photo that search can
+             use. Off until switched on; then pick albums and press Start.
+             Driven by features/description/description.js. Hidden for
+             guests (see refreshAutoDescriptionPanel). ── -->
+        <div id="pf-desc-wrap">
+        <hr class="divider"/>
+        <div class="pf-accordion" id="pf-desc-accordion">
+          <button class="pf-accordion-head" type="button" data-accordion="pf-desc-accordion">
+            <span>auto description</span>
+            <svg class="pf-chevron" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="pf-accordion-body">
+            <label class="pf-switch" for="pf-desc-toggle">
+              <input type="checkbox" id="pf-desc-toggle" disabled/>
+              <span class="pf-switch-track" aria-hidden="true"></span>
+              <span class="pf-switch-label">Auto description</span>
+            </label>
+            <div class="pf-hint visible" id="pf-desc-intro">Writes a short description for each photo so you can search by what is in it.</div>
+            <div class="pf-hint visible" id="pf-desc-note" hidden></div>
+            <div id="pf-desc-body" hidden>
+              <label class="pf-desc-ctx-label" for="pf-desc-context">Your instructions <span>(optional)</span></label>
+              <textarea class="pf-input pf-desc-ctx" id="pf-desc-context" rows="3" maxlength="1000"
+                placeholder="e.g. These are family photos from Pune. Always find a creative way to say it's a lovely shot."></textarea>
+              <div class="pf-desc-ctx-row">
+                <span class="pf-desc-ctx-hint" id="pf-desc-context-hint">Applies to every photo described from now on.</span>
+                <button class="pf-link-btn" id="pf-desc-context-save" type="button" disabled>Save</button>
+              </div>
+              <div class="pf-desc-albums-head">
+                <span>Albums</span>
+                <button class="pf-link-btn" id="pf-desc-all-btn" type="button">Select all</button>
+              </div>
+              <div class="pf-desc-albums" id="pf-desc-albums"></div>
+              <div class="pf-desc-buttons">
+                <button class="pf-btn pf-btn-outline pf-btn-block" id="pf-desc-start-btn" type="button" disabled>Start</button>
+                <button class="pf-btn pf-btn-outline pf-btn-block" id="pf-desc-pause-btn" type="button" hidden>Pause</button>
+              </div>
+              <div class="pf-status pf-status-bar" id="pf-desc-status">
+                <div class="pf-progress">
+                  <div class="pf-progress-track"><div class="pf-progress-fill" id="pf-desc-progress-fill"></div></div>
+                  <div class="pf-progress-meta"><span id="pf-desc-progress-text"></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="pf-error" id="pf-desc-error" role="alert"></div>
+            <div class="pf-result" id="pf-desc-result"></div>
+          </div>
+        </div>
+        </div>
         </div>
 
         <!-- ── Account & System tab ── -->

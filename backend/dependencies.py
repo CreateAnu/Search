@@ -24,6 +24,7 @@ from services.dataset_registry import DatasetRegistry
 from services.dataset_session import DatasetSessionManager
 from services.drive_credentials_store import DriveCredentialsStore
 from services.drive_storage import DRIVE_FILE_SCOPES, DriveStorage
+from services.description_service import DescribeJobStore, DescriptionService
 from services.import_jobs import ImportJobStore
 from services.labels_store import LabelsStore
 from services.media_service import MediaService
@@ -74,6 +75,18 @@ def get_tenancy_store(request: Request) -> Optional[TenancyStore]:
     rather than silently proceeding, same posture as
     get_drive_credentials_store above."""
     return getattr(request.app.state, "tenancy_store", None)
+
+
+def get_description_service(request: Request) -> Optional[DescriptionService]:
+    """None when sign-in isn't configured (the per-tenant on/off switch
+    lives in a table that references tenants) — the /descriptions routes
+    all go through get_tenant_context first, which 503s in that case, so
+    this None check is defense in depth, same as get_labels_store."""
+    return getattr(request.app.state, "description_service", None)
+
+
+def get_describe_jobs(request: Request) -> DescribeJobStore:
+    return request.app.state.describe_jobs
 
 
 def get_labels_store(request: Request) -> Optional[LabelsStore]:

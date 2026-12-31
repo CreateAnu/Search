@@ -8,9 +8,7 @@
       </button>
       <iframe class="dv-frame" id="dv-frame" title="Document preview" src="about:blank"></iframe>
       <div class="dv-text" id="dv-text"></div>
-      <div class="dv-img-stage" id="dv-img-stage" style="display:none">
-        <img class="dv-img" id="dv-img" alt="" style="display:none">
-      </div>
+      <img class="dv-img" id="dv-img" alt="" style="display:none">
       <div class="dv-pdf-wrap" id="dv-pdf-wrap">
         <canvas class="dv-pdf-canvas" id="dv-pdf-canvas"></canvas>
       </div>
@@ -20,7 +18,7 @@
         <button class="dv-pdf-btn" id="dv-pdf-next-page" onclick="dvPdfNextPage()" title="Next page">›</button>
         <span class="dv-pdf-sep"></span>
         <button class="dv-pdf-btn" id="dv-pdf-zoom-out" onclick="dvPdfZoomOut()" title="Zoom out">−</button>
-        <span class="dv-pdf-zoom-label" id="dv-pdf-zoom-label">Fit</span>
+        <span class="dv-pdf-zoom-label" id="dv-pdf-zoom-label">120%</span>
         <button class="dv-pdf-btn" id="dv-pdf-zoom-in" onclick="dvPdfZoomIn()" title="Zoom in">+</button>
       </div>
       <div class="lb-spinner" id="dv-spinner"><div class="lb-spin-ring"></div></div>
@@ -37,5 +35,6 @@
       <a class="lb-drive-btn" id="dv-download-btn" href="#" download style="display:none">Download ↓</a>
       <button class="lb-move-doc-btn" id="dv-move-photo-btn" type="button" onclick="dvMoveToPhoto()" style="display:none">Move to Photos</button>
     </div>
+    <div class="lb-desc" id="dv-desc" hidden></div>
   </div>
 </div>

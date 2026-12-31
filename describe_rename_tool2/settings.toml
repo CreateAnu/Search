@@ -1,14 +1,14 @@
 # settings.toml - written by the browser page (describe_rename.py --ui).
 # You can still edit it by hand; see settings.example.toml for every option.
 
-describer = "auto"
-model = "Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M"
-api_url = "http://127.0.0.1:9931/v1"
+#describer = "auto"
+#model = "Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M"
+#api_url = "http://127.0.0.1:9931/v1"
 
-#describer = "openai"  
-#model = "gpt-4o-mini"                  
-#api_url = "https://api.openai.com/v1"   
-#api_key =  
+describer = "openai"  
+model = "@cf/meta/llama-4-scout-17b-16e-instruct"                  
+api_url = "https://api.cloudflare.com/client/v4/accounts/8ae3dc9d6470e6113a7fedda14cc6314/ai/v1" 
+api_key = ""  
 timeout = 300 
 thinking = false  
 batch_size = 8
@@ -33,56 +33,7 @@ target = "both"
 recursive = true
 
 [[folders]]
-id = "1l_spGxkpcvEFsJYd-d1DjZGKC-HU0ld0"
-name = "Leena(Childhood)"
-event = "Small"
-note = "Schooltime"
-
-[[folders]]
-id = "1WDhrLwrS7E0pkts9zk5cNmFLrA_nfrdB"
-name = "Mix"
-
-[[folders]]
-id = "1mPQtPKJSUaEKONprKQzx5-AMdr9QsMUq"
-name = "College-USA"
-event = "collegetime"
-
-[[folders]]
-id = "1gDITFAG0wEKlzrSjRI025MzRcJz6xmIc"
-name = "birthdays"
-event = "Birthdays"
-
-[[folders]]
-id = "1Yrj_solOQnaZBGgd03BWgReSH3a4qNbL"
-name = "Forum"
-event = "forum"
-
-[[folders]]
-id = "1Er0ZTFEiwO8zKwYhkHEtqjQ6nsalFZ5U"
-name = "Parents"
-
-[[folders]]
-id = "1nMuZ54RiuEgrCBgYf5Tdc4ktEgcPcbv_"
-name = "School-college(India)"
-event = "Teen-Sch-clg(India)"
-
-[[folders]]
-id = "1nc116oErSqpxopoAl4KfDikiAO3GMrx8"
-name = "Trip - bhutan"
-event = "bhutan trip"
-
-[[folders]]
-id = "1e9IEAIDrrKQ-sfxKsupjCvIcXLDzKy0c"
-name = "TripwithAVG"
-event = "Avg Family trip"
-
-[[folders]]
-id = "1o4EbGnpMvp3XzSFawgnZFvhMUDJm5u3m"
-name = "Foreign"
-event = "Foreign trip"
-
-[[folders]]
-id = "1E7lY80vYbBrnBZSdJPbUejZtOzXiLEk1"
-name = "SPI meeting with Board members at Taj Falaknuma"
-event = "SPI Board Taj Falaknuma"
-note = "Taj Falaknuma 2016"
+id = "1eCzbGkTkduLmhMB3bgqj2tbk3XP8fLYW"
+name = "joey"
+event = "having fun"
+note = "friends"

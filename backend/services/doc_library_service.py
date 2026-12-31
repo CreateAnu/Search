@@ -115,6 +115,7 @@ class DocLibraryService:
             distance=0.0,
             match=True,
             source_type=record.get("source_type", ""),
+            description=record.get("description", ""),
         )
 
     def _collapse_to_hits(self, result: dict) -> List[DocHit]:
@@ -148,6 +149,7 @@ class DocLibraryService:
                 distance=0.0,
                 match=True,
                 source_type=metadata.get("source_type", ""),
+                description=metadata.get("description", ""),
             )
             for chunk_id, metadata in by_file.values()
         ]

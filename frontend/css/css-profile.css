@@ -408,3 +408,37 @@
   .pf-tabs { padding: 0 var(--sp-4); }
   .pf-panel-body { padding: var(--sp-4); }
 }
+/* ── auto description section ─────────────────────────────────────────── */
+.pf-switch { display: flex; align-items: center; gap: var(--sp-3); cursor: pointer; margin-bottom: var(--sp-2); }
+.pf-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.pf-switch-track {
+  position: relative; width: 34px; height: 20px; border-radius: 999px; flex-shrink: 0;
+  background: var(--border-md); transition: background var(--dur-base);
+}
+.pf-switch-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: transform var(--dur-base);
+}
+.pf-switch input:checked + .pf-switch-track { background: var(--accent); }
+.pf-switch input:checked + .pf-switch-track::after { transform: translateX(14px); }
+.pf-switch input:focus-visible + .pf-switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pf-switch input:disabled ~ * { opacity: .55; cursor: default; }
+.pf-switch-label { font-size: var(--fs-sm); font-weight: 600; color: var(--body); }
+#pf-desc-wrap[hidden], #pf-desc-body[hidden], #pf-desc-note[hidden] { display: none; }
+.pf-desc-albums-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-xs); color: var(--muted); margin: var(--sp-3) 0 4px; }
+.pf-desc-albums-head .pf-link-btn { margin: 0; }
+.pf-desc-albums {
+  max-height: 180px; overflow-y: auto; margin-bottom: var(--sp-3);
+  border: 1px solid var(--border); border-radius: var(--r); background: var(--bg);
+}
+.pf-desc-album { display: flex; align-items: center; gap: var(--sp-2); padding: 7px var(--sp-3); font-size: var(--fs-sm); cursor: pointer; }
+.pf-desc-album + .pf-desc-album { border-top: 1px solid var(--border); }
+.pf-desc-album-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-desc-album-count { font-size: var(--fs-xs); color: var(--muted); }
+.pf-desc-buttons .pf-btn[hidden] { display: none; }
+.pf-desc-ctx-label { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--body); margin: var(--sp-3) 0 4px; }
+.pf-desc-ctx-label span { font-weight: 400; color: var(--muted); }
+.pf-desc-ctx { margin-bottom: 4px; resize: vertical; min-height: 60px; max-height: 160px; line-height: 1.4; }
+.pf-desc-ctx-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.pf-desc-ctx-hint { font-size: var(--fs-xs); color: var(--muted); }
+.pf-desc-ctx-row .pf-link-btn { margin: 0; flex-shrink: 0; }

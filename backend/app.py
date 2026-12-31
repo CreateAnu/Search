@@ -37,6 +37,7 @@ from routes import (
     dataset_routes,
     document_routes,
     drive_auth_routes,
+    description_routes,
     drive_import_routes,
     guest_routes,
     index_routes,
@@ -53,6 +54,9 @@ from services.drive_credentials_store import DriveCredentialsStore
 from services.drive_storage import DriveStorage
 from services.embedding_providers import create_embedding_provider
 from services.ocr_provider import create_ocr_provider
+from services.cloudflare_vision import create_vision_client
+from services.description_service import DescribeJobStore, DescriptionService
+from services.description_store import DescriptionStore
 from services.import_jobs import ImportJobStore
 from services.media_service import MediaService
 from services.labels_store import LabelsStore
@@ -216,6 +220,22 @@ async def lifespan(app: FastAPI):
         labels_store = LabelsStore(pg_client.pool)
         await labels_store.ensure_tables()
 
+    # Auto description (services/description_service.py) — a per-tenant
+    # on/off switch and a shared daily counter, so it too needs the tenants
+    # table and is gated on the same flag. The Cloudflare client is None
+    # until CF_ACCOUNT_ID/CF_API_TOKEN are both set; the routes report
+    # "not configured" in that case rather than the app failing to start.
+    description_service: Optional[DescriptionService] = None
+    if config.signin_configured:
+        description_store = DescriptionStore(pg_client.pool)
+        await description_store.ensure_tables()
+        description_service = DescriptionService(
+            config, embedding_provider, create_vision_client(config), description_store,
+        )
+        logger.info(
+            "auto description %s", "configured" if config.describe_configured else "not configured (CF_* unset)",
+        )
+
     media_service = MediaService(
         config.thumb_max_px, config.full_image_max_px,
         drive_storage=drive_storage,
@@ -274,6 +294,8 @@ async def lifespan(app: FastAPI):
     app.state.tenancy_store = tenancy_store
     app.state.labels_store = labels_store
     app.state.import_jobs = ImportJobStore()
+    app.state.description_service = description_service
+    app.state.describe_jobs = DescribeJobStore()
     app.state.device = embedding_provider.device
     app.state.model_name = f"Nomic ({config.nomic_text_model_name}, {config.embedding_backend})"
 
@@ -329,6 +351,7 @@ def create_app(*, config: Settings, startup_options: StartupOptions) -> FastAPI:
     # app.include_router(admin_routes.router)
     app.include_router(drive_auth_routes.router)
     app.include_router(drive_import_routes.router)
+    app.include_router(description_routes.router)
     app.include_router(tenant_storage_routes.router)
     app.include_router(signin_routes.router)
     app.include_router(guest_routes.router)

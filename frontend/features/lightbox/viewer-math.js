@@ -58,12 +58,7 @@ export function zoomAt(state, factor, px, py, stage, image = null) {
   const cy = py - stage.h / 2;
   const next = { ...state, zoom, x: cx - real * (cx - state.x), y: cy - real * (cy - state.y) };
   if (zoom === MIN_ZOOM) { next.x = 0; next.y = 0; }
-  if (!image) return next;
-  if (factor <= 1) return clampPan(next, stage, image); // zooming out settles back to centre
-  // Zooming in must keep the pointed spot under the pointer, even while the
-  // picture is still narrower (or shorter) than the window.
-  const box = scaledSize(next, image);
-  return { ...next, x: clamp(next.x, -box.w / 2, box.w / 2) || 0, y: clamp(next.y, -box.h / 2, box.h / 2) || 0 };
+  return image ? clampPan(next, stage, image) : next;
 }
 
 /** Same as zoomAt but to an absolute zoom level. */
@@ -73,11 +68,7 @@ export function zoomTo(state, level, px, py, stage, image = null) {
 
 /** Move the image by (dx, dy) screen pixels, clamped. */
 export function panBy(state, dx, dy, stage, image) {
-  const box = scaledSize(state, image);
-  // A drag keeps edges tidy, but never snaps an off-centre picture back.
-  const maxX = Math.max((box.w - stage.w) / 2, Math.abs(state.x));
-  const maxY = Math.max((box.h - stage.h) / 2, Math.abs(state.y));
-  return { ...state, x: clamp(state.x + dx, -maxX, maxX) || 0, y: clamp(state.y + dy, -maxY, maxY) || 0 };
+  return clampPan({ ...state, x: state.x + dx, y: state.y + dy }, stage, image);
 }
 
 /** Double-click / double-tap: zoomed in -> back to fit; at fit -> 2.5x there. */
@@ -87,15 +78,13 @@ export function toggleZoomAt(state, px, py, stage, image) {
     : zoomTo(state, DOUBLE_CLICK_ZOOM, px, py, stage, image);
 }
 
-/** Wheel -> zoom factor. A mouse wheel notch is one 1.25x step and smaller
- * touchpad scrolls zoom proportionally less; a trackpad
+/** Wheel -> zoom factor. A mouse wheel notch is one 1.25x step; a trackpad
  * pinch (which browsers report as a wheel event with ctrlKey) sends many
  * tiny deltas, so it is scaled continuously instead of stepped. */
-export function wheelFactor(deltaY, ctrlKey = false, deltaMode = 0) {
+export function wheelFactor(deltaY, ctrlKey = false) {
   if (!deltaY) return 1;
   if (ctrlKey) return Math.exp(-clamp(deltaY, -50, 50) * 0.01);
-  const px = deltaMode === 1 ? deltaY * 33 : deltaY; // some browsers report lines
-  return WHEEL_STEP ** (-clamp(px, -100, 100) / 100);
+  return deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP;
 }
 
 /** Which edge zone, if any, a pointer at `x` (relative to the viewer's left

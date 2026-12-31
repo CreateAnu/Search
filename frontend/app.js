@@ -25,7 +25,7 @@ import { refreshNavLabelCount } from './features/labels/labels.js';
 import { applyTag, deleteTag, bulkMove, bulkDelete } from './features/selection/selection.js';
 import { dismissTagPanel } from './components/tag-panel.js';
 import { lbBgClick, lbClose, lbStep, lbMoveToDocument, lbHandleKey, lbZoomIn, lbZoomOut, lbZoomFit } from './features/lightbox/lightbox.js';
-import { dvBgClick, dvClose, dvStep, dvPdfPrevPage, dvPdfNextPage, dvPdfZoomIn, dvPdfZoomOut, dvMoveToPhoto, dvHandleKey } from './features/doc-viewer/doc-viewer.js';
+import { dvBgClick, dvClose, dvStep, dvPdfPrevPage, dvPdfNextPage, dvPdfZoomIn, dvPdfZoomOut, dvMoveToPhoto } from './features/doc-viewer/doc-viewer.js';
 import { closeInspectSheet, openInspectFullView } from './features/inspect-sheet/inspect-sheet.js';
 import {
   openDatasetModal, closeDatasetModal, dsBgClick,
@@ -121,7 +121,6 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape')     { dvClose(); return; }
     if (e.key === 'ArrowRight') { dvStep(1); return; }
     if (e.key === 'ArrowLeft')  { dvStep(-1); return; }
-    if (dvHandleKey(e)) return;
   }
   if (el('inspect-sheet')?.classList.contains('open')) {
     if (e.key === 'Escape') { closeInspectSheet(); return; }

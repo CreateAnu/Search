@@ -370,6 +370,19 @@ class PGVectorStore(VectorStore):
                         (Json(meta), _id),
                     )
 
+    async def update_embeddings(self, ids, embeddings, metadatas) -> None:
+        """New vector + new metadata for rows that already exist; the
+        file bytes (raw_bytes/content_type) are deliberately left alone —
+        see VectorStore.update_embeddings for why this isn't `upsert`."""
+        async with self._pool.connection() as conn, conn.pipeline():
+            async with conn.cursor() as cur:
+                for _id, emb, meta in zip(ids, embeddings, metadatas):
+                    await cur.execute(
+                        f"UPDATE {self._table} SET embedding = %s::vector, metadata = %s, contents = %s "
+                        f"WHERE id = %s",
+                        (_vec_literal(emb), Json(meta), _extract_contents(meta), _id),
+                    )
+
     async def delete(self, ids) -> None:
         async with self._pool.connection() as conn:
             await conn.execute(f"DELETE FROM {self._table} WHERE id = ANY(%s)", (list(ids),))

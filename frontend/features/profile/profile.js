@@ -52,6 +52,7 @@ import { getMode } from '../../providers/mode-provider.js';
 import { tagStore } from '../../providers/selection-provider.js';
 import { loadAlbumCovers } from '../../features/albums/albums.js';
 import { loadDocFolders } from '../../features/documents/documents.js';
+import { initAutoDescription } from '../../features/description/description.js';
 
 // Holds whatever the two-step Insert Files From Drive picker (see
 // partial-header.html) has picked but not yet committed. Cleared back to
@@ -721,6 +722,7 @@ export async function initProfile() {
   el('pf-drivefiles-start-btn')?.addEventListener('click', onStartDriveFilesClick);
   el('pf-index-folder-btn')?.addEventListener('click', onImportRootClick);
   el('pf-signout-btn')?.addEventListener('click', onSignOutClick);
+  initAutoDescription();
 
   // The three "dropdown" sections (Watch Drive Folder / Insert Files From
   // Drive / upload) — each [data-accordion] head toggles its own

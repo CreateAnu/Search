@@ -108,12 +108,11 @@
 .lb-arrow:hover { background: var(--on-dark-5); border-color: var(--on-dark-6); }
 /* first photo has no Previous, last has no Next */
 .lb-arrow.off { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+/* no hover on touch screens: keep the arrows on screen */
+@media (hover: none) {
+  .lb-arrow:not(.off) { opacity: 1; pointer-events: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .lb-arrow { transition: none; } }
-
-/* photo viewer fills the screen, so a zoomed photo can use all of it */
-#lb-box { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; }
-#lb-stage { flex: 1; min-height: 0; border-radius: 0; }
-#lb-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; border-radius: 0; }
 
 /* zoom buttons, bottom-right of the photo */
 .lb-zoom-tools {
@@ -233,15 +232,13 @@
   justify-content: flex-start;
   border-radius: 0;
 }
-.dv-frame, .dv-text, .dv-img-stage, .dv-pdf-wrap {
+.dv-frame, .dv-text, .dv-img, .dv-pdf-wrap {
   flex: 1;
   min-height: 0;
 }
 .dv-frame {
   display: none;
-  /* side gutters: an iframe swallows mouse moves, so the arrows need them */
-  width: calc(100% - 160px); height: 100%;
-  align-self: center;
+  width: 100%; height: 100%;
   border: 0;
   background: #fff;
   border-radius: 0;
@@ -265,19 +262,13 @@
    just fitted into dv-body-wrap's fixed box the way .dv-frame/
    .dv-pdf-wrap are, rather than sized to its own intrinsic dimensions
    the way .lb-img is. */
-.dv-img-stage {
-  width: 100%;
-  overflow: hidden;
-  align-items: center; justify-content: center;
-  background: #525659; /* same neutral page-viewer gray as .dv-pdf-wrap */
-}
-/* sized to the picture itself, so pan limits follow its real edges */
 .dv-img {
   display: none;
-  max-width: 100%; max-height: 100%;
-  min-width: 0; min-height: 0;
-  transition: opacity var(--dur-slow), transform .25s ease;
-  user-select: none; -webkit-user-drag: none;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  background: #525659; /* same neutral page-viewer gray as .dv-pdf-wrap */
+  border-radius: 0;
+  transition: opacity var(--dur-slow);
 }
 .dv-img.loading { opacity: .15; }
 
@@ -289,24 +280,17 @@
 .dv-pdf-wrap {
   display: none;
   width: 100%; height: 100%;
-  overflow: hidden;
+  overflow: auto;
   background: #525659; /* neutral page-viewer gray, not stark white, so the page edges read clearly */
   border-radius: 0;
-  align-items: center; justify-content: center;
+  align-items: flex-start; justify-content: center;
+  padding: var(--sp-5) 0 60px;
 }
 .dv-pdf-canvas {
   display: block;
-  flex-shrink: 0;
   box-shadow: 0 2px 10px rgba(0,0,0,.35);
   background: #fff;
-  transition: transform .25s ease;
-  user-select: none;
 }
-/* document zoom: the stage owns wheel, drag and pinch */
-.dv-pdf-wrap, .dv-img-stage { touch-action: none; }
-.dv-pdf-wrap.zoomed, .dv-img-stage.zoomed { cursor: grab; }
-.dv-pdf-wrap.dragging, .dv-img-stage.dragging { cursor: grabbing; }
-@media (prefers-reduced-motion: reduce) { .dv-img, .dv-pdf-canvas { transition: none; } }
 /* UI_UX_MOTION_REDESIGN_PLAN.md §4c: moved from a floating translucent
  * pill anchored to the *bottom* of the page (which lost all contrast
  * against a light PDF page directly behind it) to a solid, full-width
@@ -479,3 +463,59 @@
   .ds-input { width: auto; }
 }
 
+
+/* ── description line under the lightbox / document viewer meta bar ──────
+ * Built by features/description/description.js's renderDescriptionBox.
+ * Shared by the inspection sheet (.inspect-desc) with light-theme colours
+ * further down. */
+.lb-desc {
+  background: rgba(20,28,50,.96);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  padding: 0 18px var(--sp-3);
+  color: rgba(255,255,255,.88);
+  font-size: var(--fs-sm);
+}
+.lb-desc[hidden] { display: none; }
+.lb-meta:has(+ .lb-desc:not([hidden])) { border-radius: 0; border-bottom: none; }
+.lb-desc .desc-view { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.desc-text { flex: 1; line-height: 1.45; overflow-wrap: anywhere; }
+.desc-text.empty { opacity: .6; font-style: italic; }
+.desc-edit {
+  flex-shrink: 0; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid transparent; border-radius: 6px; color: inherit; opacity: .7; cursor: pointer;
+}
+.desc-edit:hover, .desc-edit:focus-visible { opacity: 1; border-color: currentColor; }
+.desc-form { display: flex; flex-direction: column; gap: 6px; }
+.desc-input {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 56px; max-height: 160px;
+  font-family: var(--font); font-size: var(--fs-sm); line-height: 1.4;
+  background: rgba(255,255,255,.08); color: inherit;
+  border: 1px solid rgba(255,255,255,.25); border-radius: var(--r); padding: 8px 10px;
+}
+.desc-input:focus { outline: none; border-color: var(--accent); }
+.desc-count { font-size: var(--fs-xs); opacity: .7; }
+.desc-count.over { color: #ff8a80; opacity: 1; }
+.desc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.desc-btn {
+  font-family: var(--font); font-size: var(--fs-xs); font-weight: 600; cursor: pointer;
+  background: transparent; color: inherit; border: 1px solid rgba(255,255,255,.3);
+  border-radius: var(--r); padding: 6px 12px;
+}
+.desc-btn:hover:not(:disabled) { border-color: var(--accent); }
+.desc-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.desc-btn:disabled, .desc-input:disabled { opacity: .55; cursor: default; }
+.desc-error {
+  margin-top: 6px; font-size: var(--fs-xs); color: #ffb4ab;
+  background: rgba(255,80,60,.14); border: 1px solid rgba(255,120,100,.4);
+  border-radius: var(--r); padding: 6px 10px;
+}
+.desc-error[hidden] { display: none; }
+
+/* inspection sheet is a light surface */
+.inspect-desc { margin-bottom: var(--sp-4); color: var(--body); font-size: var(--fs-sm); }
+.inspect-desc[hidden] { display: none; }
+.inspect-desc .desc-input { background: var(--surface); border-color: var(--border-md); color: var(--text); }
+.inspect-desc .desc-btn { border-color: var(--border-md); }
+.inspect-desc .desc-btn.primary { border-color: var(--accent); }
+.inspect-desc .desc-count.over { color: var(--danger); }
+.inspect-desc .desc-error { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }

@@ -173,6 +173,32 @@ class Settings(BaseSettings):
     thumb_max_px: int = Field(default=320, validation_alias="SEARCH_THUMB_PX")
     full_image_max_px: int = Field(default=1600, validation_alias="SEARCH_FULL_IMAGE_PX")
 
+    # ── auto description (services/description_service.py) ─────────────────
+    # Cloudflare Workers AI vision model that writes each photo's short
+    # description. Both of these are secrets-adjacent (the token can spend
+    # the account's allowance) — set them on the host only, never in the
+    # frontend, never logged. Empty = the feature reports "not configured"
+    # and nothing is ever sent to Cloudflare.
+    cf_account_id: str = Field(default="", validation_alias="CF_ACCOUNT_ID")
+    cf_api_token: str = Field(default="", validation_alias="CF_API_TOKEN")
+    describe_model: str = Field(
+        default="@cf/meta/llama-4-scout-17b-16e-instruct", validation_alias="DESCRIBE_MODEL",
+    )
+    # Our own ceiling on photos described per UTC day across the whole
+    # deployment, set a little under what Cloudflare's free allowance
+    # buys, so the app reports the limit itself before Cloudflare does.
+    describe_daily_limit: int = Field(default=1500, validation_alias="DESCRIBE_DAILY_LIMIT")
+    describe_max_words: int = Field(default=40, validation_alias="DESCRIBE_MAX_WORDS")
+    # How strongly a description pulls a photo's search vector toward the
+    # description text (1.0 = as much as the picture itself). Documents
+    # use the lower one: their chunk vectors already come from real text.
+    describe_image_blend: float = Field(default=0.6, validation_alias="DESCRIBE_IMAGE_BLEND")
+    describe_doc_blend: float = Field(default=0.3, validation_alias="DESCRIBE_DOC_BLEND")
+    describe_timeout_s: float = Field(default=60.0, validation_alias="DESCRIBE_TIMEOUT_S")
+    # Optional path to the app-wide description guide; default is
+    # description_context.md next to app.py.
+    describe_context_file: str = Field(default="", validation_alias="DESCRIBE_CONTEXT_FILE")
+
     server_port: int = Field(default=5050, validation_alias="SEARCH_PORT")
     ingest_batch_size: int = Field(default=500, validation_alias="SEARCH_INGEST_BATCH_SIZE")
 
@@ -523,6 +549,13 @@ class Settings(BaseSettings):
             and self.google_oauth_signin_redirect_uri
             and self.tenant_session_token_secret != "dev-only-secret-change-me"
         )
+
+    @property
+    def describe_configured(self) -> bool:
+        """True only when both Cloudflare values are set — until then
+        every /descriptions route that would call Cloudflare 503s with a
+        plain "not configured" message instead of failing mid-batch."""
+        return bool(self.cf_account_id.strip() and self.cf_api_token.strip())
 
     @property
     def multi_tenant_drive_configured(self) -> bool:

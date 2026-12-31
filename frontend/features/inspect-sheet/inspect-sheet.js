@@ -29,6 +29,7 @@ import { el, getCard, escapeHtml } from '../../lib/ui-helpers.js';
 import { datasetManager } from '../../providers/dataset-provider.js';
 import { lbOpen } from '../lightbox/lightbox.js';
 import { dvOpen } from '../doc-viewer/doc-viewer.js';
+import { renderDescriptionBox } from '../description/description.js';
 
 let inspectUid = null;
 let inspectIsDoc = false;
@@ -109,6 +110,8 @@ export function openInspectSheet(cardEl, uid) {
   const showDataset = datasetManager.activeIds.length > 1 && hit.dataset_id;
   datasetEl.textContent = showDataset ? escapeHtml(hit.dataset_id) : '';
   datasetEl.style.display = showDataset ? '' : 'none';
+
+  renderDescriptionBox(el('inspect-desc'), hit, inspectIsDoc ? 'doc' : 'image');
 
   el('inspect-sheet').classList.add('open');
   // Depth compression on the grid behind the sheet (UI_UX_MOTION_

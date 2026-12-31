@@ -55,6 +55,15 @@ class VectorStore(ABC):
     @abstractmethod
     async def delete(self, ids: list) -> None: ...
 
+    async def update_embeddings(self, ids: list, embeddings: list, metadatas: list) -> None:
+        """Replace both the vector and the metadata of rows that already
+        exist, leaving everything else about the row (the stored file
+        bytes, content type) untouched — which `upsert` does NOT do (it
+        rewrites the whole row). Not abstract: only the Postgres adapter
+        the API actually runs on implements it; the old Chroma/sync
+        adapters never need it."""
+        raise NotImplementedError(f"{type(self).__name__} cannot update embeddings in place")
+
     @abstractmethod
     async def get_all_with_embeddings(self) -> dict:
         """Fetch every record's ids, embeddings, and metadatas at once.

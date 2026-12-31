@@ -25,11 +25,14 @@ export class ValidationError extends Error {
 }
 
 export class ApiError extends Error {
-  constructor(message, { status = null, endpoint = null } = {}) {
+  constructor(message, { status = null, endpoint = null, code = null } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.endpoint = endpoint;
+    // Machine-readable reason some routes send alongside "error" (e.g.
+    // "daily_limit" from /descriptions/*); null when the server sent none.
+    this.code = code;
   }
 }
 
@@ -189,9 +192,9 @@ export class ApiClient {
           const guestExpiredMessage = res.status === 401 && _isGuestBearerToken(mergedHeaders)
             ? 'Your demo session has ended — refresh the page to start a new one.'
             : null;
-          throw new ApiError(guestExpiredMessage || message || `Request failed (${res.status})`, { status: res.status, endpoint: path });
+          throw new ApiError(guestExpiredMessage || message || `Request failed (${res.status})`, { status: res.status, endpoint: path, code: data?.error_code || null });
         }
-        if (data?.error)  throw new ApiError(data.error, { status: res.status, endpoint: path });
+        if (data?.error)  throw new ApiError(data.error, { status: res.status, endpoint: path, code: data?.error_code || null });
         return data;
 
       } catch (err) {
@@ -509,6 +512,43 @@ export class ApiClient {
     return this.#request(`/tenant-storage/labels/${encodeURIComponent(name)}`, {
       method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
     });
+  }
+
+  // ── descriptions (features/description/description.js) ───────────────────
+  // Short per-photo / per-document text that feeds search. Signed-in
+  // tenants only (guests get 401/403). Error bodies carry error_code
+  // ("daily_limit", "disabled", "not_configured", ...) — see ApiError.code.
+  #authed(token, extra = {}) {
+    return { ...extra, headers: { Authorization: `Bearer ${token}` } };
+  }
+  descriptionSettings(token) {
+    return this.#request('/descriptions/settings', this.#authed(token));
+  }
+  descriptionSetEnabled(enabled, token) {
+    return this.#request('/descriptions/settings', this.#authed(token, { method: 'PUT', json: { enabled: !!enabled } }));
+  }
+  descriptionSaveContext(text, token) {
+    return this.#request('/descriptions/context', this.#authed(token, { method: 'PUT', json: { text } }));
+  }
+  descriptionAlbums(token) {
+    return this.#request('/descriptions/albums', this.#authed(token));
+  }
+  descriptionStart(folders, token) {
+    return this.#request('/descriptions/start', this.#authed(token, { method: 'POST', json: { folders } }));
+  }
+  descriptionPause(token) {
+    return this.#request('/descriptions/pause', this.#authed(token, { method: 'POST', json: {} }));
+  }
+  descriptionProgress(token) {
+    return this.#request('/descriptions/progress', this.#authed(token));
+  }
+  // kind: 'image' (id = photo id) | 'doc' (id = document file_id). Empty
+  // text clears the description.
+  descriptionSave(kind, id, text, token) {
+    return this.#request('/descriptions/item', this.#authed(token, { method: 'PUT', json: { kind, id, text } }));
+  }
+  descriptionDescribe(id, token) {
+    return this.#request('/descriptions/item/describe', this.#authed(token, { method: 'POST', json: { id } }));
   }
 
   // ── multi-tenant Google Drive (providers/drive-provider.js) ──────────────
