@@ -39,7 +39,7 @@ _CORS_HEADERS = {
     # it's just an allow-listed header here, not credentials/cookies, so this
     # doesn't need Access-Control-Allow-Credentials alongside it.
     "Access-Control-Allow-Headers": "Content-Type, Range, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS,PUT",
     "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges",
 }
 
