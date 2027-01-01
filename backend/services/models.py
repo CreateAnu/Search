@@ -28,6 +28,9 @@ class ImageHit:
     # auto-description feature) — "" when there isn't one. Last and
     # defaulted so every existing ImageHit(...) call keeps working.
     description: str = ""
+    # Saved clockwise turn for display: 0, 90, 180 or 270. The file itself is
+    # never changed — see services/photo_rotation.py.
+    rotation: int = 0
 
     def to_dict(self) -> dict:
         return asdict(self)

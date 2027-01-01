@@ -15,6 +15,7 @@ import { selectionStore, tagStore, clearSelection } from '../../providers/select
 import { renderTagPanel, resetTagPanelDismissal } from '../../components/tag-panel.js';
 import { showTagFilter, clearTagFilter, getActiveTagFilter } from '../../providers/results-provider.js';
 import { tenancyManager } from '../../providers/tenancy-provider.js';
+import { refreshThumbRotation } from '../../components/grid-view.js';
 import { driveManager } from '../../providers/drive-provider.js';
 
 // Labels (DRIVE_LABELS_SELECTION_PLAN.md Issue 3) require sign-in only,
@@ -349,5 +350,54 @@ export async function bulkDelete() {
     showToast(`Could not delete ${failedFileIds.size} item${failedFileIds.size === 1 ? '' : 's'}`, { type: 'error' });
   } else {
     showToast(`Deleted ${deleted}, ${failedFileIds.size} could not be deleted`, { type: 'error' });
+  }
+}
+
+/* ── edit panel (the pencil in the selection tray) ───────────────────────
+ * Label, rotate, move and delete live in a panel that slides in from the
+ * right; the tray itself only shows the count, Clear and the pencil. */
+export function openEditPanel() {
+  if (selectionStore.size === 0) return;
+  const panel = el('edit-panel');
+  if (!panel) return;
+  panel.classList.add('open');
+  panel.setAttribute('aria-hidden', 'false');
+}
+
+export function closeEditPanel() {
+  const panel = el('edit-panel');
+  if (!panel) return;
+  panel.classList.remove('open');
+  panel.setAttribute('aria-hidden', 'true');
+}
+
+// Esc handling lives in app.js's global key handler (first Esc closes this
+// panel, the next clears the selection).
+
+/** Turn the selected photos: degrees is 90 (right), -90 (left) or 180.
+ * Saved with each photo in this app — the original files are untouched.
+ * Documents in the selection are ignored. */
+export async function bulkRotate(degrees) {
+  if (selectionStore.size === 0) return;
+  if (tenancyManager.isGuest) { showToast('Not available in the demo', { type: 'error' }); return; }
+  if (!tenancyManager.isSignedIn) { showToast('Sign in to rotate photos', { type: 'error' }); return; }
+  const photos = selectedItems().filter((item) => !isDocItem(item));
+  if (!photos.length) { showToast('Select a photo to rotate', { type: 'error' }); return; }
+
+  const buttons = ['bulk-rotate-left-btn', 'bulk-rotate-right-btn'].map(el);
+  buttons.forEach((b) => { if (b) b.disabled = true; });
+  try {
+    const { rotations = {} } = await api.tenantRotateImages(photos.map(({ hit }) => hit.id), degrees, tenancyManager.token);
+    for (const { uid, hit } of photos) {
+      if (hit.id in rotations) {
+        hit.rotation = rotations[hit.id];
+        refreshThumbRotation(uid);
+      }
+    }
+    log(`rotated ${photos.length} photo${photos.length === 1 ? '' : 's'}`, 'ok');
+  } catch (err) {
+    showToast(err?.message || 'Could not rotate the selected photos', { type: 'error' });
+  } finally {
+    buttons.forEach((b) => { if (b) b.disabled = false; });
   }
 }

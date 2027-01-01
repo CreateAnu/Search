@@ -475,6 +475,13 @@ export class ApiClient {
       method: 'POST', json: { file_ids: fileIds }, headers: { Authorization: `Bearer ${token}` },
     });
   }
+  // Turn photos for display. degrees: 90 | -90 | 180. The file is never
+  // changed; resolves to {rotations: {id: 0|90|180|270}}.
+  tenantRotateImages(ids, degrees, token) {
+    return this.#request('/tenant-storage/images/rotate', {
+      method: 'POST', json: { ids, degrees }, headers: { Authorization: `Bearer ${token}` },
+    });
+  }
   tenantBulkDeleteDocuments(fileIds, token) {
     return this.#request('/tenant-storage/documents/delete', {
       method: 'POST', json: { file_ids: fileIds }, headers: { Authorization: `Bearer ${token}` },
@@ -533,8 +540,9 @@ export class ApiClient {
   descriptionAlbums(token) {
     return this.#request('/descriptions/albums', this.#authed(token));
   }
-  descriptionStart(folders, token) {
-    return this.#request('/descriptions/start', this.#authed(token, { method: 'POST', json: { folders } }));
+  // folders = photo albums, docFolders = document folders (either may be empty).
+  descriptionStart(folders, token, docFolders = []) {
+    return this.#request('/descriptions/start', this.#authed(token, { method: 'POST', json: { folders, doc_folders: docFolders } }));
   }
   descriptionPause(token) {
     return this.#request('/descriptions/pause', this.#authed(token, { method: 'POST', json: {} }));
@@ -547,8 +555,9 @@ export class ApiClient {
   descriptionSave(kind, id, text, token) {
     return this.#request('/descriptions/item', this.#authed(token, { method: 'PUT', json: { kind, id, text } }));
   }
-  descriptionDescribe(id, token) {
-    return this.#request('/descriptions/item/describe', this.#authed(token, { method: 'POST', json: { id } }));
+  // kind: 'image' (default) | 'doc' — the AI writes the description now.
+  descriptionDescribe(id, token, kind = 'image') {
+    return this.#request('/descriptions/item/describe', this.#authed(token, { method: 'POST', json: { id, kind } }));
   }
 
   // ── multi-tenant Google Drive (providers/drive-provider.js) ──────────────

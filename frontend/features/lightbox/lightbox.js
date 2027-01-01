@@ -17,13 +17,19 @@ import {
   MIN_ZOOM, MAX_ZOOM, DRAG_THRESHOLD_PX,
 } from './viewer-math.js';
 import { renderDescriptionBox } from '../description/description.js';
+import { rotateDataUrl, normalizeRotation } from '../../lib/rotate-image.js';
+import { wireInfoAccordion } from '../../lib/info-accordion.js';
 
 let lbHits = [];
 let lbIndex = 0;
 const lbCache = new Map(); // filepath -> data URL
+const OPEN_CLICK_GUARD_MS = 400;
+let openedAt = 0;          // a click that lands right after opening is the end of the opening click, not a close
 
 export function lbOpen(uid) {
   ensureViewerWired();
+  wireInfoAccordion('lb');
+  openedAt = performance.now();
   shownFilepath = null;               // a fresh open always starts at "fit"
   const cards = Array.from(document.querySelectorAll('.card[data-uid]'));
   lbHits = cards.map(c => getCard(c.dataset.uid)).filter(Boolean);
@@ -53,12 +59,21 @@ export function lbClose() {
 // The stage fills the screen, so the dark space around a fitted photo counts
 // as background too.
 export function lbBgClick(e) {
+  if (performance.now() - openedAt < OPEN_CLICK_GUARD_MS) return;
   if (e.target === el('lb-overlay') || (e.target === stageEl() && view.zoom === MIN_ZOOM)) lbClose();
 }
 
 export function lbStep(dir) {
   lbIndex = (lbIndex + dir + lbHits.length) % lbHits.length;
   lbShow(lbIndex);
+}
+
+/** Puts a picture on screen with the photo's saved rotation applied. Skipped
+ * if the person has already moved on to another photo while it was turning. */
+async function showPicture(imgEl, data, hit) {
+  const turn = normalizeRotation(hit.rotation);
+  const src = turn ? await rotateDataUrl(data, turn) : data;
+  if (lbHits[lbIndex] === hit) imgEl.src = src;
 }
 
 async function lbShow(idx) {
@@ -115,7 +130,7 @@ async function lbShow(idx) {
   spinnerEl.style.display = 'flex';
 
   if (lbCache.has(filepath)) {
-    imgEl.src = lbCache.get(filepath);
+    await showPicture(imgEl, lbCache.get(filepath), hit);
     imgEl.classList.remove('loading');
     spinnerEl.style.display = 'none';
     return;
@@ -126,7 +141,7 @@ async function lbShow(idx) {
     // /full now requires a signed-in tenant too — same
     // require_tenant_context reasoning as the grid thumbnails.
     const { data, error } = await api.getFull(filepath, tenancyManager.token);
-    if (data) { lbCache.set(filepath, data); imgEl.src = data; }
+    if (data) { lbCache.set(filepath, data); await showPicture(imgEl, data, hit); }
     else      { imgEl.alt = error || 'could not load'; }
   } catch {
     imgEl.alt = 'load failed';

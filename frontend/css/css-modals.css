@@ -479,7 +479,6 @@
   .ds-input { width: auto; }
 }
 
-
 /* ── description line under the lightbox / document viewer meta bar ──────
  * Built by features/description/description.js's renderDescriptionBox.
  * Shared by the inspection sheet (.inspect-desc) with light-theme colours
@@ -536,6 +535,21 @@
 .inspect-desc .desc-count.over { color: var(--danger); }
 .inspect-desc .desc-error { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
 
-/* full-screen viewers: the description strip sits flush, never squashed */
-#lb-desc, #dv-desc { border-radius: 0; flex-shrink: 0; }
-.desc-view[hidden] { display: none !important; } /* display:flex above would override hidden */
+/* ── collapsible "Info" strip under the photo / document ───────────────── */
+.lb-info { background: rgba(20,28,50,.96); border-radius: 0 0 var(--r-md) var(--r-md); border-top: 1px solid var(--on-dark-1); }
+.lb-info-toggle {
+  display: flex; align-items: center; gap: var(--sp-2);
+  width: 100%; padding: 9px 18px; background: none; border: none; cursor: pointer;
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 600; color: rgba(255,255,255,.85);
+  text-align: left;
+}
+.lb-info-toggle:hover { color: #fff; }
+.lb-info-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lb-info-chevron { margin-left: auto; transition: transform var(--dur-base); transform: rotate(180deg); }
+.lb-info.open .lb-info-chevron { transform: rotate(0deg); }
+.lb-info-body[hidden] { display: none; }
+/* inside the accordion the two blocks sit flush, no second rounded bar */
+.lb-info-body .lb-meta, .lb-info-body .lb-desc { border-radius: 0; background: transparent; }
+.lb-info-body .lb-meta { border-top: 1px solid var(--on-dark-1); border-bottom: none; }
+.lb-info-body .lb-meta:has(+ .lb-desc:not([hidden])) { border-bottom: none; }
+@media (prefers-reduced-motion: reduce) { .lb-info-chevron { transition: none; } }

@@ -17,15 +17,24 @@
         <button type="button" id="lb-zoom-in" onclick="lbZoomIn()" title="Zoom in (+)" aria-label="Zoom in">+</button>
       </span>
     </div>
-    <div class="lb-meta" id="lb-meta">
-      <span class="lb-meta-name" id="lb-meta-name">—</span>
-      <span class="lb-meta-pill" id="lb-meta-event"></span>
-      <span class="lb-meta-pill" id="lb-meta-year"></span>
-      <span class="lb-meta-pill" id="lb-meta-dataset"></span>
-      <span class="lb-meta-sim" id="lb-meta-sim"></span>
-      <a class="lb-drive-btn" id="lb-drive-btn" href="#" target="_blank" style="display:none">Open in Drive ↗</a>
-      <button class="lb-move-doc-btn" id="lb-move-doc-btn" type="button" onclick="lbMoveToDocument()" style="display:none">Move to Documents</button>
+    <div class="lb-info" id="lb-info">
+      <button class="lb-info-toggle" id="lb-info-toggle" type="button" aria-expanded="false" aria-controls="lb-info-body">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <span>Info</span>
+        <svg class="lb-info-chevron" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+      <div class="lb-info-body" id="lb-info-body" hidden>
+      <div class="lb-meta" id="lb-meta">
+        <span class="lb-meta-name" id="lb-meta-name">—</span>
+        <span class="lb-meta-pill" id="lb-meta-event"></span>
+        <span class="lb-meta-pill" id="lb-meta-year"></span>
+        <span class="lb-meta-pill" id="lb-meta-dataset"></span>
+        <span class="lb-meta-sim" id="lb-meta-sim"></span>
+        <a class="lb-drive-btn" id="lb-drive-btn" href="#" target="_blank" style="display:none">Open in Drive ↗</a>
+        <button class="lb-move-doc-btn" id="lb-move-doc-btn" type="button" onclick="lbMoveToDocument()" style="display:none">Move to Documents</button>
+      </div>
+      <div class="lb-desc" id="lb-desc" hidden></div>
+      </div>
     </div>
-    <div class="lb-desc" id="lb-desc" hidden></div>
   </div>
 </div>

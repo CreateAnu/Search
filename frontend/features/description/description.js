@@ -6,7 +6,8 @@
  * Two pieces, both talking to the backend's /descriptions/* routes:
  *
  *  1. The "auto description" section of the account panel (profile
- *     drawer): an on/off switch (off by default), a checklist of albums,
+ *     drawer): an on/off switch (off by default), a checklist of photo
+ *     albums and document folders,
  *     Start / Pause and a progress bar. The server walks the chosen albums
  *     one photo at a time; this file only starts it, polls for progress and
  *     shows whatever error the server reports (including "the daily free
@@ -37,12 +38,17 @@ const state = {
   enabled: false,
   maxWords: DEFAULT_MAX_WORDS,
   extraContext: '',
+  loadError: '',
   extraContextMax: 1000,
 };
 let settingsPromise = null;
 let pollTimer = null;
+// One list for the checklist: photo albums {kind:'image'} then document
+// folders {kind:'doc'}. A photo album and a document folder can share a
+// name, so a pick is keyed "kind:name".
 let albums = [];
 const picked = new Set();
+const pickKey = (a) => `${a.kind}:${a.folder_name}`;
 
 function token() { return tenancyManager.token; }
 function canUse() { return tenancyManager.isSignedIn && !tenancyManager.isGuest; }
@@ -59,6 +65,7 @@ export function loadDescriptionSettings(force = false) {
   settingsPromise = api.descriptionSettings(token())
     .then((s) => {
       state.loaded = true;
+      state.loadError = '';
       state.configured = !!s.configured;
       state.enabled = !!s.enabled;
       state.maxWords = Number(s.max_words) > 0 ? Number(s.max_words) : DEFAULT_MAX_WORDS;
@@ -66,7 +73,14 @@ export function loadDescriptionSettings(force = false) {
       state.extraContextMax = Number(s.extra_context_max) > 0 ? Number(s.extra_context_max) : 1000;
       return state;
     })
-    .catch(() => { settingsPromise = null; return state; });
+    .catch((err) => {
+      settingsPromise = null;                 // try again next time the drawer opens
+      state.configured = false;
+      state.loadError = err?.status === 404 || err?.status === 405
+        ? 'This server does not have auto description yet — the latest backend still needs to be deployed.'
+        : (err?.message || 'Could not reach the server.');
+      return state;
+    });
   return settingsPromise;
 }
 
@@ -162,7 +176,7 @@ export function renderDescriptionBox(container, hit, kind) {
     const cancelBtn = makeBtn('Cancel', 'desc-btn');
     row.append(saveBtn, cancelBtn);
     let aiBtn = null;
-    if (kind === 'image' && state.configured && state.enabled && !text) {
+    if (state.configured && state.enabled && !text) {
       aiBtn = makeBtn('Describe with AI', 'desc-btn');
       row.appendChild(aiBtn);
     }
@@ -190,14 +204,14 @@ export function renderDescriptionBox(container, hit, kind) {
       busy(true); showError('');
       aiBtn.textContent = 'Describing…';
       try {
-        const res = await api.descriptionDescribe(itemId, token());
+        const res = await api.descriptionDescribe(itemId, token(), kind);
         if (stillShowing()) finish(res?.description || '');
         else hit.description = res?.description || '';
       } catch (err) {
         if (stillShowing()) {
           busy(false); aiBtn.textContent = 'Describe with AI';
           // The server's own wording, e.g. the daily-limit message.
-          showError(err.message || 'Could not describe this photo.');
+          showError(err.message || `Could not describe this ${kind === 'doc' ? 'document' : 'photo'}.`);
         }
       }
     }
@@ -236,7 +250,8 @@ function renderToggleState() {
   if (body) body.hidden = !(state.configured && state.enabled);
   renderContext();
   if (note) {
-    note.textContent = state.configured ? '' : 'Auto description is not set up on this server.';
+    note.textContent = state.configured ? '' : (state.loadError
+      || 'Auto description is not switched on for this server yet — the Cloudflare keys (CF_ACCOUNT_ID and CF_API_TOKEN) are missing or the server has not restarted since they were added.');
     note.hidden = state.configured;
   }
 }
@@ -248,17 +263,28 @@ function renderAlbums() {
   if (!albums.length) {
     const empty = document.createElement('div');
     empty.className = 'pf-hint visible';
-    empty.textContent = 'No photo albums yet.';
+    empty.textContent = 'No photo albums or document folders yet.';
     list.appendChild(empty);
   }
+  // Headings only when both kinds exist, so a photos-only library looks as before.
+  const groups = new Set(albums.map((a) => a.kind));
+  let lastKind = null;
   for (const a of albums) {
+    if (groups.size > 1 && a.kind !== lastKind) {
+      const head = document.createElement('div');
+      head.className = 'pf-desc-group';
+      head.textContent = a.kind === 'doc' ? 'Document folders' : 'Photo albums';
+      list.appendChild(head);
+    }
+    lastKind = a.kind;
     const row = document.createElement('label');
     row.className = 'pf-desc-album';
+    row.dataset.kind = a.kind;
     const cb = document.createElement('input');
     cb.type = 'checkbox';
-    cb.checked = picked.has(a.folder_name);
+    cb.checked = picked.has(pickKey(a));
     cb.addEventListener('change', () => {
-      cb.checked ? picked.add(a.folder_name) : picked.delete(a.folder_name);
+      cb.checked ? picked.add(pickKey(a)) : picked.delete(pickKey(a));
       syncStartButton();
     });
     const name = document.createElement('span');
@@ -288,8 +314,10 @@ function syncStartButton() {
 async function refreshAlbums() {
   try {
     const res = await api.descriptionAlbums(token());
-    albums = Array.isArray(res?.albums) ? res.albums : [];
-    for (const name of [...picked]) if (!albums.some((a) => a.folder_name === name)) picked.delete(name);
+    const photos = Array.isArray(res?.albums) ? res.albums : [];
+    const docs = Array.isArray(res?.doc_folders) ? res.doc_folders : [];
+    albums = [...photos.map((a) => ({ ...a, kind: 'image' })), ...docs.map((a) => ({ ...a, kind: 'doc' }))];
+    for (const key of [...picked]) if (!albums.some((a) => pickKey(a) === key)) picked.delete(key);
   } catch (err) {
     albums = [];
     showMsg('pf-desc-error', err.message);
@@ -313,9 +341,9 @@ function renderOutcome(p) {
   showMsg('pf-desc-error', p.message || '');
   if (p.message) { showMsg('pf-desc-result', ''); return; }
   if (p.paused) { showMsg('pf-desc-result', `Paused — ${p.described} described so far.`); return; }
-  if (p.total === 0) { showMsg('pf-desc-result', 'Every photo in the chosen albums already has a description.'); return; }
+  if (p.total === 0) { showMsg('pf-desc-result', 'Everything in the chosen albums and folders already has a description.'); return; }
   const failed = p.failed ? ` (${p.failed} could not be read)` : '';
-  showMsg('pf-desc-result', `Done — ${p.described} photo${p.described === 1 ? '' : 's'} described${failed}.`);
+  showMsg('pf-desc-result', `Done — ${p.described} item${p.described === 1 ? '' : 's'} described${failed}.`);
 }
 
 function stopPolling() { if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; } }
@@ -360,11 +388,12 @@ async function onStart() {
   if (!picked.size) return;
   showMsg('pf-desc-error', ''); showMsg('pf-desc-result', '');
   // Keep the order the albums are listed in.
-  const folders = albums.map((a) => a.folder_name).filter((n) => picked.has(n));
+  const folders = albums.filter((a) => a.kind === 'image' && picked.has(pickKey(a))).map((a) => a.folder_name);
+  const docFolders = albums.filter((a) => a.kind === 'doc' && picked.has(pickKey(a))).map((a) => a.folder_name);
   const start = el('pf-desc-start-btn');
   if (start) start.disabled = true;
   try {
-    const p = await api.descriptionStart(folders, token());
+    const p = await api.descriptionStart(folders, token(), docFolders);
     running = !!p.running;
     renderProgress(p);
     syncStartButton();
@@ -413,7 +442,7 @@ async function onSaveContext() {
     const res = await api.descriptionSaveContext(box.value, token());
     state.extraContext = typeof res?.extra_context === 'string' ? res.extra_context : box.value.trim();
     box.value = state.extraContext;
-    setText('pf-desc-context-hint', 'Saved. Applies to photos described from now on.');
+    setText('pf-desc-context-hint', 'Saved. Applies to everything described from now on.');
   } catch (err) {
     showMsg('pf-desc-error', err.message);
   }
@@ -421,9 +450,9 @@ async function onSaveContext() {
 }
 
 function onSelectAll() {
-  const everyPicked = albums.length > 0 && albums.every((a) => picked.has(a.folder_name));
+  const everyPicked = albums.length > 0 && albums.every((a) => picked.has(pickKey(a)));
   picked.clear();
-  if (!everyPicked) albums.forEach((a) => picked.add(a.folder_name));
+  if (!everyPicked) albums.forEach((a) => picked.add(pickKey(a)));
   renderAlbums();
 }
 
@@ -445,7 +474,7 @@ export function initAutoDescription() {
   el('pf-desc-pause-btn')?.addEventListener('click', onPause);
   el('pf-desc-all-btn')?.addEventListener('click', onSelectAll);
   el('pf-desc-context')?.addEventListener('input', () => {
-    setText('pf-desc-context-hint', 'Applies to every photo described from now on.');
+    setText('pf-desc-context-hint', 'Applies to everything described from now on.');
     syncContextButton();
   });
   el('pf-desc-context')?.addEventListener('keydown', (e) => e.stopPropagation());

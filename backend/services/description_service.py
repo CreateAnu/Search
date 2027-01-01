@@ -30,7 +30,7 @@ from typing import Dict, List, Optional, Tuple
 
 from services.cloudflare_vision import (
     DAILY_LIMIT_MESSAGE, CloudflareVisionClient, DailyLimitReachedError, DescribeAuthError,
-    DescribeError, DescribeNotConfiguredError, DescribeServiceError,
+    DescribeError, DescribeNoTextError, DescribeNotConfiguredError, DescribeServiceError,
 )
 from services.description_context import clean_extra_context, combine_context, load_base_context
 from services.description_store import DescriptionStore
@@ -42,6 +42,8 @@ logger = logging.getLogger(__name__)
 
 _DRIVE_URI_PREFIX = "drive://"
 _MAX_CONSECUTIVE_FAILURES = 5
+_DOC_TEXT_CHARS = 6000      # how much of a document the model reads
+_DOC_MIN_CHARS = 20         # less than this is not worth a summary
 
 SOURCE_USER = "user"
 SOURCE_AI = "ai"
@@ -266,15 +268,16 @@ class DescriptionService:
             )
         return self._vision
 
-    async def _ai_text(self, image_bytes: bytes, extra_context: str = "") -> str:
-        """One Cloudflare call, counted against the day's budget."""
+    async def _ai_call(self, method: str, payload, extra_context: str = "") -> str:
+        """One Cloudflare call (`describe` for a photo's bytes, `summarize`
+        for a document's text), counted against the day's budget."""
         vision = self._require_vision()
         limit = self._config.describe_daily_limit
         if await self._store.used_today() >= limit:
             raise DailyLimitReachedError(DAILY_LIMIT_MESSAGE)
         try:
             context = combine_context(self._base_context, extra_context)
-            raw = await asyncio.to_thread(vision.describe, image_bytes, self.max_words, context)
+            raw = await asyncio.to_thread(getattr(vision, method), payload, self.max_words, context)
         except DailyLimitReachedError:
             await self._store.mark_exhausted(limit)
             raise
@@ -283,6 +286,9 @@ class DescriptionService:
         if not text:
             raise DescribeServiceError("the model returned no description")
         return text
+
+    async def _ai_text(self, image_bytes: bytes, extra_context: str = "") -> str:
+        return await self._ai_call("describe", image_bytes, extra_context)
 
     @staticmethod
     def _load_bytes(filepath: str, drive: Optional[DriveStorage]) -> bytes:
@@ -313,6 +319,79 @@ class DescriptionService:
         text = await self._ai_text(data, extra)
         return await self.set_image_description(bundle, file_id, text, SOURCE_AI, only_if_empty=True)
 
+    # ── documents ────────────────────────────────────────────────────────
+    async def _doc_text(self, bundle, file_id: str) -> Tuple[str, dict]:
+        """(text, first chunk's metadata) of one document, chunks in page
+        order and capped so one call stays small."""
+        got = await bundle.doc_store.get(where={"file_id": {"$eq": file_id}}, include=["metadatas"])
+        if not got["ids"]:
+            raise NotFoundError("document not found")
+        metas = sorted(got["metadatas"], key=lambda m: m.get("chunk_idx") or 0)
+        pieces, size = [], 0
+        for meta in metas:
+            piece = (meta.get("chunk_text") or "").strip()
+            if not piece:
+                continue
+            pieces.append(piece)
+            size += len(piece)
+            if size >= _DOC_TEXT_CHARS:
+                break
+        return "\n".join(pieces)[:_DOC_TEXT_CHARS].strip(), metas[0]
+
+    async def describe_doc(self, bundle, file_id: str, only_if_empty: bool = False,
+                           tenant_id: Optional[str] = None, extra: Optional[str] = None) -> str:
+        """Ask the AI to summarise one document from its extracted text and
+        save the result on every chunk. A document with no readable text
+        (a scan that OCR couldn't read) can't be summarised."""
+        self._require_vision()
+        text, first = await self._doc_text(bundle, file_id)
+        if only_if_empty and _has_description(first):
+            return first["description"]
+        if len(text) < _DOC_MIN_CHARS:
+            raise DescribeNoTextError("This document has no readable text to summarise.")
+        if extra is None:
+            extra = await self._store.get_extra_context(tenant_id) if tenant_id else ""
+        summary = await self._ai_call("summarize", text, extra)
+        if only_if_empty:
+            # Re-check right before saving so text typed meanwhile is never replaced.
+            _, current = await self._doc_text(bundle, file_id)
+            if _has_description(current):
+                return current["description"]
+        return await self.set_doc_description(bundle, file_id, summary, SOURCE_AI)
+
+    async def list_doc_folders(self, bundle) -> List[dict]:
+        """[{folder_name, total, described}] for documents (one count per
+        file, not per chunk)."""
+        got = await bundle.doc_store.get(include=["metadatas"])
+        files: Dict[str, Tuple[str, bool]] = {}
+        for meta in got["metadatas"]:
+            file_id, folder = meta.get("file_id"), meta.get("folder_name")
+            if not file_id or not folder:
+                continue
+            _, done = files.get(file_id, (folder, False))
+            files[file_id] = (folder, done or _has_description(meta))
+        tally: Dict[str, List[int]] = {}
+        for folder, done in files.values():
+            row = tally.setdefault(folder, [0, 0])
+            row[0] += 1
+            row[1] += 1 if done else 0
+        return [{"folder_name": f, "total": t, "described": d} for f, (t, d) in sorted(tally.items())]
+
+    async def plan_doc_job(self, bundle, folders: List[str]) -> List[Tuple[str, List[Tuple[str, str]]]]:
+        """[(folder, [(file_id, file_id), ...])] — documents with no
+        description yet (no chunk carries one)."""
+        plan = []
+        for folder in folders:
+            got = await bundle.doc_store.get(where={"folder_name": folder}, include=["metadatas"])
+            state: Dict[str, bool] = {}
+            for meta in got["metadatas"]:
+                file_id = meta.get("file_id")
+                if file_id:
+                    state[file_id] = state.get(file_id, False) or _has_description(meta)
+            todo = sorted((f, f) for f, done in state.items() if not done)
+            plan.append((folder, todo))
+        return plan
+
     # ── albums ───────────────────────────────────────────────────────────
     async def list_albums(self, bundle) -> List[dict]:
         """[{folder_name, total, described}] for the checklist."""
@@ -339,35 +418,47 @@ class DescriptionService:
             plan.append((folder, todo))
         return plan
 
-    async def run_job(self, bundle, drive: Optional[DriveStorage], plan, status: DescribeJobStatus) -> None:
-        """Background task body — see the module docstring. Never raises:
-        whatever happens ends up in `status`."""
+    async def run_job(self, bundle, drive: Optional[DriveStorage], plan, status: DescribeJobStatus,
+                      doc_plan=None) -> None:
+        """Background task body — see the module docstring. `plan` is the
+        photo albums, `doc_plan` the document folders; photos run first.
+        Never raises: whatever happens ends up in `status`."""
         consecutive_failures = 0
         try:
             # The user's own instructions, read once: they apply to the
             # whole run, and a change made mid-run starts with the next one.
             extra = await self._store.get_extra_context(status.tenant_id)
-            for folder, photos in plan:
+            steps = [(folder, items, False) for folder, items in plan]
+            steps += [(folder, items, True) for folder, items in (doc_plan or [])]
+            for folder, items, is_doc in steps:
                 if status.cancel_requested:
                     break
                 status.current_folder = folder
-                for photo_id, filepath in photos:
+                for item_id, filepath in items:
                     if status.cancel_requested:
                         break
                     try:
-                        data = await asyncio.to_thread(self._load_bytes, filepath, drive)
-                        text = await self._ai_text(data, extra)
-                        await self.set_image_description(bundle, photo_id, text, SOURCE_AI, only_if_empty=True)
+                        if is_doc:
+                            await self.describe_doc(bundle, item_id, only_if_empty=True, extra=extra)
+                        else:
+                            data = await asyncio.to_thread(self._load_bytes, filepath, drive)
+                            text = await self._ai_text(data, extra)
+                            await self.set_image_description(bundle, item_id, text, SOURCE_AI, only_if_empty=True)
                     except (DailyLimitReachedError, DescribeAuthError, DescribeNotConfiguredError) as exc:
-                        # Stops the whole batch; this photo is not counted
+                        # Stops the whole batch; this item is not counted
                         # as processed because it wasn't attempted to the end.
                         status.error, status.error_code = str(exc), exc.code
                         return
+                    except DescribeNoTextError as exc:
+                        # Nothing wrong with the service — just a scan with no text.
+                        status.failed += 1
+                        status.processed += 1
+                        logger.info("no text to summarise in %s: %s", item_id, exc)
                     except (DescribeError, NotFoundError, ValidationError) as exc:
                         status.failed += 1
                         status.processed += 1
                         consecutive_failures += 1
-                        logger.warning("describe failed for %s: %s", photo_id, exc)
+                        logger.warning("describe failed for %s: %s", item_id, exc)
                         if consecutive_failures >= _MAX_CONSECUTIVE_FAILURES:
                             status.error = ("Auto description stopped: the description service isn't "
                                             "responding. Try again in a few minutes.")
