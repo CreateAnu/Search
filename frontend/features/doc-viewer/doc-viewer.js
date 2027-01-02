@@ -25,6 +25,7 @@ import { createZoomPan } from './zoom-pan.js';
 import { edgeZone } from '../lightbox/viewer-math.js';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.1.200/pdf.min.mjs';
 import { renderDescriptionBox } from '../description/description.js';
+import { wireInfoAccordion } from '../../lib/info-accordion.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.1.200/pdf.worker.min.mjs';
 
@@ -131,6 +132,8 @@ export function dvHandleKey(e) {
 
 export function dvOpen(uid) {
   ensureZoomWired();
+  wireInfoAccordion('dv');
+  openedAt = performance.now();
   const cards = Array.from(document.querySelectorAll('.doc-card[data-uid]'));
   dvHits = cards.map(c => getCard(c.dataset.uid)).filter(Boolean);
   dvIndex = Math.max(0, cards.findIndex(c => c.dataset.uid === uid));
@@ -159,7 +162,14 @@ export function dvClose() {
   destroyPdf();
 }
 
-export function dvBgClick(e) { if (e.target === el('dv-overlay')) dvClose(); }
+// A click that lands right after opening is the end of the opening click,
+// not a request to close.
+const OPEN_CLICK_GUARD_MS = 400;
+let openedAt = 0;
+export function dvBgClick(e) {
+  if (performance.now() - openedAt < OPEN_CLICK_GUARD_MS) return;
+  if (e.target === el('dv-overlay')) dvClose();
+}
 
 export function dvStep(dir) {
   dvIndex = (dvIndex + dir + dvHits.length) % dvHits.length;

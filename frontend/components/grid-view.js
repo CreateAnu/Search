@@ -13,8 +13,10 @@
  * benefit.
  * ========================================================================== */
 import { api } from '../lib/api-client.js';
-import { el, escapeHtml, setCard, scopedId, makeFocusable, revealThumb, withGridTransition } from '../lib/ui-helpers.js';
-import { toggleSelect, tagStore } from '../providers/selection-provider.js';
+import { el, escapeHtml, setCard, getCard, scopedId, makeFocusable, revealThumb, withGridTransition } from '../lib/ui-helpers.js';
+import { tagStore } from '../providers/selection-provider.js';
+import { wireCardGestures } from './card-gestures.js';
+import { rotateDataUrl, normalizeRotation } from '../lib/rotate-image.js';
 import { lbOpen } from '../features/lightbox/lightbox.js';
 import { dvOpen } from '../features/doc-viewer/doc-viewer.js';
 import { openInspectSheet } from '../features/inspect-sheet/inspect-sheet.js';
@@ -79,8 +81,8 @@ function appendImageCard(grid, h, showDatasetBadge, index = 0) {
   card.className = `card${match ? ' match' : ''}${isTagged ? ' tagged' : ''}`;
   card.dataset.uid = uid;
   card.style.animationDelay = staggerDelay(index);
-  card.title = 'Click to select · Double-click image to view full size';
-  card.onclick = () => toggleSelect(uid);
+  card.title = 'Click to open · Press and hold to select';
+  wireCardGestures(card, { uid, open: () => lbOpen(uid) });
   makeFocusable(card);
 
   const datasetBadge = showDatasetBadge
@@ -103,7 +105,6 @@ function appendImageCard(grid, h, showDatasetBadge, index = 0) {
       ${datasetBadge}
     </div>`;
 
-  card.querySelector('.thumb-ph')?.addEventListener('dblclick', (e) => { e.stopPropagation(); lbOpen(uid); });
   card.querySelector('.card-quicklook')?.addEventListener('click', (e) => { e.stopPropagation(); openInspectSheet(card, uid); });
 
   grid.appendChild(card);
@@ -126,14 +127,23 @@ async function loadThumb(filepath, uid) {
     if (!ph) return;
     const img = document.createElement('img');
     img.className = 'thumb';
-    img.src = data;
+    img.dataset.orig = data;                  // kept so a later turn starts from the untouched picture
+    const turn = normalizeRotation(getCard(uid)?.rotation);
+    img.src = turn ? await rotateDataUrl(data, turn) : data;
     img.alt = '';
-    img.addEventListener('dblclick', (e) => { e.stopPropagation(); lbOpen(uid); });
     revealThumb(ph, img);
   } catch {
     /* a missing thumbnail isn't fatal to browsing — fall back to the empty state */
     markThumbEmpty(uid);
   }
+}
+
+/** Repaints one card's thumbnail after its saved rotation changed. */
+export async function refreshThumbRotation(uid) {
+  const img = document.querySelector(`.card[data-uid="${CSS.escape(uid)}"] img.thumb`);
+  const orig = img?.dataset.orig;
+  if (!img || !orig) return;
+  img.src = await rotateDataUrl(orig, getCard(uid)?.rotation);
 }
 
 /* ── document grid ──────────────────────────────────────────────────────── *
@@ -225,8 +235,8 @@ function appendDocCard(grid, hit, showDatasetBadge, rawTicketPromise, index = 0)
   card.style.animationDelay = staggerDelay(index);
   // Click selects, double-click opens — same convention renderGrid above
   // uses for photos (see that function's card.title).
-  card.title = 'Click to select · Double-click to view document';
-  card.onclick = () => toggleSelect(uid);
+  card.title = 'Click to open · Press and hold to select';
+  wireCardGestures(card, { uid, open: () => dvOpen(uid) });
   makeFocusable(card);
 
   // similarity is a search-relevance concept — a label's own items (see
@@ -261,7 +271,6 @@ function appendDocCard(grid, hit, showDatasetBadge, rawTicketPromise, index = 0)
   // fires two bubbled clicks first (toggling selection on, then back
   // off — a net no-op), then this dblclick, which the card-level
   // onclick above never sees.
-  card.querySelector('.thumb-ph')?.addEventListener('dblclick', (e) => { e.stopPropagation(); dvOpen(uid); });
   card.querySelector('.card-quicklook')?.addEventListener('click', (e) => { e.stopPropagation(); openInspectSheet(card, uid); });
   wireDocCardPeek(card, chunk_text);
 
@@ -336,7 +345,6 @@ async function loadDocThumb(filepath, filename, uid, rawTicketPromise) {
     // Same dblclick-opens-viewer wiring the placeholder icon carries (see
     // renderDocGrid) — re-attached here since this canvas replaces that
     // element outright rather than living inside it.
-    canvas.addEventListener('dblclick', (e) => { e.stopPropagation(); dvOpen(uid); });
 
     const ph = el(`doc-ph-${uid}`);
     if (!ph) return; // re-check: render() is async too, same race as above
@@ -364,7 +372,6 @@ async function loadDocImageThumb(filepath, uid) {
     img.className = 'thumb';
     img.src = data;
     img.alt = '';
-    img.addEventListener('dblclick', (e) => { e.stopPropagation(); dvOpen(uid); });
     revealThumb(ph, img);
   } catch {
     /* keep the icon placeholder — a failed thumbnail isn't fatal to browsing */

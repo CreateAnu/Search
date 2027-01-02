@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deploy check</title>
+<style>
+body{font:15px system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;color:#1a2233}
+.r{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #e5e8ee}
+.ok{color:#127a3d;font-weight:700}.bad{color:#b3261e;font-weight:700}
+code{background:#f1f3f7;padding:1px 5px;border-radius:4px;word-break:break-all}
+h3{margin:22px 0 4px}#sum,#sum2{margin:8px 0;font-weight:700}
+button{font:inherit;padding:10px 16px;border-radius:8px;border:0;background:#2563eb;color:#fff;cursor:pointer;margin:6px 0}
+</style>
+<h2>Is the new frontend live?</h2>
+<p>Put this file next to <code>index.html</code> and open <code>/check.html</code>.</p>
+
+<h3>1. Is the new code on the server?</h3>
+<div id="sum">Checking…</div><div id="out"></div>
+
+<h3>2. Is this browser running the new code?</h3>
+<p>Browsers keep old copies of scripts and styles. This compares the copy your browser would use with the one on the server.</p>
+<div id="sum2">Checking…</div><div id="out2"></div>
+<button id="fix" hidden>Refresh this browser's copy</button>
+<p id="fixed"></p>
+
+<script>
+const CHECKS=[
+ ["components/card-gestures.js","pointerType !== 'mouse'","touch long-press only"],
+ ["components/grid-view.js","card-gestures","cards use the gesture file"],
+ ["partials/partial-tray.html","tray-edit-btn","pencil button"],
+ ["partials/partial-tray.html","bulk-rotate-left-btn","rotate buttons"],
+ ["css/css-selection.css","edit-panel","pencil panel styles"],
+ ["partials/partial-lightbox.html","lb-edit-btn","pencil in the photo viewer"],
+ ["partials/partial-lightbox.html","lb-info","photo Info accordion"],
+ ["partials/partial-doc-viewer.html","dv-info","document Info accordion"],
+ ["features/lightbox/lightbox.js","lbRotate","rotate in the photo viewer"],
+ ["features/selection/selection.js","panelHideTimer","pencil panel script"],
+ ["features/description/description.js","doc_folders","document descriptions"],
+ ["lib/api-client.js","doc_folders","api knows doc folders"],
+ ["providers/mode-provider.js","no longer in the page","sidebar switching fix"],
+ ["app.js","navSafetyTimer","startup fix"],
+ ["partials/partial-main.html","assets/img/photos.png","picture on the start screen"],
+ ["assets/img/photos.png","","start-screen picture file"],
+ ["features/lightbox/lightbox.js","maybeLoadOriginal","full quality on zoom"],
+ ["lib/api-client.js","getOriginal","api: original photo"],
+];
+const ALL=["admin-page.js", "admin.html", "app-loader.js", "app.js", "components/album-grid.js", "components/card-gestures.js", "components/dataset-list.js", "components/doc-folder-grid.js", "components/grid-view.js", "components/pagination-bar.js", "components/peek-match.js", "components/person-roster.js", "components/tag-panel.js", "components/tour-overlay.js", "css/css-admin-page.css", "css/css-auth.css", "css/css-base.css", "css/css-header.css", "css/css-home.css", "css/css-inspect-sheet.css", "css/css-log-drawer.css", "css/css-modals.css", "css/css-panels.css", "css/css-peek-match.css", "css/css-profile.css", "css/css-results.css", "css/css-selection.css", "css/css-sidebar.css", "css/css-skeleton.css", "css/css-toast.css", "css/css-tour.css", "drive-callback.html", "features/albums/albums.js", "features/datasets/datasets.js", "features/description/description.js", "features/doc-viewer/doc-viewer.js", "features/doc-viewer/zoom-pan.js", "features/documents/documents.js", "features/drive-import/drive-import.js", "features/inspect-sheet/inspect-sheet.js", "features/labels/labels.js", "features/lightbox/lightbox.js", "features/lightbox/viewer-math.js", "features/people/people.js", "features/profile/profile.js", "features/search/search.js", "features/selection/selection.js", "home.html", "home.js", "index.html", "lib/access-request-dialog.js", "lib/api-client.js", "lib/file-types.js", "lib/info-accordion.js", "lib/query-state.js", "lib/rotate-image.js", "lib/toast.js", "lib/ui-helpers.js", "lib/upload-progress.js", "login.html", "login.js", "partials/partial-admin-modal.html", "partials/partial-dataset-modal.html", "partials/partial-doc-viewer.html", "partials/partial-header.html", "partials/partial-inspect-sheet.html", "partials/partial-lightbox.html", "partials/partial-main.html", "partials/partial-sidebar.html", "partials/partial-tray.html", "providers/admin-provider.js", "providers/dataset-provider.js", "providers/drive-provider.js", "providers/guest-lock-provider.js", "providers/mode-provider.js", "providers/results-provider.js", "providers/selection-provider.js", "providers/sidebar-provider.js", "providers/storage-provider.js", "providers/tenancy-provider.js", "providers/tour-provider.js", "signin-callback.html", "storage.html", "storage.js"];
+const q=(p,o)=>fetch(p+(o&&o.bust?"?x="+Date.now():""),o&&o.opt);
+(async()=>{
+ const out=document.getElementById('out');let bad=0;
+ for(const [path,mark,label] of CHECKS){
+  let ok=false,why="";
+  try{const r=await fetch(path+"?x="+Date.now(),{cache:"no-store"});
+   if(!r.ok)why="file missing ("+r.status+")";
+   else{ok=(await r.text()).includes(mark);if(!ok)why="old version of the file";}
+  }catch(e){why="could not load"}
+  if(!ok)bad++;
+  out.insertAdjacentHTML("beforeend",`<div class="r"><span class="${ok?"ok":"bad"}">${ok?"OK":"FAIL"}</span><span><b>${label}</b><br><code>${path}</code>${ok?"":" — "+why}</span></div>`);
+ }
+ document.getElementById('sum').textContent=bad?bad+" file(s) on the server are old or missing — upload them again.":"All new files are on the server.";
+ if(bad){document.getElementById('sum2').textContent="Fix part 1 first.";return;}
+
+ // part 2: copy the browser would use vs copy on the server
+ const stale=[];
+ await Promise.all(ALL.map(async p=>{
+  try{
+   const [a,b]=await Promise.all([fetch(p).then(r=>r.text()),fetch(p,{cache:"no-store"}).then(r=>r.text())]);
+   if(a!==b)stale.push(p);
+  }catch(e){}
+ }));
+ const s2=document.getElementById('sum2'),o2=document.getElementById('out2');
+ if(!stale.length){s2.textContent="This browser has the current copies. If the app still looks old, close the tab and open the site again.";return;}
+ s2.textContent=stale.length+" file(s) are old in this browser:";
+ o2.innerHTML=stale.map(p=>`<div class="r"><span class="bad">OLD</span><code>${p}</code></div>`).join("");
+ const fix=document.getElementById('fix');fix.hidden=false;
+ fix.onclick=async()=>{
+  fix.disabled=true;fix.textContent="Refreshing…";
+  await Promise.all(ALL.map(p=>fetch(p,{cache:"reload"}).catch(()=>{})));
+  fix.textContent="Done";
+  document.getElementById('fixed').textContent="Done. Now close this tab and open the site again (on a phone, swipe the browser away first).";
+ };
+})();
+</script>

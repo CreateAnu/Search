@@ -8,14 +8,13 @@ guest session has no tenant so it can't reach any of this.
 
   GET  /descriptions/settings        {configured, enabled, max_words, extra_context, extra_context_max}
   PUT  /descriptions/context         {"text"}  the user's own instructions for descriptions
-  PUT  /descriptions/context         {"text"} the user's own instructions for descriptions
   PUT  /descriptions/settings        {"enabled": bool}
-  GET  /descriptions/albums          albums with total / already-described counts
-  POST /descriptions/start           {"folders": [...]}  -> starts the background job
+  GET  /descriptions/albums          {albums, doc_folders}, each with total / already-described counts
+  POST /descriptions/start           {"folders": [...], "doc_folders": [...]}  -> starts the background job
   POST /descriptions/pause           stop after the photo in progress
   GET  /descriptions/progress        the job's counters / error
   PUT  /descriptions/item            {"kind": "image"|"doc", "id", "text"} typed description
-  POST /descriptions/item/describe   {"id"} AI-describe one photo now
+  POST /descriptions/item/describe   {"id", "kind"?: "image"|"doc"} AI-describe one photo / summarise one document now
 """
 from __future__ import annotations
 
@@ -32,7 +31,8 @@ from dependencies import (
 )
 from routes._request_json import json_body
 from services.cloudflare_vision import (
-    DAILY_LIMIT_MESSAGE, DailyLimitReachedError, DescribeAuthError, DescribeError, DescribeNotConfiguredError,
+    DAILY_LIMIT_MESSAGE, DailyLimitReachedError, DescribeAuthError, DescribeError, DescribeNoTextError,
+    DescribeNotConfiguredError,
 )
 from services.dataset_session import DatasetSessionManager
 from services.description_context import MAX_EXTRA_CHARS
@@ -84,11 +84,24 @@ async def _drive_or_none(
     return build_drive_storage_for_connection(config, store, record)
 
 
+def _folder_list(value) -> Optional[list]:
+    """A cleaned, de-duplicated list of folder names; [] when absent;
+    None when malformed."""
+    if value is None:
+        return []
+    if (not isinstance(value, list) or len(value) > _MAX_FOLDERS
+            or not all(isinstance(f, str) and f.strip() for f in value)):
+        return None
+    return list(dict.fromkeys(f.strip() for f in value))
+
+
 def _describe_error_response(exc: DescribeError) -> JSONResponse:
     if isinstance(exc, DailyLimitReachedError):
         return _error(str(exc), 429, exc.code)
     if isinstance(exc, DescribeNotConfiguredError):
         return _error(str(exc), 503, exc.code)
+    if isinstance(exc, DescribeNoTextError):
+        return _error(str(exc), 422, exc.code)
     if isinstance(exc, DescribeAuthError):
         return _error(str(exc), 502, exc.code)
     return _error(str(exc), 502, exc.code)
@@ -151,7 +164,10 @@ async def list_albums(
 ):
     service = _service(service)
     bundle = await sessions.get_or_build(context.tenant.default_dataset_id)
-    return JSONResponse({"albums": await service.list_albums(bundle)}, headers=_NO_STORE)
+    return JSONResponse(
+        {"albums": await service.list_albums(bundle), "doc_folders": await service.list_doc_folders(bundle)},
+        headers=_NO_STORE,
+    )
 
 
 @router.post("/start")
@@ -163,8 +179,10 @@ async def start_job(
     job_store: DescribeJobStore = Depends(get_describe_jobs),
     drive: Optional[DriveStorage] = Depends(_drive_or_none),
 ):
-    """Body: {"folders": ["Album A", "Album B"]}. Albums run in the order
-    given, each photo one at a time. 409 if a job is already running."""
+    """Body: {"folders": ["Album A"], "doc_folders": ["Bills"]} — photo
+    albums and/or document folders (either list may be empty, not both).
+    Photos run first, in the order given, each item one at a time. 409 if
+    a job is already running."""
     service = _service(service)
     if not service.configured:
         return _error(_NOT_CONFIGURED, 503, "not_configured")
@@ -172,27 +190,29 @@ async def start_job(
         return _error("Turn on Auto description first.", 409, "disabled")
 
     data = await json_body(request)
-    folders = data.get("folders")
-    if (not isinstance(folders, list) or not folders or len(folders) > _MAX_FOLDERS
-            or not all(isinstance(f, str) and f.strip() for f in folders)):
-        return _error("Choose at least one album.", 400)
-    folders = list(dict.fromkeys(f.strip() for f in folders))
+    folders = _folder_list(data.get("folders"))
+    doc_folders = _folder_list(data.get("doc_folders"))
+    if folders is None or doc_folders is None or not (folders or doc_folders):
+        return _error("Choose at least one album or document folder.", 400)
 
     if await service.daily_limit_reached():
         return _error(DAILY_LIMIT_MESSAGE, 429, "daily_limit")
 
     bundle = await sessions.get_or_build(context.tenant.default_dataset_id)
     plan = await service.plan_job(bundle, folders)
-    total = sum(len(photos) for _, photos in plan)
+    doc_plan = await service.plan_doc_job(bundle, doc_folders)
+    total = sum(len(items) for _, items in plan) + sum(len(items) for _, items in doc_plan)
     try:
-        status = job_store.start(context.tenant.id, context.tenant.default_dataset_id, total, len(plan))
+        status = job_store.start(
+            context.tenant.id, context.tenant.default_dataset_id, total, len(plan) + len(doc_plan),
+        )
     except DescribeJobAlreadyRunningError as exc:
         return _error(str(exc), 409, "running")
 
     if total == 0:
         status.done = True
     else:
-        task = asyncio.create_task(service.run_job(bundle, drive, plan, status))
+        task = asyncio.create_task(service.run_job(bundle, drive, plan, status, doc_plan))
         _background_jobs.add(task)
         task.add_done_callback(_background_jobs.discard)
     return JSONResponse(status.to_dict(), headers=_NO_STORE)
@@ -251,21 +271,27 @@ async def describe_item(
     sessions: DatasetSessionManager = Depends(get_sessions),
     drive: Optional[DriveStorage] = Depends(_drive_or_none),
 ):
-    """Body: {"id": <photo id>}. Describes one photo with the AI right now
-    (the "Describe" button on a photo with no description). Never
-    overwrites an existing description."""
+    """Body: {"id": <photo id or document file_id>, "kind": "image" (default)
+    | "doc"}. Describes one photo — or summarises one document — with the
+    AI right now (the "Describe with AI" button). Never overwrites an
+    existing description."""
     service = _service(service)
     if not service.configured:
         return _error(_NOT_CONFIGURED, 503, "not_configured")
     if not await service.is_enabled(context.tenant.id):
         return _error("Turn on Auto description first.", 409, "disabled")
     data = await json_body(request)
-    item_id = data.get("id")
-    if not isinstance(item_id, str) or not item_id:
-        return _error('Body needs "id".', 400)
+    item_id, kind = data.get("id"), data.get("kind", "image")
+    if not isinstance(item_id, str) or not item_id or kind not in ("image", "doc"):
+        return _error('Body needs "id" (and "kind" of "image" or "doc").', 400)
     bundle = await sessions.get_or_build(context.tenant.default_dataset_id)
     try:
-        text = await service.describe_image(bundle, item_id, drive, only_if_empty=True, tenant_id=context.tenant.id)
+        if kind == "doc":
+            text = await service.describe_doc(bundle, item_id, only_if_empty=True, tenant_id=context.tenant.id)
+        else:
+            text = await service.describe_image(
+                bundle, item_id, drive, only_if_empty=True, tenant_id=context.tenant.id,
+            )
     except DescribeError as exc:
         return _describe_error_response(exc)
     return JSONResponse({"description": text, "source": SOURCE_AI}, headers=_NO_STORE)

@@ -137,6 +137,11 @@
   transform: scale(1);
 }
 .card.selected .card-check { background: var(--accent); border-color: var(--accent); }
+/* A finger has no hover, so the select circle is always shown on touch
+   screens — tapping it selects; a long press on the photo does too. */
+@media (hover: none) {
+  .card-check { opacity: 1; transform: scale(1); width: 26px; height: 26px; }
+}
 .card-check svg { display: none; }
 .card.selected .card-check svg { display: block; }
 

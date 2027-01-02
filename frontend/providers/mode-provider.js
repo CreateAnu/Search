@@ -121,7 +121,8 @@ export function setMode(m, { browse = false } = {}) {
   el('nav-documents')?.classList.toggle('active', m === 'docs');
   el('nav-labels')?.classList.toggle('active', m === 'labels');
   applyLabelsSublistVisibility();
-  el('controls-bar').style.display = (m === 'docs') ? 'none' : '';
+  const controls = el('controls-bar');   // no longer in the page (the tray shows the selection)
+  if (controls) controls.style.display = (m === 'docs') ? 'none' : '';
   el('text-q').placeholder = m === 'docs'
     ? 'Search documents — meeting minutes, reports, programmes…'
     : 'Search photos by description, event, year…';

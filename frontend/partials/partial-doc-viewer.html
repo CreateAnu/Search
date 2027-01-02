@@ -28,15 +28,24 @@
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
       </button>
     </div>
-    <div class="lb-meta" id="dv-meta">
-      <span class="lb-meta-name" id="dv-meta-name">—</span>
-      <span class="lb-meta-pill" id="dv-meta-event"></span>
-      <span class="lb-meta-pill" id="dv-meta-year"></span>
-      <span class="lb-meta-pill" id="dv-meta-dataset"></span>
-      <span class="lb-meta-sim" id="dv-meta-sim"></span>
-      <a class="lb-drive-btn" id="dv-download-btn" href="#" download style="display:none">Download ↓</a>
-      <button class="lb-move-doc-btn" id="dv-move-photo-btn" type="button" onclick="dvMoveToPhoto()" style="display:none">Move to Photos</button>
+    <div class="lb-info" id="dv-info">
+      <button class="lb-info-toggle" id="dv-info-toggle" type="button" aria-expanded="false" aria-controls="dv-info-body">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <span>Info</span>
+        <svg class="lb-info-chevron" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+      <div class="lb-info-body" id="dv-info-body" hidden>
+      <div class="lb-meta" id="dv-meta">
+        <span class="lb-meta-name" id="dv-meta-name">—</span>
+        <span class="lb-meta-pill" id="dv-meta-event"></span>
+        <span class="lb-meta-pill" id="dv-meta-year"></span>
+        <span class="lb-meta-pill" id="dv-meta-dataset"></span>
+        <span class="lb-meta-sim" id="dv-meta-sim"></span>
+        <a class="lb-drive-btn" id="dv-download-btn" href="#" download style="display:none">Download ↓</a>
+        <button class="lb-move-doc-btn" id="dv-move-photo-btn" type="button" onclick="dvMoveToPhoto()" style="display:none">Move to Photos</button>
+      </div>
+      <div class="lb-desc" id="dv-desc" hidden></div>
+      </div>
     </div>
-    <div class="lb-desc" id="dv-desc" hidden></div>
   </div>
 </div>

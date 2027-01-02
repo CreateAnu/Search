@@ -160,3 +160,60 @@
   .tray-divider { width: 100%; height: 1px; }
   .tray-tag-input { width: auto; flex: 1; }
 }
+
+/* ── tray: count + pencil only; the edit panel slides in from the right ── */
+.tray-edit-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent); color: #fff; border: none; cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: transform var(--dur-fast), opacity var(--dur-fast);
+}
+.tray-edit-btn:hover { transform: scale(1.06); }
+.tray-edit-btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+.edit-panel {
+  position: fixed; top: 56px; right: 0; bottom: 0;
+  width: min(360px, 100vw);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgba(15, 23, 42, .12);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--dur-slow) cubic-bezier(.4, 0, .2, 1), visibility 0s linear var(--dur-slow);
+  z-index: calc(var(--z-tray) + 5);
+}
+.edit-panel[hidden] { display: none; }
+.edit-panel.open {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform var(--dur-slow) cubic-bezier(.4, 0, .2, 1), visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) { .edit-panel, .edit-panel.open { transition: none; } }
+.edit-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border);
+}
+.edit-panel-title { font-size: var(--fs-base); font-weight: 600; color: var(--navy); }
+.edit-panel-title span { color: var(--accent); }
+.edit-panel-close {
+  width: 30px; height: 30px; border-radius: 50%; border: none; background: none; cursor: pointer; color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.edit-panel-close:hover { background: var(--bg); color: var(--text); }
+.edit-panel-body { padding: var(--sp-4) var(--sp-5); overflow-y: auto; flex: 1; }
+.edit-section { padding-bottom: var(--sp-5); margin-bottom: var(--sp-5); border-bottom: 1px solid var(--border); }
+.edit-section:last-child { border-bottom: none; }
+.edit-section-title { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.edit-section .tray-tag-input { width: 100%; box-sizing: border-box; margin-bottom: var(--sp-3); }
+.edit-block-btn { width: 100%; }
+.edit-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.edit-row .btn { display: inline-flex; align-items: center; gap: 6px; }
+.edit-hint { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); color: var(--muted); }
+
+/* While anything is selected, show every card's tick so a tap clearly toggles. */
+body.selecting .card-check { opacity: 1; transform: none; }
+/* Press-and-hold must not start a text selection or the browser's image menu. */
+.card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.card img { -webkit-user-drag: none; -webkit-touch-callout: none; }

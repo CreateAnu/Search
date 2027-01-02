@@ -119,6 +119,16 @@ class FakeVision:
         return reply
 
 
+    def summarize(self, document_text, max_words, context=""):
+        self.calls += 1
+        self.contexts.append(context)
+        self.texts = getattr(self, "texts", []) + [document_text]
+        reply = self.replies.pop(0) if self.replies else "A document."
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
 def _settings(**kw) -> Settings:
     base = dict(CF_ACCOUNT_ID="acct", CF_API_TOKEN="tok", DESCRIBE_DAILY_LIMIT=1500)
     base.update(kw)
@@ -635,3 +645,145 @@ def test_client_puts_the_context_in_front_of_the_task(monkeypatch):
     client.describe(_jpeg(), 25, "BASE RULES\n\nOWNER WORDS")
     text = json.loads(seen[0].data)["messages"][0]["content"][0]["text"]
     assert text.index("OWNER WORDS") < text.index("TASK:") < text.index("at most 25 words")
+
+
+# ── documents: AI summaries ─────────────────────────────────────────────
+def _doc_rows(folder="Bills", file_id="Bills/gas.pdf",
+              chunks=("Gas bill for March 2021. Amount due 1,250 rupees.", "Customer: A. Kumar."), described=False):
+    rows = {}
+    for i, text in enumerate(chunks):
+        meta = {"file_id": file_id, "folder_name": folder, "chunk_idx": i, "chunk_text": text,
+                "filename": file_id.split("/")[-1]}
+        if described:
+            meta.update(description="Typed by me.", description_source="user")
+        rows[f"{file_id}::{i:04d}"] = {"embedding": [0.0, 1.0] + [0.0] * 6, "metadata": meta}
+    return rows
+
+
+async def test_describe_doc_summarises_the_text_and_saves_on_every_chunk():
+    vision = FakeVision(["A March 2021 gas bill for A. Kumar."])
+    usage = FakeUsageStore(enabled=True, extra="Be friendly.")
+    bundle = Bundle(doc_rows=_doc_rows(), doc_catalog=FakeCatalog({"Bills/gas.pdf": {"filename": "gas.pdf"}}))
+    text = await _service(vision, usage).describe_doc(bundle, "Bills/gas.pdf", only_if_empty=True, tenant_id="t1")
+    assert text == "A March 2021 gas bill for A. Kumar."
+    assert vision.texts[0].splitlines() == ["Gas bill for March 2021. Amount due 1,250 rupees.", "Customer: A. Kumar."]
+    assert "Be friendly." in vision.contexts[0] and usage.used == 1
+    for row in bundle.doc_store.rows.values():
+        assert row["metadata"]["description"] == text and row["metadata"]["description_source"] == "ai"
+    assert bundle.doc_catalog.records["Bills/gas.pdf"]["description"] == text
+
+
+async def test_describe_doc_never_overwrites_typed_text_and_skips_the_call():
+    vision = FakeVision(["Should not be used."])
+    bundle = Bundle(doc_rows=_doc_rows(described=True))
+    text = await _service(vision).describe_doc(bundle, "Bills/gas.pdf", only_if_empty=True)
+    assert text == "Typed by me." and vision.calls == 0
+
+
+async def test_describe_doc_without_readable_text_fails_cleanly_and_costs_nothing():
+    from services.cloudflare_vision import DescribeNoTextError
+    vision, usage = FakeVision([]), FakeUsageStore(enabled=True)
+    bundle = Bundle(doc_rows=_doc_rows(chunks=("", "  ")))
+    with pytest.raises(DescribeNoTextError):
+        await _service(vision, usage).describe_doc(bundle, "Bills/gas.pdf", only_if_empty=True)
+    assert vision.calls == 0 and usage.used == 0
+    with pytest.raises(NotFoundError):
+        await _service(vision, usage).describe_doc(bundle, "Bills/missing.pdf", only_if_empty=True)
+
+
+async def test_describe_doc_reads_only_the_first_chunks_in_order_and_caps_the_text():
+    chunks = [("%04d " % i) + "x" * 1000 for i in range(20)]
+    rows = _doc_rows(chunks=chunks)
+    rows = {k: rows[k] for k in reversed(list(rows))}          # store order is not page order
+    vision = FakeVision(["Long file."])
+    await _service(vision).describe_doc(Bundle(doc_rows=rows), "Bills/gas.pdf", only_if_empty=True)
+    sent = vision.texts[0]
+    assert sent.startswith("0000") and len(sent) <= 6000 and "0010" not in sent
+
+
+async def test_doc_folders_are_counted_per_file_and_planned_without_described_files():
+    rows = _doc_rows()
+    rows.update(_doc_rows(file_id="Bills/water.pdf", described=True))
+    rows.update(_doc_rows(folder="Tax", file_id="Tax/itr.pdf"))
+    svc = _service()
+    bundle = Bundle(doc_rows=rows)
+    assert await svc.list_doc_folders(bundle) == [
+        {"folder_name": "Bills", "total": 2, "described": 1},
+        {"folder_name": "Tax", "total": 1, "described": 0},
+    ]
+    plan = await svc.plan_doc_job(bundle, ["Bills", "Tax"])
+    assert plan == [("Bills", [("Bills/gas.pdf", "Bills/gas.pdf")]), ("Tax", [("Tax/itr.pdf", "Tax/itr.pdf")])]
+
+
+async def test_job_runs_photos_then_documents_and_counts_scans_as_failed_but_keeps_going(tmp_path):
+    img = _image_rows(1)
+    _write_photos(tmp_path, img)
+    docs = _doc_rows(file_id="Bills/gas.pdf")
+    docs.update(_doc_rows(file_id="Bills/scan.pdf", chunks=("",)))
+    docs.update(_doc_rows(file_id="Bills/zoo.pdf"))
+    bundle = Bundle(img, docs)
+    vision = FakeVision(["A lamp.", "Gas bill.", "Zoo ticket."])
+    svc = _service(vision, FakeUsageStore(enabled=True))
+    plan = await svc.plan_job(bundle, ["Diwali"])
+    doc_plan = await svc.plan_doc_job(bundle, ["Bills"])
+    status = DescribeJobStore().start("t1", "ds", 4, 2)
+    await svc.run_job(bundle, None, plan, status, doc_plan)
+    assert status.done and status.error is None
+    assert (status.described, status.failed, status.processed, status.folders_done) == (3, 1, 4, 2)
+    assert bundle.doc_store.rows["Bills/gas.pdf::0000"]["metadata"]["description"] == "Gas bill."
+    assert "description" not in bundle.doc_store.rows["Bills/scan.pdf::0000"]["metadata"]
+
+
+async def test_daily_limit_during_documents_stops_with_the_message():
+    vision = FakeVision([DailyLimitReachedError(cv.DAILY_LIMIT_MESSAGE)])
+    bundle = Bundle(doc_rows=_doc_rows())
+    svc = _service(vision, FakeUsageStore(enabled=True))
+    status = DescribeJobStore().start("t1", "ds", 1, 1)
+    await svc.run_job(bundle, None, [], status, await svc.plan_doc_job(bundle, ["Bills"]))
+    assert status.error_code == "daily_limit" and status.done and status.processed == 0
+
+
+def test_client_summarize_sends_text_only_with_both_context_layers():
+    sent = {}
+
+    def fake_post(payload):
+        sent["body"] = json.loads(payload)
+        return 200, {"choices": [{"message": {"content": "A bill."}}]}, ""
+
+    client = CloudflareVisionClient("acct", "tok", "m", 5)
+    client._post = fake_post
+    assert client.summarize("Gas bill text", 40, "BASE + USER") == "A bill."
+    content = sent["body"]["messages"][0]["content"]
+    assert isinstance(content, str) and "Gas bill text" in content and "BASE + USER" in content and "40 words" in content
+
+
+def test_doc_routes_list_start_and_describe_one(tmp_path):
+    import time
+    usage = FakeUsageStore(enabled=True)
+    client, bundle = _client(tmp_path, _service(FakeVision(["A gas bill."]), usage), bundle=Bundle(doc_rows=_doc_rows()))
+    with client:
+        listed = client.get("/descriptions/albums").json()
+        assert listed["albums"] == [] and listed["doc_folders"] == [{"folder_name": "Bills", "total": 1, "described": 0}]
+        assert client.post("/descriptions/start", json={}).status_code == 400
+        assert client.post("/descriptions/start", json={"doc_folders": "Bills"}).status_code == 400
+        r = client.post("/descriptions/start", json={"doc_folders": ["Bills"]})
+        assert r.status_code == 200 and r.json()["total"] == 1
+        for _ in range(100):
+            p = client.get("/descriptions/progress").json()
+            if p.get("done"):
+                break
+            time.sleep(0.05)
+        assert p["described"] == 1
+        assert bundle.doc_store.rows["Bills/gas.pdf::0000"]["metadata"]["description"] == "A gas bill."
+        # the button route returns the existing text and does not call the model again
+        r = client.post("/descriptions/item/describe", json={"kind": "doc", "id": "Bills/gas.pdf"})
+        assert r.status_code == 200 and r.json() == {"description": "A gas bill.", "source": "ai"}
+        assert client.post("/descriptions/item/describe", json={"kind": "doc", "id": "Bills/none.pdf"}).status_code in (404, 500)
+        assert client.post("/descriptions/item/describe", json={"kind": "pdf", "id": "x"}).status_code == 400
+
+
+def test_item_describe_doc_with_no_text_is_422(tmp_path):
+    client, _ = _client(tmp_path, _service(FakeVision([]), FakeUsageStore(enabled=True)),
+                        bundle=Bundle(doc_rows=_doc_rows(chunks=("",))))
+    r = client.post("/descriptions/item/describe", json={"kind": "doc", "id": "Bills/gas.pdf"})
+    assert r.status_code == 422 and r.json()["error_code"] == "no_text"

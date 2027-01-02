@@ -99,6 +99,24 @@ async def full_image(
     )
 
 
+@router.get("/original/{token}")
+async def original_image(
+    token: str,
+    media_service: MediaService = Depends(get_media_service),
+    registry: DatasetRegistry = Depends(get_dataset_registry),
+    config: Settings = Depends(get_config),
+    tenancy_store: Optional[TenancyStore] = Depends(get_tenancy_store),
+    tenant_context: Optional[TenantContext] = Depends(require_tenant_context),
+):
+    """Full-quality copy for the viewer's zoom — same auth and token format as
+    /full, see MediaService.get_original_image."""
+    filepath = media_controller.decode_media_ref(token)
+    return await media_controller.get_original_image(
+        media_service, {"filepath": filepath}, tenant_context=tenant_context, registry=registry,
+        config=config, tenancy_store=tenancy_store,
+    )
+
+
 @router.post("/doc/view")
 async def doc_view(
     request: Request,

@@ -172,6 +172,11 @@ class Settings(BaseSettings):
 
     thumb_max_px: int = Field(default=320, validation_alias="SEARCH_THUMB_PX")
     full_image_max_px: int = Field(default=1600, validation_alias="SEARCH_FULL_IMAGE_PX")
+    # "Full quality" copy fetched when a photo is zoomed in (GET /original/…):
+    # the untouched file when it is a JPEG/PNG/WebP up to this many MB,
+    # otherwise a high-quality re-encode capped at original_max_px.
+    original_max_mb: int = Field(default=25, validation_alias="SEARCH_ORIGINAL_MAX_MB")
+    original_max_px: int = Field(default=4096, validation_alias="SEARCH_ORIGINAL_PX")
 
     # ── auto description (services/description_service.py) ─────────────────
     # Cloudflare Workers AI vision model that writes each photo's short

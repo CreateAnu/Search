@@ -12,7 +12,7 @@
  * *component* (components/tag-panel.js). Both read this provider.
  * ========================================================================== */
 import { requireNonEmptyText, api } from '../lib/api-client.js';
-import { el } from '../lib/ui-helpers.js';
+import { el, getCard } from '../lib/ui-helpers.js';
 import { tenancyManager } from './tenancy-provider.js';
 import { driveManager } from './drive-provider.js';
 
@@ -122,9 +122,6 @@ function updateTray() {
   const { size: n } = selectionStore;
   el('tray').classList.toggle('visible', n > 0);
   el('tray-n').textContent = n;
-  el('sel-summary').style.display = n > 0 ? '' : 'none';
-  el('sel-summary').textContent = `${n} selected`;
-  el('clear-sel-btn').style.display = n > 0 ? '' : 'none';
   // Move/Delete (DRIVE_LABELS_SELECTION_PLAN.md Issue 4) — same
   // signed-in-tenant-with-Drive-connected gate the per-item lightbox/
   // doc-viewer Move buttons already use (see those files' own dvShow/
@@ -140,6 +137,28 @@ function updateTray() {
   const deleteBtn = el('bulk-delete-btn');
   if (moveBtn) moveBtn.style.display = (n > 0 && canBulkAct) ? '' : 'none';
   if (deleteBtn) deleteBtn.style.display = (n > 0 && canBulkAct) ? '' : 'none';
+  const manage = el('edit-manage-section');
+  if (manage) manage.style.display = (n > 0 && canBulkAct) ? '' : 'none';
+
+  // The edit panel (partials/partial-tray.html) mirrors the selection.
+  document.body.classList.toggle('selecting', n > 0);
+  const panelN = el('edit-panel-n');
+  if (panelN) panelN.textContent = n;
+  // Rotating only makes sense for photos: documents have no picture to turn.
+  const photoCount = selectionStore.ids.filter((uid) => {
+    const hit = getCard(uid);
+    return hit && !hit.doc_type;
+  }).length;
+  const canRotate = photoCount > 0 && tenancyManager.isSignedIn && !tenancyManager.isGuest;
+  for (const id of ['bulk-rotate-left-btn', 'bulk-rotate-right-btn']) {
+    const b = el(id);
+    if (b) b.disabled = !canRotate;
+  }
+  const hint = el('edit-rotate-hint');
+  if (hint) hint.textContent = photoCount === 0 && n > 0
+    ? 'Documents can\u2019t be rotated \u2014 select a photo.'
+    : 'Turns the photo in this app. The original file stays as it is.';
+  if (n === 0) el('edit-panel')?.classList.remove('open');
 }
 
 export const selectionStore = new SelectionStore(updateTray);

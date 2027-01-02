@@ -79,8 +79,9 @@ from routes._request_json import json_body
 from services.dataset_session import DatasetSessionManager
 from services.drive_storage import DriveStorage
 from services.labels_store import LabelsStore
+from services.photo_rotation import rotate_photos
 from services.tenancy.tenancy_service import TenantContext
-from utils.exceptions import ValidationError
+from utils.exceptions import NotFoundError, ValidationError
 
 router = APIRouter(prefix="/tenant-storage", tags=["tenant-storage"])
 
@@ -215,6 +216,28 @@ async def reclassify_document_to_photo(
 # "signed in AND Drive connected" way every other route above is — these
 # two don't need the DriveStorage return value either (same as the
 # reclassify pair), it's purely the gate.
+@router.post("/images/rotate")
+async def rotate_images(
+    request: Request,
+    sessions: DatasetSessionManager = Depends(get_sessions),
+    context: TenantContext = Depends(get_tenant_context),
+):
+    """Turn the selected photos. Body: {"ids": [photo id, ...], "degrees":
+    90 | -90 | 180}. The turn is saved with each photo (its original file is
+    never changed) and comes back on every hit as `rotation`. Signed-in only
+    like every route here; needs no Drive connection. Returns
+    {"rotations": {id: 0|90|180|270}}."""
+    data = await json_body(request)
+    bundle = await sessions.get_or_build(context.tenant.default_dataset_id)
+    try:
+        rotations = await rotate_photos(bundle.image_store, data.get("ids") or [], data.get("degrees"))
+    except ValidationError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400, headers=_NO_STORE_HEADERS)
+    except NotFoundError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=404, headers=_NO_STORE_HEADERS)
+    return JSONResponse({"rotations": rotations}, headers=_NO_STORE_HEADERS)
+
+
 @router.post("/images/delete")
 async def bulk_delete_images(
     request: Request,

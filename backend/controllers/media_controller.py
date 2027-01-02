@@ -128,6 +128,16 @@ async def get_thumbnail(
     return {"data": result}
 
 
+async def get_original_image(
+    media_service: MediaService, data: dict, *, tenant_context: Optional[TenantContext],
+    registry: DatasetRegistry, config: Settings, tenancy_store: Optional[TenancyStore],
+) -> dict:
+    filepath = (data.get("filepath") or "").strip()
+    _authorize_filepath(filepath, tenant_context, registry, kind="image")
+    drive_override = await _resolve_drive_override(filepath, tenant_context, config, tenancy_store)
+    return await run_in_threadpool(media_service.get_original_image, filepath, drive_override)
+
+
 async def get_full_image(
     media_service: MediaService, data: dict, *, tenant_context: Optional[TenantContext],
     registry: DatasetRegistry, config: Settings, tenancy_store: Optional[TenancyStore],

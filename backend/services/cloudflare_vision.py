@@ -71,6 +71,11 @@ class DescribeNotConfiguredError(DescribeError):
     code = "not_configured"
 
 
+class DescribeNoTextError(DescribeError):
+    """A document with nothing readable in it (a scan OCR couldn't read)."""
+    code = "no_text"
+
+
 def prepare_image(data: bytes) -> bytes:
     """Re-encode as a JPEG no larger than 1024 px on its long side.
     `draft` lets Pillow decode a big JPEG at reduced size in the first
@@ -132,8 +137,26 @@ class CloudflareVisionClient:
                     "url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii")}},
             ]}],
         }
-        payload = json.dumps(body).encode("utf-8")
+        return self._send(json.dumps(body).encode("utf-8"))
 
+    def summarize(self, document_text: str, max_words: int, context: str = "") -> str:
+        """Raw model text summarising one document from its extracted text
+        (clean it with description_text.clean_description). Raises a
+        DescribeError. Text only — no image goes to the model."""
+        task = (
+            "Below is the text of a document. Summarise what it is in one or two plain sentences "
+            f"and at most {max_words} words: the kind of document (for example a bill, certificate, "
+            "letter, report, ID), who or what it concerns, and the key names, dates or amounts if they "
+            "stand out. Use only what the text says. No preamble.\n\n"
+            "--- document text ---\n" + document_text.strip()
+        )
+        body = {
+            "model": self._model, "max_tokens": 200, "temperature": 0.2,
+            "messages": [{"role": "user", "content": compose_prompt(context, task)}],
+        }
+        return self._send(json.dumps(body).encode("utf-8"))
+
+    def _send(self, payload: bytes) -> str:
         for attempt in range(_RATE_LIMIT_RETRIES + 1):
             status, parsed, raw = self._post(payload)
             if status == 200:

@@ -17,13 +17,20 @@ import {
   MIN_ZOOM, MAX_ZOOM, DRAG_THRESHOLD_PX,
 } from './viewer-math.js';
 import { renderDescriptionBox } from '../description/description.js';
+import { rotateDataUrl, normalizeRotation } from '../../lib/rotate-image.js';
+import { wireInfoAccordion } from '../../lib/info-accordion.js';
 
 let lbHits = [];
 let lbIndex = 0;
 const lbCache = new Map(); // filepath -> data URL
+const OPEN_CLICK_GUARD_MS = 400;
+let openedAt = 0;          // a click that lands right after opening is the end of the opening click, not a close
 
 export function lbOpen(uid) {
   ensureViewerWired();
+  wireEditButton();
+  wireInfoAccordion('lb');
+  openedAt = performance.now();
   shownFilepath = null;               // a fresh open always starts at "fit"
   const cards = Array.from(document.querySelectorAll('.card[data-uid]'));
   lbHits = cards.map(c => getCard(c.dataset.uid)).filter(Boolean);
@@ -43,6 +50,7 @@ export function lbOpen(uid) {
 }
 
 export function lbClose() {
+  closeEditPop();
   cancelGesture();
   resetView();
   zone = null;
@@ -53,12 +61,48 @@ export function lbClose() {
 // The stage fills the screen, so the dark space around a fitted photo counts
 // as background too.
 export function lbBgClick(e) {
+  if (performance.now() - openedAt < OPEN_CLICK_GUARD_MS) return;
   if (e.target === el('lb-overlay') || (e.target === stageEl() && view.zoom === MIN_ZOOM)) lbClose();
 }
 
 export function lbStep(dir) {
   lbIndex = (lbIndex + dir + lbHits.length) % lbHits.length;
   lbShow(lbIndex);
+}
+
+/** Puts a picture on screen with the photo's saved rotation applied. Skipped
+ * if the person has already moved on to another photo while it was turning. */
+async function showPicture(imgEl, data, hit) {
+  const turn = normalizeRotation(hit.rotation);
+  const src = turn ? await rotateDataUrl(data, turn) : data;
+  if (lbHits[lbIndex] === hit) imgEl.src = src;
+}
+
+/* ── full quality on zoom ─────────────────────────────────────────────────
+ * The picture shown at "fit" is a 1600 px copy (fast to load). The first time
+ * a photo is zoomed in, its full-quality copy is fetched from /original and
+ * swapped in — same zoom and pan, just sharper. One photo's original is kept
+ * at a time, so browsing doesn't pile up memory. */
+const ORIGINAL_ZOOM_TRIGGER = 1.05;
+let originalFor = null;        // filepath whose original is on screen (or being fetched)
+let originalData = null;       // that original, kept so rotating can re-show it
+
+async function maybeLoadOriginal() {
+  const hit = lbHits[lbIndex];
+  if (!hit || !hit.filepath || view.zoom < ORIGINAL_ZOOM_TRIGGER) return;
+  if (originalFor === hit.filepath) return;          // loaded, or already on its way
+  originalFor = hit.filepath;
+  originalData = null;
+  try {
+    const res = await api.getOriginal(hit.filepath, tenancyManager.token);
+    if (lbHits[lbIndex] !== hit || originalFor !== hit.filepath) return;   // moved on meanwhile
+    if (!res?.data) throw new Error('no data');
+    originalData = res.data;
+    await showPicture(el('lb-img'), originalData, hit);
+  } catch {
+    if (originalFor === hit.filepath) originalFor = null;     // allow another try on the next zoom
+    // Silent: the preview stays, and zooming again tries once more.
+  }
 }
 
 async function lbShow(idx) {
@@ -72,7 +116,7 @@ async function lbShow(idx) {
   // abandons any drag in flight. Re-showing the *same* photo (its preview
   // being swapped for the full-size file) keeps the view as it is.
   cancelGesture();
-  if (filepath !== shownFilepath) { resetView(); shownFilepath = filepath; }
+  if (filepath !== shownFilepath) { resetView(); shownFilepath = filepath; originalFor = null; originalData = null; }
   updateArrows();
 
   el('lb-meta-name').textContent = filename || '—';
@@ -109,13 +153,18 @@ async function lbShow(idx) {
   moveBtn.disabled = false;
   moveBtn.textContent = 'Move to Documents';
 
+  // The edit pencil is for signed-in owners only (guests see the demo
+  // read-only), and closes its panel when moving to another photo.
+  closeEditPop();
+  el('lb-edit-btn').hidden = !(tenancyManager.isSignedIn && !tenancyManager.isGuest);
+
   const imgEl = el('lb-img');
   const spinnerEl = el('lb-spinner');
   imgEl.classList.add('loading');
   spinnerEl.style.display = 'flex';
 
   if (lbCache.has(filepath)) {
-    imgEl.src = lbCache.get(filepath);
+    await showPicture(imgEl, originalFor === filepath && originalData ? originalData : lbCache.get(filepath), hit);
     imgEl.classList.remove('loading');
     spinnerEl.style.display = 'none';
     return;
@@ -126,7 +175,7 @@ async function lbShow(idx) {
     // /full now requires a signed-in tenant too — same
     // require_tenant_context reasoning as the grid thumbnails.
     const { data, error } = await api.getFull(filepath, tenancyManager.token);
-    if (data) { lbCache.set(filepath, data); imgEl.src = data; }
+    if (data) { lbCache.set(filepath, data); await showPicture(imgEl, data, hit); }
     else      { imgEl.alt = error || 'could not load'; }
   } catch {
     imgEl.alt = 'load failed';
@@ -173,6 +222,56 @@ export async function lbMoveToDocument() {
   }
 }
 
+/* ── edit pencil: rotate the open photo ─────────────────────────────────── */
+function closeEditPop() {
+  const pop = el('lb-edit-pop');
+  if (pop) pop.hidden = true;
+  el('lb-edit-btn')?.setAttribute('aria-expanded', 'false');
+}
+
+function toggleEditPop() {
+  const pop = el('lb-edit-pop');
+  pop.hidden = !pop.hidden;
+  el('lb-edit-btn').setAttribute('aria-expanded', String(!pop.hidden));
+}
+
+async function lbRotate(degrees) {
+  const hit = lbHits[lbIndex];
+  if (!hit || !tenancyManager.isSignedIn || tenancyManager.isGuest) return;
+  const buttons = [el('lb-rotate-left'), el('lb-rotate-right')];
+  buttons.forEach((b) => { b.disabled = true; });
+  try {
+    const { rotations = {} } = await api.tenantRotateImages([hit.id], degrees, tenancyManager.token);
+    if (hit.id in rotations) hit.rotation = rotations[hit.id];
+    resetView();
+    const data = (originalFor === hit.filepath && originalData) || lbCache.get(hit.filepath);
+    if (data) await showPicture(el('lb-img'), data, hit);
+    // The grid thumbnail turns too (dynamic import: grid-view opens this viewer).
+    const { refreshThumbRotation } = await import('../../components/grid-view.js');
+    refreshThumbRotation(scopedId(hit.dataset_id, hit.id));
+  } catch (err) {
+    showToast(err?.message || 'Could not rotate this photo', { type: 'error' });
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+  }
+}
+
+let editWired = false;
+function wireEditButton() {
+  if (editWired) return;
+  const btn = el('lb-edit-btn');
+  const pop = el('lb-edit-pop');
+  if (!btn || !pop) return;
+  editWired = true;
+  btn.addEventListener('click', (e) => { e.stopPropagation(); toggleEditPop(); });
+  el('lb-rotate-left').addEventListener('click', () => lbRotate(-90));
+  el('lb-rotate-right').addEventListener('click', () => lbRotate(90));
+  // Taps inside the panel must not start a pan, zoom or close the viewer.
+  for (const type of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel']) {
+    pop.addEventListener(type, (e) => e.stopPropagation());
+  }
+}
+
 /* ============================================================================
  * Zoom, pan and the edge-revealed arrows.
  *
@@ -216,6 +315,7 @@ function applyView() {
   const out = el('lb-zoom-out'), inn = el('lb-zoom-in');
   if (out) out.disabled = view.zoom <= MIN_ZOOM;
   if (inn) inn.disabled = view.zoom >= MAX_ZOOM;
+  maybeLoadOriginal();
 }
 
 function resetView() { view = initialView(); if (wired) applyView(); }
@@ -421,7 +521,11 @@ function ensureViewerWired() {
 /** Keyboard handling for the open lightbox — called from app.js's global
  * keydown listener. Returns true if the key was consumed. */
 export function lbHandleKey(e) {
-  if (e.key === 'Escape')     { lbClose(); return true; }
+  if (e.key === 'Escape') {
+    const pop = el('lb-edit-pop');
+    if (pop && !pop.hidden) { closeEditPop(); return true; }      // first Esc closes the edit panel
+    lbClose(); return true;
+  }
   if (e.key === 'ArrowRight') { lbStep(1); return true; }
   if (e.key === 'ArrowLeft')  { lbStep(-1); return true; }
   if (e.ctrlKey || e.metaKey || e.altKey) return false;               // leave browser zoom alone

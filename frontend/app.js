@@ -22,7 +22,7 @@ import { runSearch, runImageSearchWithFile, runSuggestedSearch } from './feature
 import { refreshNavDocCount } from './features/documents/documents.js';
 import { refreshNavAlbumCount } from './features/albums/albums.js';
 import { refreshNavLabelCount } from './features/labels/labels.js';
-import { applyTag, deleteTag, bulkMove, bulkDelete } from './features/selection/selection.js';
+import { applyTag, deleteTag, bulkMove, bulkDelete, bulkRotate, openEditPanel, closeEditPanel } from './features/selection/selection.js';
 import { dismissTagPanel } from './components/tag-panel.js';
 import { lbBgClick, lbClose, lbStep, lbMoveToDocument, lbHandleKey, lbZoomIn, lbZoomOut, lbZoomFit } from './features/lightbox/lightbox.js';
 import { dvBgClick, dvClose, dvStep, dvPdfPrevPage, dvPdfNextPage, dvPdfZoomIn, dvPdfZoomOut, dvMoveToPhoto, dvHandleKey } from './features/doc-viewer/doc-viewer.js';
@@ -126,7 +126,11 @@ document.addEventListener('keydown', e => {
   if (el('inspect-sheet')?.classList.contains('open')) {
     if (e.key === 'Escape') { closeInspectSheet(); return; }
   }
-  if (e.key === 'Escape') clearSelection();
+  if (e.key === 'Escape') {
+    // First Esc closes the edit panel (the selection stays); the next one clears it.
+    if (el('edit-panel')?.classList.contains('open')) { closeEditPanel(); return; }
+    clearSelection();
+  }
 });
 
 /* ── public exports ─────────────────────────────────────────────────────
@@ -137,7 +141,7 @@ Object.assign(window, {
   setMode, toggleSearchMode, toggleSidebar, onLabelsNavClick,
   runSearch, runSuggestedSearch, toggleLogDrawer, setPfTab,
   toggleImageSearchPopover, closeImageSearchPopover, onImageSearchFileChange,
-  clearSelection, applyTag, deleteTag, bulkMove, bulkDelete, dismissTagPanel,
+  clearSelection, applyTag, deleteTag, bulkMove, bulkDelete, bulkRotate, openEditPanel, closeEditPanel, dismissTagPanel,
   lbBgClick, lbClose, lbStep, lbMoveToDocument, lbZoomIn, lbZoomOut, lbZoomFit,
   dvBgClick, dvClose, dvStep, dvPdfPrevPage, dvPdfNextPage, dvPdfZoomIn, dvPdfZoomOut, dvMoveToPhoto,
   closeInspectSheet, openInspectFullView,
@@ -181,10 +185,21 @@ if (navAlbums) navAlbums.disabled = true;
 if (navDocuments) navDocuments.disabled = true;
 if (navLabels) navLabels.disabled = true;
 
-initProfile().then(() => {
+// Never leave the sidebar dead: if the server is asleep or slow (a free Render
+// service can take a minute to wake), the buttons come back after a few
+// seconds anyway, and they always come back if sign-in setup fails.
+const enableNav = () => {
   if (navAlbums) navAlbums.disabled = false;
   if (navDocuments) navDocuments.disabled = false;
   if (navLabels) navLabels.disabled = false;
+};
+const navSafetyTimer = setTimeout(enableNav, 6000);
+
+initProfile().catch((err) => {
+  console.error('initProfile failed', err);
+}).then(() => {
+  clearTimeout(navSafetyTimer);
+  enableNav();
   // GUEST_DEMO_MODE_PLAN.md Phase 3 (§4.4) — grey out every real write
   // control, once, now that initProfile() has resolved tenancyManager
   // one way or the other. Every control this touches is already live in

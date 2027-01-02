@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Optional, TypeVar
 
 from services.models import ImageHit, TextSearchResult
+from services.photo_rotation import saved_rotation
 from services.vector_store import VectorStore
 
 _Hit = TypeVar("_Hit")  # ImageHit or DocHit — anything with a `.distance` field
@@ -72,6 +73,7 @@ def image_hits_from_query_result(results: dict, threshold: float, dataset_id: st
             distance=round(distance, 4),
             match=distance <= threshold,
             description=metadata.get("description", ""),
+            rotation=saved_rotation(metadata),
         )
         for file_id, distance, metadata in zip(
             results["ids"][0], results["distances"][0], results["metadatas"][0]
@@ -98,6 +100,7 @@ def image_hits_from_ids(get_result: dict, dataset_id: str) -> list[ImageHit]:
             distance=0.0,
             match=True,
             description=metadata.get("description", ""),
+            rotation=saved_rotation(metadata),
         )
         for file_id, metadata in zip(get_result["ids"], get_result["metadatas"])
     ]

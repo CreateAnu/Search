@@ -239,6 +239,8 @@ async def lifespan(app: FastAPI):
     media_service = MediaService(
         config.thumb_max_px, config.full_image_max_px,
         drive_storage=drive_storage,
+        original_max_bytes=config.original_max_mb * 1024 * 1024,
+        original_max_px=config.original_max_px,
     )
 
     if options.datasets:

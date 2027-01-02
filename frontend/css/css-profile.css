@@ -435,6 +435,8 @@
 .pf-desc-album + .pf-desc-album { border-top: 1px solid var(--border); }
 .pf-desc-album-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-desc-album-count { font-size: var(--fs-xs); color: var(--muted); }
+.pf-desc-group { padding: 6px var(--sp-3) 4px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--surface, transparent); }
+.pf-desc-group:not(:first-child) { border-top: 1px solid var(--border); }
 .pf-desc-buttons .pf-btn[hidden] { display: none; }
 .pf-desc-ctx-label { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--body); margin: var(--sp-3) 0 4px; }
 .pf-desc-ctx-label span { font-weight: 400; color: var(--muted); }

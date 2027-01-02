@@ -68,9 +68,12 @@ class MediaService:
     bytes (with Range-request support, local-disk or Drive-backed)."""
 
     def __init__(self, thumb_max_px: int, full_image_max_px: int,
-                 doc_preview_chars: int = 4000, drive_storage: Optional[DriveStorage] = None):
+                 doc_preview_chars: int = 4000, drive_storage: Optional[DriveStorage] = None,
+                 original_max_bytes: int = 25 * 1024 * 1024, original_max_px: int = 4096):
         self._thumb_max_px = thumb_max_px
         self._full_image_max_px = full_image_max_px
+        self._original_max_bytes = original_max_bytes
+        self._original_max_px = original_max_px
         self._doc_preview_chars = doc_preview_chars
         self._drive = drive_storage
 
@@ -264,6 +267,42 @@ class MediaService:
         image.save(buf, format="JPEG", quality=75)
         return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}"
 
+    def get_original_image(self, filepath: str, drive_override: Optional[DriveStorage] = None) -> dict:
+        """The "full quality" copy the viewer fetches once a photo is zoomed in.
+
+        A JPEG / PNG / WebP up to `original_max_bytes` goes out exactly as it
+        was stored (no re-encode, nothing lost). Anything else — a very large
+        file, another format (TIFF, BMP, HEIC via Pillow if available), or a
+        JPEG carrying an EXIF rotation flag — is re-encoded at quality 92,
+        capped at `original_max_px` on the long side. The EXIF case is
+        deliberate: get_thumbnail / get_full_image ignore that flag, so the
+        original must too, or it would appear turned relative to the preview
+        and to any rotation saved in the app."""
+        from PIL import Image
+        import io
+        import base64
+
+        raw = self._load_bytes(filepath, kind="image", drive_override=drive_override)
+        image = Image.open(io.BytesIO(raw))
+        mime = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(image.format or "")
+        if mime and len(raw) <= self._original_max_bytes and _exif_orientation(image) in (None, 1):
+            return {
+                "data": f"data:{mime};base64,{base64.b64encode(raw).decode()}",
+                "width": image.width, "height": image.height, "exact": True,
+            }
+
+        image = image.convert("RGB")
+        longest = max(image.size)
+        if longest > self._original_max_px:
+            scale = self._original_max_px / longest
+            image = image.resize((int(image.width * scale), int(image.height * scale)), Image.LANCZOS)
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG", quality=92)
+        return {
+            "data": f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}",
+            "width": image.width, "height": image.height, "exact": False,
+        }
+
     def get_full_image(self, filepath: str, drive_override: Optional[DriveStorage] = None) -> dict:
         from PIL import Image
         import io
@@ -283,3 +322,12 @@ class MediaService:
             "width": image.width,
             "height": image.height,
         }
+
+
+def _exif_orientation(image) -> Optional[int]:
+    """The EXIF orientation flag (1 = upright), or None when there is none or
+    it can't be read."""
+    try:
+        return image.getexif().get(0x0112)
+    except Exception:
+        return None

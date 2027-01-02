@@ -59,6 +59,8 @@ const _WRITE_CONTROLS = [
   { id: 'pf-upload-zone', badge: false }, // the dropzone wrapper around pf-local-files — see lockControl's own comment on why this one's included too
   { id: 'bulk-move-btn', badge: false },
   { id: 'bulk-delete-btn', badge: false },
+  { id: 'bulk-rotate-left-btn', badge: false },
+  { id: 'bulk-rotate-right-btn', badge: false },
   { id: 'lb-move-doc-btn', badge: false },
   { id: 'dv-move-photo-btn', badge: false },
 ];
