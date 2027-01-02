@@ -157,8 +157,8 @@ async def lifespan(app: FastAPI):
         config.max_n_results, config.default_doc_similarity_threshold,
         default_dataset_id=config.default_dataset_id,
         default_image_threshold=config.default_image_similarity_threshold,
-        image_cutoff=RelevanceCutoff(config.image_relevance_band, config.image_max_distance),
-        doc_cutoff=RelevanceCutoff(config.doc_relevance_band, config.doc_max_distance),
+        image_cutoff=RelevanceCutoff(config.image_relevance_band, config.image_max_distance, config.search_exact_only),
+        doc_cutoff=RelevanceCutoff(config.doc_relevance_band, config.doc_max_distance, config.search_exact_only),
         doc_chunk_size=config.doc_chunk_size,
         doc_chunk_overlap=config.doc_chunk_overlap,
         ingest_batch_size=config.ingest_batch_size,
@@ -244,6 +244,7 @@ async def lifespan(app: FastAPI):
         drive_storage=drive_storage,
         original_max_bytes=config.original_max_mb * 1024 * 1024,
         original_max_px=config.original_max_px,
+        thumb_cache_bytes=config.thumb_cache_mb * 1024 * 1024,
     )
 
     if options.datasets:

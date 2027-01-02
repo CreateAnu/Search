@@ -12,6 +12,8 @@ from __future__ import annotations
 import base64
 from typing import Optional
 
+import asyncio
+
 from fastapi.concurrency import run_in_threadpool
 
 from config import Settings
@@ -117,14 +119,37 @@ async def _resolve_drive_override(
     return await get_user_drive_storage(context=tenant_context, config=config, store=tenancy_store)
 
 
+_HEAVY_SLOTS = 2                      # full / original copies: big pixel buffers + base64
+_gates: dict = {}
+
+
+def _gate(config: Settings, heavy: bool) -> asyncio.Semaphore:
+    """Limits on photos being downloaded/decoded at once - one for thumbnails
+    (`image_concurrency`), a smaller one for full-size copies. Waiting happens
+    here (in the event loop), not in worker threads, so a burst of thumbnail
+    requests can't use up the threads every other endpoint needs."""
+    key = "heavy" if heavy else "thumb"
+    if key not in _gates:
+        _gates[key] = asyncio.Semaphore(_HEAVY_SLOTS if heavy else max(1, config.image_concurrency))
+    return _gates[key]
+
+
+async def _in_gate(config: Settings, fn, *args, heavy: bool = False):
+    async with _gate(config, heavy):
+        return await run_in_threadpool(fn, *args)
+
+
 async def get_thumbnail(
     media_service: MediaService, data: dict, *, tenant_context: Optional[TenantContext],
     registry: DatasetRegistry, config: Settings, tenancy_store: Optional[TenancyStore],
 ) -> dict:
     filepath = (data.get("filepath") or "").strip()
     _authorize_filepath(filepath, tenant_context, registry, kind="image")
+    cached = media_service.peek_thumbnail(filepath)      # after the access check, never before
+    if cached is not None:
+        return {"data": cached}
     drive_override = await _resolve_drive_override(filepath, tenant_context, config, tenancy_store)
-    result = await run_in_threadpool(media_service.get_thumbnail, filepath, drive_override)
+    result = await _in_gate(config, media_service.get_thumbnail, filepath, drive_override)
     return {"data": result}
 
 
@@ -135,7 +160,7 @@ async def get_original_image(
     filepath = (data.get("filepath") or "").strip()
     _authorize_filepath(filepath, tenant_context, registry, kind="image")
     drive_override = await _resolve_drive_override(filepath, tenant_context, config, tenancy_store)
-    return await run_in_threadpool(media_service.get_original_image, filepath, drive_override)
+    return await _in_gate(config, media_service.get_original_image, filepath, drive_override, heavy=True)
 
 
 async def get_full_image(
@@ -145,7 +170,7 @@ async def get_full_image(
     filepath = (data.get("filepath") or "").strip()
     _authorize_filepath(filepath, tenant_context, registry, kind="image")
     drive_override = await _resolve_drive_override(filepath, tenant_context, config, tenancy_store)
-    return await run_in_threadpool(media_service.get_full_image, filepath, drive_override)
+    return await _in_gate(config, media_service.get_full_image, filepath, drive_override, heavy=True)
 
 
 async def get_document(

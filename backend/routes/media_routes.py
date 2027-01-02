@@ -59,6 +59,7 @@ async def doc_raw_ticket(config: Settings = Depends(get_config), tenant_context:
 @router.get("/thumb/{token}")
 async def thumb(
     token: str,
+    response: Response,
     media_service: MediaService = Depends(get_media_service),
     registry: DatasetRegistry = Depends(get_dataset_registry),
     config: Settings = Depends(get_config),
@@ -77,6 +78,9 @@ async def thumb(
     # as-is); wrapped in a dict here purely so get_thumbnail below keeps
     # the same {"filepath": ...} shape /doc/view still POSTs.
     filepath = media_controller.decode_media_ref(token)
+    # The browser may reuse a thumbnail it already has instead of asking again
+    # (every search re-requested the same photos). `private`: never shared caches.
+    response.headers["Cache-Control"] = "private, max-age=3600"
     return await media_controller.get_thumbnail(
         media_service, {"filepath": filepath}, tenant_context=tenant_context, registry=registry,
         config=config, tenancy_store=tenancy_store,

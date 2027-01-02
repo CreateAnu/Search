@@ -50,6 +50,11 @@ def test_exact_match_does_not_rescue_a_hopeless_semantic_list():
     assert kept(apply_cutoff(hits, RelevanceCutoff(band=0.08, max_distance=0.95))) == [0.0]
 
 
+def test_exact_only_returns_just_the_exact_matches():
+    hits = ds(0.0, 0.0, 0.70, 0.72)
+    assert kept(apply_cutoff(hits, RelevanceCutoff(0.08, 0.95, exact_only=True))) == [0.0, 0.0]
+
+
 def test_zero_switches_it_off():
     hits = ds(0.1, 0.9, 1.4)
     assert kept(apply_cutoff(hits, RelevanceCutoff(0.0, 0.0))) == [0.1, 0.9, 1.4]
@@ -139,6 +144,24 @@ async def test_a_typed_description_word_still_shows_when_meaning_ranks_it_last()
     result = await svc.search_by_text("ravi", 100, 0.9)
     assert result.hits[0].id == "f5"
     assert [h.id for h in result.hits] == ["f5", "f0", "f1", "f2"]
+
+
+async def test_a_typed_word_gives_only_its_photo_when_exact_only_is_on():
+    rows, dist = _photos()
+    rows["f5"] = _photo("5.jpg", description="Ravi waving from the ferry")
+    svc = ImageSearchService(Store(rows, dist), Embedder(), None, NoEvents(), 100, "ds",
+                             cutoff=RelevanceCutoff(0.08, 0.95, exact_only=True))
+    assert [h.id for h in (await svc.search_by_text("ravi", 100, 0.9)).hits] == ["f5"]
+    # a word no description contains still gets the normal meaning-based results
+    assert [h.id for h in (await svc.search_by_text("sunset", 100, 0.9)).hits] == ["f0", "f1", "f2"]
+
+
+async def test_a_typed_word_gives_only_its_document_when_exact_only_is_on():
+    rows, dist = _doc_rows()
+    rows["F/a.pdf::0000"]["description"] = "Kumar family gas connection"
+    svc = DocSearchService(Store(rows, dist), Embedder(), 100, 0.5, "ds",
+                           name_matcher=NoNames(), cutoff=RelevanceCutoff(0.10, 0.70, True))
+    assert [h.file_id for h in await svc.search("kumar", 60, None)] == ["F/a.pdf"]
 
 
 async def test_asking_for_an_album_by_name_shows_the_whole_album():

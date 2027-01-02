@@ -10,6 +10,9 @@ consistent response shape from every /media route.
 """
 from __future__ import annotations
 
+import threading
+import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Union
@@ -63,13 +66,54 @@ class DriveDocSource:
     filename: str
 
 
+class _ThumbCache:
+    """Small in-memory LRU of finished thumbnails (the base64 strings), bounded
+    by total size and age. Authorisation happens in the controller BEFORE this
+    is consulted, so it only saves the Drive download + decode, never a check."""
+
+    def __init__(self, max_bytes: int, ttl_s: float = 6 * 3600):
+        self._max, self._ttl = max_bytes, ttl_s
+        self._items: "OrderedDict[tuple, tuple[float, str]]" = OrderedDict()
+        self._bytes = 0
+        self._lock = threading.Lock()
+
+    def get(self, key):
+        with self._lock:
+            hit = self._items.get(key)
+            if hit is None:
+                return None
+            stamp, value = hit
+            if time.monotonic() - stamp > self._ttl:
+                self._drop(key)
+                return None
+            self._items.move_to_end(key)
+            return value
+
+    def put(self, key, value: str) -> None:
+        if self._max <= 0 or len(value) > self._max // 4:
+            return
+        with self._lock:
+            if key in self._items:
+                self._drop(key)
+            self._items[key] = (time.monotonic(), value)
+            self._bytes += len(value)
+            while self._bytes > self._max and self._items:
+                self._drop(next(iter(self._items)))
+
+    def _drop(self, key) -> None:
+        _, value = self._items.pop(key)
+        self._bytes -= len(value)
+
+
 class MediaService:
     """Serves resized images and documents as base64, plus raw document
     bytes (with Range-request support, local-disk or Drive-backed)."""
 
     def __init__(self, thumb_max_px: int, full_image_max_px: int,
                  doc_preview_chars: int = 4000, drive_storage: Optional[DriveStorage] = None,
-                 original_max_bytes: int = 25 * 1024 * 1024, original_max_px: int = 4096):
+                 original_max_bytes: int = 25 * 1024 * 1024, original_max_px: int = 4096,
+                 thumb_cache_bytes: int = 24 * 1024 * 1024):
+        self._thumb_cache = _ThumbCache(thumb_cache_bytes)
         self._thumb_max_px = thumb_max_px
         self._full_image_max_px = full_image_max_px
         self._original_max_bytes = original_max_bytes
@@ -256,16 +300,28 @@ class MediaService:
         except DriveStorageError as exc:
             raise NotFoundError(str(exc))
 
+    def peek_thumbnail(self, filepath: str) -> Optional[str]:
+        """A thumbnail made earlier, or None. Cheap; call before queueing work."""
+        return self._thumb_cache.get((filepath, self._thumb_max_px))
+
     def get_thumbnail(self, filepath: str, drive_override: Optional[DriveStorage] = None) -> str:
         from PIL import Image
         import io
         import base64
 
-        image = Image.open(io.BytesIO(self._load_bytes(filepath, kind="image", drive_override=drive_override))).convert("RGB")
+        key = (filepath, self._thumb_max_px)
+        cached = self._thumb_cache.get(key)
+        if cached is not None:
+            return cached
+        image = Image.open(io.BytesIO(self._load_bytes(filepath, kind="image", drive_override=drive_override)))
+        _decode_no_larger_than(image, self._thumb_max_px)
+        image = image.convert("RGB")
         image.thumbnail((self._thumb_max_px, self._thumb_max_px))
         buf = io.BytesIO()
         image.save(buf, format="JPEG", quality=75)
-        return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}"
+        result = f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}"
+        self._thumb_cache.put(key, result)
+        return result
 
     def get_original_image(self, filepath: str, drive_override: Optional[DriveStorage] = None) -> dict:
         """The "full quality" copy the viewer fetches once a photo is zoomed in.
@@ -291,6 +347,7 @@ class MediaService:
                 "width": image.width, "height": image.height, "exact": True,
             }
 
+        _decode_no_larger_than(image, self._original_max_px)
         image = image.convert("RGB")
         longest = max(image.size)
         if longest > self._original_max_px:
@@ -308,7 +365,9 @@ class MediaService:
         import io
         import base64
 
-        image = Image.open(io.BytesIO(self._load_bytes(filepath, kind="image", drive_override=drive_override))).convert("RGB")
+        image = Image.open(io.BytesIO(self._load_bytes(filepath, kind="image", drive_override=drive_override)))
+        _decode_no_larger_than(image, self._full_image_max_px)
+        image = image.convert("RGB")
         width, height = image.size
         longest = max(width, height)
         if longest > self._full_image_max_px:
@@ -322,6 +381,18 @@ class MediaService:
             "width": image.width,
             "height": image.height,
         }
+
+
+def _decode_no_larger_than(image, target_px: int) -> None:
+    """For a JPEG, ask the decoder to produce a 1/2, 1/4 or 1/8 size picture
+    straight away - as long as it stays at least `target_px` on both sides.
+    A 12 MP photo wanted as a 480 px thumbnail then costs ~0.2 MP of memory
+    instead of 12 MP (36 MB), and decodes several times faster. Other formats
+    ignore this and decode in full, as before."""
+    try:
+        image.draft("RGB", (target_px, target_px))
+    except Exception:
+        pass
 
 
 def _exif_orientation(image) -> Optional[int]:

@@ -127,6 +127,10 @@ class Settings(BaseSettings):
     image_max_distance: float = Field(default=0.95, validation_alias="SEARCH_IMAGE_MAX_DISTANCE")
     doc_relevance_band: float = Field(default=0.10, validation_alias="SEARCH_DOC_BAND")
     doc_max_distance: float = Field(default=0.70, validation_alias="SEARCH_DOC_MAX_DISTANCE")
+    # When a typed description word / file name matches something, show only
+    # those matches (true), or show them first followed by the meaning-based
+    # results that pass the cutoff (false).
+    search_exact_only: bool = Field(default=True, validation_alias="SEARCH_EXACT_ONLY")
 
     # ── document indexing (doc_indexer.py / DocIndexingService) ──────────
     doc_chunk_size: int = Field(default=1200, validation_alias="SEARCH_DOC_CHUNK_SIZE")
@@ -186,6 +190,13 @@ class Settings(BaseSettings):
     # otherwise a high-quality re-encode capped at original_max_px.
     original_max_mb: int = Field(default=25, validation_alias="SEARCH_ORIGINAL_MAX_MB")
     original_max_px: int = Field(default=4096, validation_alias="SEARCH_ORIGINAL_PX")
+    # Thumbnails processed at the same time (download + resize); full-size
+    # copies are limited to 2. A page of 24 thumbnails used to start 24
+    # full-size decodes at once - about 1.7 GB for 12 MP photos, far over a
+    # 512 MB instance. The rest wait their turn instead.
+    image_concurrency: int = Field(default=6, validation_alias="SEARCH_IMAGE_CONCURRENCY")
+    # Finished thumbnails kept in memory so a repeat view needs no Drive download.
+    thumb_cache_mb: int = Field(default=24, validation_alias="SEARCH_THUMB_CACHE_MB")
 
     # ── auto description (services/description_service.py) ─────────────────
     # Cloudflare Workers AI vision model that writes each photo's short
