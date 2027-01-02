@@ -8,7 +8,9 @@ from fastapi.concurrency import run_in_threadpool
 
 from services.models import TextSearchResult
 from services.embedding_providers import ImageEmbeddingProvider, TextEmbeddingProvider
-from services.hit_helpers import clamp_n_results, image_hits_from_query_result
+from services.description_search import find_by_description
+from services.hit_helpers import clamp_n_results, image_hits_from_ids, image_hits_from_query_result
+from services.relevance import RelevanceCutoff, apply_cutoff
 from services.text_matching import EventMatcher, extract_year_range, semantic_residue
 from services.vector_store import VectorStore
 from utils.exceptions import EmptyCollectionError, ValidationError
@@ -35,7 +37,9 @@ class ImageSearchService:
         event_matcher: EventMatcher,
         max_n_results: int,
         dataset_id: str,
+        cutoff: Optional[RelevanceCutoff] = None,
     ):
+        self._cutoff = cutoff
         self._image_store = image_store
         self._text_embedder = text_embedder
         self._image_embedder = image_embedder
@@ -79,10 +83,32 @@ class ImageSearchService:
         results = await self._image_store.query(
             embeddings=[embedding], n_results=n_results, include=["metadatas", "distances"],
         )
+        hits = image_hits_from_query_result(results, threshold, self._dataset_id)
         return TextSearchResult(
             query=query, matched_folder=None, matched_folders=(), matched_year_range=year_range,
-            hits=tuple(image_hits_from_query_result(results, threshold, self._dataset_id)),
+            hits=tuple(apply_cutoff(
+                await self._with_description_matches(hits, query, None), self._cutoff, "photos",
+            )),
         )
+
+    async def _with_description_matches(self, hits: list, query: str, folders: Optional[list]) -> list:
+        """Puts photos whose description contains every word of the query
+        first, whatever the meaning-based ranking made of them (see
+        services/description_search.py). `folders` limits that to the
+        albums the search was already scoped to."""
+        found = await find_by_description(self._image_store, query)
+        if not found["ids"]:
+            return hits
+        exact = image_hits_from_ids(found, self._dataset_id)
+        if folders:
+            exact = [h for h in exact if h.folder_name in folders]
+        if not exact:
+            return hits
+        by_path = {h.filepath: h for h in hits}
+        for h in exact:
+            by_path[h.filepath] = h                       # distance 0.0: ranks first
+        merged = sorted(by_path.values(), key=lambda h: (h.distance, h.filename))
+        return merged
 
     async def _search_by_folders(
         self, original_query: str, matched_folders: list,
@@ -98,10 +124,11 @@ class ImageSearchService:
             embeddings=[embedding], n_results=n_results, where=where, include=["metadatas", "distances"],
         )
         matched_folder = matched_folders[0] if len(matched_folders) == 1 else None
+        hits = image_hits_from_query_result(results, threshold, self._dataset_id)
         return TextSearchResult(
             query=original_query, matched_folder=matched_folder, matched_folders=tuple(matched_folders),
             matched_year_range=year_range,
-            hits=tuple(image_hits_from_query_result(results, threshold, self._dataset_id)),
+            hits=tuple(await self._with_description_matches(hits, original_query, matched_folders)),
         )
 
     async def search_by_image(self, image_bytes: bytes, n: int, threshold: float,

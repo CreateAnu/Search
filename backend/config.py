@@ -119,6 +119,15 @@ class Settings(BaseSettings):
     default_doc_similarity_threshold: float = Field(default=0.35, validation_alias="SEARCH_DOC_THRESHOLD")
     default_image_similarity_threshold: float = Field(default=0.75, validation_alias="SEARCH_IMAGE_THRESHOLD")
 
+    # Relevance cutoff (services/relevance.py): how much weaker than the best
+    # result a hit may be and still be shown, plus an absolute ceiling. Lower
+    # band = fewer, stricter results. 0 turns a part off. Photos and documents
+    # are measured on different scales, so each has its own pair.
+    image_relevance_band: float = Field(default=0.08, validation_alias="SEARCH_IMAGE_BAND")
+    image_max_distance: float = Field(default=0.95, validation_alias="SEARCH_IMAGE_MAX_DISTANCE")
+    doc_relevance_band: float = Field(default=0.10, validation_alias="SEARCH_DOC_BAND")
+    doc_max_distance: float = Field(default=0.70, validation_alias="SEARCH_DOC_MAX_DISTANCE")
+
     # ── document indexing (doc_indexer.py / DocIndexingService) ──────────
     doc_chunk_size: int = Field(default=1200, validation_alias="SEARCH_DOC_CHUNK_SIZE")
     doc_chunk_overlap: int = Field(default=200, validation_alias="SEARCH_DOC_CHUNK_OVERLAP")

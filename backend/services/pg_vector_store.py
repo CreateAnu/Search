@@ -278,6 +278,22 @@ class PGVectorStore(VectorStore):
             result["metadatas"] = [r[idx] for r in rows]
         return result
 
+    async def match_descriptions(self, terms: list, limit: int = 100) -> dict:
+        """Rows whose `description` contains every term, case-insensitive
+        (see services/description_search.py for why this exists)."""
+        from services.description_search import like_patterns
+        if not terms:
+            return {"ids": [], "metadatas": []}
+        sql = (
+            f"SELECT id, metadata FROM {self._table} "
+            "WHERE metadata->>'description' ILIKE ALL (%s::text[]) "
+            "ORDER BY id LIMIT %s"
+        )
+        async with self._pool.connection() as conn:
+            cur = await conn.execute(sql, (like_patterns(terms), int(limit)))
+            rows = await cur.fetchall()
+        return {"ids": [r[0] for r in rows], "metadatas": [r[1] for r in rows]}
+
     async def query(self, embeddings, n_results, where=None, include=None) -> dict:
         include = include or ["metadatas", "distances"]
         select_cols = ["id", "embedding <=> %s::vector AS distance"]

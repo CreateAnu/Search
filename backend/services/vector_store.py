@@ -64,6 +64,22 @@ class VectorStore(ABC):
         adapters never need it."""
         raise NotImplementedError(f"{type(self).__name__} cannot update embeddings in place")
 
+    async def match_descriptions(self, terms: list, limit: int = 100) -> dict:
+        """Rows whose `description` metadata contains every term
+        (case-insensitive substring) — see services/description_search.py.
+        Generic version: scans the metadata in Python. The Postgres adapter
+        overrides it with a single indexed-friendly query."""
+        from services.description_search import description_contains
+        got = await self.get(include=["metadatas"])
+        ids, metas = [], []
+        for row_id, meta in zip(got["ids"], got["metadatas"]):
+            if description_contains((meta or {}).get("description"), terms):
+                ids.append(row_id)
+                metas.append(meta)
+                if len(ids) >= limit:
+                    break
+        return {"ids": ids, "metadatas": metas}
+
     @abstractmethod
     async def get_all_with_embeddings(self) -> dict:
         """Fetch every record's ids, embeddings, and metadatas at once.

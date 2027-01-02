@@ -227,22 +227,40 @@ function prefersReducedMotion() {
   return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+let morphInFlight = false;
+
 export function withCardMorphTransition(sourceCardEl, targetEl, mutate) {
   const thumbEl = sourceCardEl?.querySelector('.thumb, .thumb-ph');
-  if (!document.startViewTransition || !thumbEl || !targetEl || prefersReducedMotion()) {
+  // One morph at a time: a second click while one is still running just opens
+  // (no animation) — two elements can't share a view-transition-name, and the
+  // browser aborts the whole transition when they do.
+  if (!document.startViewTransition || !thumbEl || !targetEl || prefersReducedMotion() || morphInFlight) {
     mutate();
     return;
   }
   const NAME = 'card-morph';
+  // Clear any name left behind by an earlier transition that was cut short.
+  document.querySelectorAll('[style*="view-transition-name"]').forEach((node) => { node.style.viewTransitionName = ''; });
+  morphInFlight = true;
   thumbEl.style.viewTransitionName = NAME;
   const transition = document.startViewTransition(async () => {
-    await mutate();
+    // Wait for the picture, but never long enough for the browser to give up on
+    // the transition (it aborts the DOM update after about 4 s — easy to hit
+    // when the server is waking up).
+    await Promise.race([Promise.resolve(mutate()), new Promise((resolve) => setTimeout(resolve, 1500))]);
+    // The name moves from the card's thumbnail (old picture) to the viewer image (new
+    // picture): only one element may hold it at a time or the browser aborts the morph.
+    thumbEl.style.viewTransitionName = '';
     targetEl.style.viewTransitionName = NAME;
   });
   transition.finished.finally(() => {
+    morphInFlight = false;
     thumbEl.style.viewTransitionName = '';
     targetEl.style.viewTransitionName = '';
   }).catch(() => {});
+  // Aborted transitions reject these too; the open itself has already happened.
+  transition.ready.catch(() => {});
+  transition.updateCallbackDone.catch(() => {});
 }
 
 export function emptyStateMarkup(message) {

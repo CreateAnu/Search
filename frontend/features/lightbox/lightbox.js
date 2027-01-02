@@ -99,9 +99,10 @@ async function maybeLoadOriginal() {
     if (!res?.data) throw new Error('no data');
     originalData = res.data;
     await showPicture(el('lb-img'), originalData, hit);
-  } catch {
+  } catch (err) {
     if (originalFor === hit.filepath) originalFor = null;     // allow another try on the next zoom
-    // Silent: the preview stays, and zooming again tries once more.
+    // Silent for the person: the preview stays, and zooming again tries once more.
+    console.warn('full-quality photo unavailable:', err?.message || err);
   }
 }
 

@@ -45,6 +45,7 @@ from services.embedding_providers import ImageEmbeddingProvider, TextEmbeddingPr
 from services.image_search_service import ImageSearchService
 from services.indexing_service import IndexingService
 from services.ocr_provider import OcrProvider
+from services.relevance import RelevanceCutoff
 from services.text_matching import DocNameMatcher, EventMatcher
 from services.vector_store import VectorStore
 
@@ -102,7 +103,11 @@ class DatasetSessionManager:
         doc_photo_classification_enabled: bool = False,
         doc_photo_min_words: int = 12,
         doc_photo_min_confidence: float = 60.0,
+        image_cutoff: "RelevanceCutoff | None" = None,
+        doc_cutoff: "RelevanceCutoff | None" = None,
     ):
+        self._image_cutoff = image_cutoff
+        self._doc_cutoff = doc_cutoff
         self._registry = registry
         self._embedder = embedding_provider
         self._max_n_results = max_n_results
@@ -260,10 +265,11 @@ class DatasetSessionManager:
             image_search_service=ImageSearchService(
                 image_store, self._embedder, self._embedder,
                 event_matcher, self._max_n_results, dataset_id,
+                cutoff=self._image_cutoff,
             ),
             doc_search_service=DocSearchService(
                 doc_store, self._embedder, self._max_n_results, self._default_doc_threshold, dataset_id,
-                doc_name_matcher,
+                doc_name_matcher, cutoff=self._doc_cutoff,
             ),
             doc_indexing_service=DocIndexingService(
                 doc_store, self._embedder, doc_catalog, self._doc_chunk_size, self._doc_chunk_overlap,

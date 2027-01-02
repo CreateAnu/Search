@@ -59,6 +59,7 @@ from services.description_service import DescribeJobStore, DescriptionService
 from services.description_store import DescriptionStore
 from services.import_jobs import ImportJobStore
 from services.media_service import MediaService
+from services.relevance import RelevanceCutoff
 from services.labels_store import LabelsStore
 from services.pg_vector_store import PGVectorClient
 from services.tenancy.tenancy_store import TenancyStore
@@ -156,6 +157,8 @@ async def lifespan(app: FastAPI):
         config.max_n_results, config.default_doc_similarity_threshold,
         default_dataset_id=config.default_dataset_id,
         default_image_threshold=config.default_image_similarity_threshold,
+        image_cutoff=RelevanceCutoff(config.image_relevance_band, config.image_max_distance),
+        doc_cutoff=RelevanceCutoff(config.doc_relevance_band, config.doc_max_distance),
         doc_chunk_size=config.doc_chunk_size,
         doc_chunk_overlap=config.doc_chunk_overlap,
         ingest_batch_size=config.ingest_batch_size,

@@ -17,7 +17,9 @@ from fastapi.concurrency import run_in_threadpool
 
 from services.models import DocHit
 from services.embedding_providers import TextEmbeddingProvider
+from services.description_search import find_by_description
 from services.hit_helpers import clamp_n_results, similarity_pct
+from services.relevance import RelevanceCutoff, apply_cutoff
 from services.text_matching import DocNameMatcher
 from services.vector_store import VectorStore
 from utils.exceptions import EmptyCollectionError, ValidationError
@@ -29,7 +31,8 @@ class DocSearchService:
 
     def __init__(self, doc_store: VectorStore, text_embedder: TextEmbeddingProvider,
                  max_n_results: int, default_threshold: float, dataset_id: str,
-                 name_matcher: DocNameMatcher = None):
+                 name_matcher: DocNameMatcher = None, cutoff: Optional[RelevanceCutoff] = None):
+        self._cutoff = cutoff
         self._store = doc_store
         self._embedder = text_embedder
         self._max_n_results = max_n_results
@@ -59,10 +62,9 @@ class DocSearchService:
             include=["metadatas", "distances"],
         )
 
-        # `threshold` only sets `match` (a display-only highlight flag) —
-        # every chunk the store returned is kept and ranked, rather than an
-        # uncalibrated cutoff silently dropping results before the person
-        # ever sees them.
+        # `threshold` only sets `match` (a display-only highlight flag). Weak
+        # results are dropped at the end by the relevance cutoff instead
+        # (services/relevance.py), which is relative to the best result.
         best_per_file: dict[str, DocHit] = {}
         for chunk_id, distance, metadata in zip(
             results["ids"][0], results["distances"][0], results["metadatas"][0]
@@ -83,7 +85,22 @@ class DocSearchService:
             file_id = metadata.get("file_id", chunk_id)
             best_per_file[file_id] = self._to_hit(chunk_id, metadata, 0.0, threshold)
 
-        return sorted(best_per_file.values(), key=lambda hit: hit.distance)
+        # Documents whose description contains every word of the query go first too
+        # (services/description_search.py) — one hit per file, from its first chunk.
+        found = await find_by_description(self._store, query)
+        first_chunk: dict[str, tuple] = {}
+        for chunk_id, metadata in zip(found["ids"], found["metadatas"]):
+            if folder_name and metadata.get("folder_name") != folder_name:
+                continue
+            file_id = metadata.get("file_id", chunk_id)
+            current = first_chunk.get(file_id)
+            if current is None or (metadata.get("chunk_idx") or 0) < (current[1].get("chunk_idx") or 0):
+                first_chunk[file_id] = (chunk_id, metadata)
+        for file_id, (chunk_id, metadata) in first_chunk.items():
+            best_per_file[file_id] = self._to_hit(chunk_id, metadata, 0.0, threshold)
+
+        ranked = sorted(best_per_file.values(), key=lambda hit: hit.distance)
+        return apply_cutoff(ranked, self._cutoff, "docs")
 
     def _to_hit(self, chunk_id: str, metadata: dict, distance: float, threshold: float) -> DocHit:
         return DocHit(
